@@ -1,0 +1,53 @@
+# Scenarios are challenges tied to the world (obstacles, quests, boss phases),
+# not to random battles. They still feed spaced repetition for their concept.
+
+- id: scn.rune_door
+  concept: linux.nav.pwd_cd
+  type: shell
+  difficulty: 1
+  prompt: |
+    The rune-door reads: "Only one who STANDS in the archive may pass."
+    Maren whispers: "The archive lies at /hollow/archive. Go there."
+  setup:
+    cwd: /hollow
+    dirs: [/hollow/archive, /hollow/cellar]
+  check:
+    cwd: /hollow/archive
+  accepted_examples: ["cd archive", "cd /hollow/archive"]
+  explanation: "cd archive (relative) or cd /hollow/archive (absolute) both put you where the door wants you."
+
+- id: scn.rubble
+  concept: linux.files.remove
+  type: shell
+  difficulty: 2
+  prompt: |
+    A collapsed passage blocks the way. Its rubble is a directory named rubble,
+    full of broken stones. Clear the rubble directory and EVERYTHING in it.
+  setup:
+    cwd: /hollow/archive
+    files:
+      /hollow/archive/rubble/stone1: "crack"
+      /hollow/archive/rubble/stone2: "crack"
+      /hollow/archive/rubble/deep/stone3: "crack"
+      /hollow/archive/passage/.keep: ""
+  check:
+    absent: [/hollow/archive/rubble]
+    is_dir: [/hollow/archive/passage]
+  accepted_examples: ["rm -r rubble", "rm -rf rubble"]
+  explanation: "rm -r removes a directory recursively, contents and all. rmdir would fail because rubble isn't empty."
+
+- id: scn.quest_wren
+  concept: linux.view.files
+  type: shell
+  difficulty: 1
+  prompt: |
+    Archivist Wren: "My expedition log is at ~/expedition.log. Read me only the
+    FIRST two lines. The rest is my terrible poetry."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/expedition.log: "Day 1: entered the Hollow Directory\nDay 2: found the archive door\nO cavern deep, O stone so grey\nthy echoes steal my words away\n"
+  check:
+    output_equals: "Day 1: entered the Hollow Directory\nDay 2: found the archive door"
+  accepted_examples: ["head -n 2 expedition.log", "head -2 ~/expedition.log"]
+  explanation: "head -n 2 prints the first two lines. tail would give the poetry at the end."

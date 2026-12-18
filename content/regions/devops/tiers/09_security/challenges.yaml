@@ -1,0 +1,338 @@
+# ---------- ops.sec.least_priv ----------
+- id: ops.sec.least_priv.001
+  concept: ops.sec.least_priv
+  type: config
+  difficulty: 2
+  prompt: |
+    The log shipper only ever READS objects from the tide-logs bucket, but its policy allows everything on
+    everything. Cut it down to s3:GetObject and s3:ListBucket on tide-logs only (the bucket's ARN is
+    arn:aws:s3:::tide-logs, and its objects are arn:aws:s3:::tide-logs/*).
+  kind: iam
+  file: shipper-policy.json
+  starter: "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": \"*\",\n      \"Resource\": \"*\"\n    }\n  ]\n}\n"
+  solution: "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\"s3:GetObject\", \"s3:ListBucket\"],\n      \"Resource\": [\"arn:aws:s3:::tide-logs\", \"arn:aws:s3:::tide-logs/*\"]\n    }\n  ]\n}\n"
+  rules:
+    - {rule: allows, action: s3:GetObject, resource: "arn:aws:s3:::tide-logs/2026/12/16.log"}
+    - {rule: allows, action: s3:ListBucket, resource: "arn:aws:s3:::tide-logs"}
+    - {rule: denies, action: s3:DeleteObject, resource: "arn:aws:s3:::tide-logs/2026/12/16.log"}
+    - {rule: denies, action: s3:GetObject, resource: "arn:aws:s3:::ledger-backups/db.dump"}
+    - {rule: no_wildcard_actions}
+    - {rule: no_wildcard_resources}
+  explanation: "Name the actions and the resources. ListBucket applies to the bucket itself; GetObject to the objects inside (/*)."
+
+- id: ops.sec.least_priv.002
+  concept: ops.sec.least_priv
+  type: config
+  difficulty: 3
+  prompt: |
+    The deploy role may read and write anything in the charts bucket, EXCEPT the charts/secret/ folder,
+    which it must never read. Add a statement that denies s3:GetObject on that folder.
+  kind: iam
+  file: deploy-policy.json
+  starter: "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\"s3:GetObject\", \"s3:PutObject\"],\n      \"Resource\": \"arn:aws:s3:::charts/*\"\n    }\n  ]\n}\n"
+  solution: "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\"s3:GetObject\", \"s3:PutObject\"],\n      \"Resource\": \"arn:aws:s3:::charts/*\"\n    },\n    {\n      \"Effect\": \"Deny\",\n      \"Action\": \"s3:GetObject\",\n      \"Resource\": \"arn:aws:s3:::charts/secret/*\"\n    }\n  ]\n}\n"
+  rules:
+    - {rule: allows, action: s3:GetObject, resource: "arn:aws:s3:::charts/north/map.png"}
+    - {rule: allows, action: s3:PutObject, resource: "arn:aws:s3:::charts/north/map.png"}
+    - {rule: denies, action: s3:GetObject, resource: "arn:aws:s3:::charts/secret/keys.txt"}
+  explanation: "An explicit Deny beats every Allow, so carving an exception out of a wide Allow is safe."
+
+- id: ops.sec.least_priv.003
+  concept: ops.sec.least_priv
+  type: mc
+  difficulty: 1
+  prompt: "Why give a CI job only the permissions it needs?"
+  options: ["If its key leaks, or a build step is malicious, the damage is limited", "It makes builds faster", "Clouds charge per permission", "It's required for YAML to parse"]
+  answer: 0
+  explanation: "Assume any credential can leak. Least privilege decides how bad that day is."
+
+- id: ops.sec.least_priv.004
+  concept: ops.sec.least_priv
+  type: mc
+  difficulty: 2
+  prompt: "One statement Allows s3:* on a bucket; another Denies s3:DeleteObject on it. Can the role delete objects?"
+  options: ["No: an explicit Deny always wins", "Yes: the Allow came first", "Yes: s3:* includes delete", "It depends on the time of day"]
+  answer: 0
+  explanation: "Deny beats Allow, whatever the order."
+
+# ---------- ops.sec.secrets ----------
+- id: ops.sec.secrets.001
+  concept: ops.sec.secrets
+  type: mc
+  difficulty: 2
+  prompt: "An API key was committed and pushed an hour ago. You delete it in a new commit. Is it safe now?"
+  options: ["No: it's still in the history. Rotate the key", "Yes, it's gone", "Yes, if nobody cloned in that hour", "Only after a force-push"]
+  answer: 0
+  explanation: "Treat a pushed secret as public. Revoke and replace it first; cleaning history is optional tidying."
+
+- id: ops.sec.secrets.002
+  concept: ops.sec.secrets
+  type: multi
+  difficulty: 2
+  prompt: "Where may a production database password live?"
+  options: ["A secret manager", "An env var injected at runtime", "A Kubernetes Secret with restricted access", "The Dockerfile", "A comment in config.py", "The CI log"]
+  answers: ["A secret manager", "An env var injected at runtime", "A Kubernetes Secret with restricted access"]
+  explanation: "Stored in one controlled place, delivered at runtime. Never in images, code or logs."
+
+- id: ops.sec.secrets.003
+  concept: ops.sec.secrets
+  type: shell
+  difficulty: 2
+  prompt: "Before pushing, search every file under ~/harbour for anything that looks like a password assignment (password=)."
+  setup:
+    files:
+      /home/hero/harbour/app.py: "import os\nDB = os.environ['DB_URL']\n"
+      /home/hero/harbour/settings.ini: "[db]\nhost=ledger-db\npassword=tide-chart-2291\n"
+      /home/hero/harbour/README.md: "Set the password in the vault, never here.\n"
+  check:
+    output_contains: ["settings.ini", "password=tide-chart-2291"]
+  accepted_examples: ["grep -rn 'password=' ~/harbour", "grep -r password= /home/hero/harbour", "grep -ri 'password=' harbour"]
+  explanation: "grep -r searches every file. Secret scanners do this (much more cleverly) in CI, on every push."
+
+- id: ops.sec.secrets.004
+  concept: ops.sec.secrets
+  type: mc
+  difficulty: 2
+  prompt: "Why are short-lived credentials (expiring in an hour) safer than long-lived keys?"
+  options: ["A leaked one stops working on its own, soon", "They're longer", "They can't be logged", "They're free"]
+  answer: 0
+  explanation: "Time limits the damage. A key from 2019 that still works is a key someone may still have."
+
+# ---------- ops.sec.supply ----------
+- id: ops.sec.supply.001
+  concept: ops.sec.supply
+  type: multi
+  difficulty: 2
+  prompt: "Which make the build's supply chain safer?"
+  options: ["Pinning exact dependency versions", "Scanning images for known CVEs in CI", "Keeping an SBOM for each image", "Using :latest for base images", "pip install without a version"]
+  answers: ["Pinning exact dependency versions", "Scanning images for known CVEs in CI", "Keeping an SBOM for each image"]
+  explanation: "Know exactly what's inside, check it against known holes, and make changes deliberate."
+
+- id: ops.sec.supply.002
+  concept: ops.sec.supply
+  type: mc
+  difficulty: 2
+  prompt: "A new critical CVE is published for a logging library. What does an SBOM let you do?"
+  options: ["Search which of your images contain it, in seconds", "Patch the library automatically", "Prevent the CVE", "Nothing: SBOMs are for lawyers"]
+  answer: 0
+  explanation: "A bill of materials per artifact turns 'are we affected?' from a week of digging into a query."
+
+- id: ops.sec.supply.003
+  concept: ops.sec.supply
+  type: mc
+  difficulty: 1
+  prompt: "requirements.txt contains 'reqeusts==2.32.3'. What's wrong?"
+  options: ["It's a typo of requests: possibly a malicious look-alike package", "Nothing", "The version doesn't exist", "Pins should use >="]
+  answer: 0
+  explanation: "Typosquatting: attackers publish packages named like popular ones. Read dependency changes in review."
+
+- id: ops.sec.supply.004
+  concept: ops.sec.supply
+  type: pipeline
+  difficulty: 2
+  prompt: |
+    A library with a known hole reached production twice this quarter. Add a scan of the built image, before
+    it's pushed, so a vulnerable image never reaches the registry.
+  spec:
+    palette: [checkout, lint, unit, build, scan, push, deploy_prod]
+    strategies: [rolling]
+    changes:
+      - {name: "Bump yaml lib", problem: vulnerable_dep}
+      - {name: "Tide maths", problem: failing_test}
+    requirements:
+      catch: [vulnerable_dep, failing_test]
+      catch_before: {vulnerable_dep: push}
+      no_vulnerable_in_prod: true
+  solution: {stages: [checkout, unit, build, scan, push, deploy_prod], strategy: rolling}
+  explanation: "Scan the image you built (it includes the OS packages too), and block the push on a critical finding."
+
+# ---------- ops.sec.network ----------
+- id: ops.sec.network.001
+  concept: ops.sec.network
+  type: config
+  difficulty: 2
+  prompt: |
+    The ledger database's firewall rule lets the whole internet reach port 5432. Only the harbour network
+    (10.4.0.0/16) should reach it. And make the backups bucket private.
+  kind: terraform
+  file: main.tf
+  starter: "resource \"isles_server\" \"ledger_db\" {\n  name  = \"ledger-db\"\n  size  = \"medium\"\n  image = \"tallow-os-2\"\n}\n\nresource \"isles_firewall\" \"ledger_db\" {\n  name      = \"ledger-db-5432\"\n  server_id = isles_server.ledger_db.id\n  port      = 5432\n  cidr      = \"0.0.0.0/0\"\n}\n\nresource \"isles_bucket\" \"backups\" {\n  name   = \"ledger-backups\"\n  public = true\n}\n"
+  solution: "resource \"isles_server\" \"ledger_db\" {\n  name  = \"ledger-db\"\n  size  = \"medium\"\n  image = \"tallow-os-2\"\n}\n\nresource \"isles_firewall\" \"ledger_db\" {\n  name      = \"ledger-db-5432\"\n  server_id = isles_server.ledger_db.id\n  port      = 5432\n  cidr      = \"10.4.0.0/16\"\n}\n\nresource \"isles_bucket\" \"backups\" {\n  name   = \"ledger-backups\"\n  public = false\n}\n"
+  rules:
+    - {rule: resource, address: isles_firewall.ledger_db, attrs: {port: 5432, cidr: 10.4.0.0/16}}
+    - {rule: private_buckets}
+    - {rule: valid}
+  explanation: "Databases belong on the private network. A public bucket of backups is a classic data leak."
+
+- id: ops.sec.network.002
+  concept: ops.sec.network
+  type: mc
+  difficulty: 1
+  prompt: "Which of these should usually be reachable from the whole internet?"
+  options: ["The load balancer on port 443", "The database on 5432", "SSH on 22", "The admin panel on 8443"]
+  answer: 0
+  explanation: "Only the edge faces the internet. Everything else is private, or open to known addresses only."
+
+- id: ops.sec.network.003
+  concept: ops.sec.network
+  type: fill
+  difficulty: 2
+  prompt: "A firewall rule for exactly one address, 203.0.113.7, uses the CIDR 203.0.113.7/___"
+  answers: ["32"]
+  explanation: "/32 fixes all 32 bits of an IPv4 address: one host. /0 fixes none: everyone."
+
+- id: ops.sec.network.004
+  concept: ops.sec.network
+  type: shell
+  difficulty: 2
+  prompt: |
+    A security review asks: which firewall rules does the harbour's Terraform open to the whole internet?
+    Find every cidr = "0.0.0.0/0" in the .tf files under ~/infra, with file names and line numbers.
+  setup:
+    files:
+      /home/hero/infra/web.tf: "resource \"isles_firewall\" \"web\" {\n  name      = \"web-443\"\n  server_id = \"srv-1\"\n  port      = 443\n  cidr      = \"0.0.0.0/0\"\n}\n"
+      /home/hero/infra/admin.tf: "resource \"isles_firewall\" \"admin\" {\n  name      = \"admin-8443\"\n  server_id = \"srv-2\"\n  port      = 8443\n  cidr      = \"0.0.0.0/0\"\n}\n"
+      /home/hero/infra/db.tf: "resource \"isles_firewall\" \"db\" {\n  name      = \"db-5432\"\n  server_id = \"srv-3\"\n  port      = 5432\n  cidr      = \"10.4.0.0/16\"\n}\n"
+  check:
+    output_contains: ["web.tf:5", "admin.tf:5"]
+    output_excludes: ["db.tf"]
+  accepted_examples: ["grep -rn '0.0.0.0/0' ~/infra", "grep -n 0.0.0.0/0 infra/*.tf"]
+  explanation: "web on 443 is meant to be public; the admin panel on 8443 is not. Reviews like this are what CI policy checks automate."
+
+# ---------- ops.sec.pods ----------
+- id: ops.sec.pods.001
+  concept: ops.sec.pods
+  type: config
+  difficulty: 2
+  prompt: |
+    Harden the scales container: it must refuse to run as root (run as user 10001), forbid privilege
+    escalation, and keep a memory limit of 256Mi.
+  kind: k8s
+  file: k8s/scales.yaml
+  starter: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: scales}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: scales}}\n  template:\n    metadata: {labels: {app: scales}}\n    spec:\n      containers:\n        - name: scales\n          image: tallow/scales:1.1\n"
+  solution: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: scales}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: scales}}\n  template:\n    metadata: {labels: {app: scales}}\n    spec:\n      containers:\n        - name: scales\n          image: tallow/scales:1.1\n          securityContext:\n            runAsNonRoot: true\n            runAsUser: 10001\n            allowPrivilegeEscalation: false\n          resources:\n            requests: {cpu: 100m, memory: 128Mi}\n            limits: {memory: 256Mi}\n"
+  rules:
+    - {rule: non_root, deployment: scales}
+    - {rule: resources, deployment: scales}
+    - {rule: image_pinned}
+    - {rule: ready, deployment: scales}
+  explanation: "Non-root plus no escalation means a break-in can't simply become root; the limit stops it starving the node."
+
+- id: ops.sec.pods.002
+  concept: ops.sec.pods
+  type: mc
+  difficulty: 2
+  prompt: "A container mounts /var/run/docker.sock from its host 'to build images'. Why is that dangerous?"
+  options: ["Anything in the container can control Docker on the host: effectively root on the node", "It slows builds down", "The socket fills the disk", "It's only dangerous on Tuesdays"]
+  answer: 0
+  explanation: "The Docker socket can start a privileged container with the host's disk mounted. Use a rootless builder instead."
+
+- id: ops.sec.pods.003
+  concept: ops.sec.pods
+  type: multi
+  difficulty: 2
+  prompt: "Which settings limit what an attacker who gets into a container can do?"
+  options: ["runAsNonRoot: true", "readOnlyRootFilesystem: true", "capabilities: drop ALL", "privileged: true", "hostNetwork: true"]
+  answers: ["runAsNonRoot: true", "readOnlyRootFilesystem: true", "capabilities: drop ALL"]
+  explanation: "privileged and hostNetwork do the opposite: they hand the container more of the host."
+
+# ---------- ops.cost.rightsize ----------
+- id: ops.cost.rightsize.001
+  concept: ops.cost.rightsize
+  type: shell
+  difficulty: 2
+  prompt: |
+    The survey office's bill has doubled. Look at the cost report, find the server nobody's code manages (the
+    harbour's Terraform doesn't know it), and delete it with the isles CLI. It's a forgotten test box.
+  setup:
+    cwd: /home/hero/infra
+    files:
+      /home/hero/infra/main.tf: "resource \"isles_server\" \"web\" {\n  count = 2\n  name  = \"web-${count.index}\"\n  size  = \"small\"\n  image = \"tallow-os-2\"\n}\n"
+    tf:
+      apply: true
+      cloud: {isles_server: {perf-test-old: {size: xlarge, image: tallow-os-1}}}
+  check:
+    tf: {cloud_absent: {isles_server: [perf-test-old]}, cloud_count: {isles_server: 2}, clean: true}
+  accepted_examples: ["isles cost\nterraform state list\nisles server delete perf-test-old"]
+  explanation: "An xlarge left running costs 96 a month for nothing. Compare the bill with the state to find strays, and tag everything with an owner."
+
+- id: ops.cost.rightsize.002
+  concept: ops.cost.rightsize
+  type: shell
+  difficulty: 2
+  prompt: |
+    The two chart servers are xlarge but average 7% CPU. Rightsize them to small, in the code (main.tf), and
+    apply. They must be changed in place, not rebuilt.
+  setup:
+    cwd: /home/hero/infra
+    files:
+      /home/hero/infra/main.tf: "resource \"isles_server\" \"chart\" {\n  count = 2\n  name  = \"chart-${count.index}\"\n  size  = \"xlarge\"\n  image = \"tallow-os-2\"\n}\n"
+    tf: {apply: true}
+  check:
+    tf: {clean: true, cloud: {isles_server: {chart-0: {size: small}, chart-1: {size: small}}}, kept: [{isles_server: chart-0}, {isles_server: chart-1}]}
+  accepted_examples: ["sed -i 's/xlarge/small/' main.tf\nterraform apply -auto-approve"]
+  explanation: "Change the code, then apply: size changes in place. Changing it by hand in the console would be undone by the next apply."
+
+- id: ops.cost.rightsize.003
+  concept: ops.cost.rightsize
+  type: estimate
+  difficulty: 2
+  prompt: "10 servers cost 96 gold a month each (xlarge). Rightsizing them to medium costs 24 each. Monthly saving, in gold?"
+  answer: 720
+  tolerance: 0.05
+  unit: gold
+  explanation: "10 × (96 − 24) = 720 gold a month."
+
+- id: ops.cost.rightsize.004
+  concept: ops.cost.rightsize
+  type: mc
+  difficulty: 1
+  prompt: "Why tag every resource with team and owner?"
+  options: ["So every line of the bill has someone to ask (and to keep or delete it)", "Tags make servers faster", "The cloud requires it", "Tags are free storage"]
+  answer: 0
+  explanation: "Untagged resources become nobody's, and nobody's resources are never switched off."
+
+# ---------- ops.cost.tradeoffs ----------
+- id: ops.cost.tradeoffs.001
+  concept: ops.cost.tradeoffs
+  type: mc
+  difficulty: 2
+  prompt: "The nightly chart-rendering batch can be stopped and restarted any time. Cheapest sensible capacity?"
+  options: ["Spot instances", "Reserved for three years", "On-demand xlarge", "A dedicated host"]
+  answer: 0
+  explanation: "Interruptible work suits spot: very cheap, and an interruption just means a retry."
+
+- id: ops.cost.tradeoffs.002
+  concept: ops.cost.tradeoffs
+  type: mc
+  difficulty: 2
+  prompt: "The ledger needs at least 6 servers every hour of every day for years. How should those 6 be bought?"
+  options: ["Reserved: steady, predictable load gets the commitment discount", "Spot", "On-demand", "Rebought every morning"]
+  answer: 0
+  explanation: "Reserve the base you'll always run; use on-demand (and autoscaling) for the swings above it."
+
+- id: ops.cost.tradeoffs.003
+  concept: ops.cost.tradeoffs
+  type: config
+  difficulty: 2
+  prompt: |
+    The audit logs bucket keeps every log forever at full price. Logs older than 90 days are never read. Set
+    the bucket to expire objects after 90 days, and tag it with team = "lighthouse".
+  kind: terraform
+  file: main.tf
+  starter: "resource \"isles_bucket\" \"audit\" {\n  name = \"audit-logs\"\n}\n"
+  solution: "resource \"isles_bucket\" \"audit\" {\n  name        = \"audit-logs\"\n  expire_days = 90\n  tags        = { team = \"lighthouse\" }\n}\n"
+  rules:
+    - {rule: resource, address: isles_bucket.audit, attrs: {expire_days: 90}}
+    - {rule: tags, type: isles_bucket, keys: [team]}
+  explanation: "A lifecycle rule deletes (or archives) old objects automatically. Keep logs as long as they're useful, or as long as the law says."
+
+- id: ops.cost.tradeoffs.004
+  concept: ops.cost.tradeoffs
+  type: estimate
+  difficulty: 2
+  prompt: "A server is 100 gold a month on demand. Reserving it saves 40%. What do 5 reserved servers cost a month?"
+  answer: 300
+  tolerance: 0.05
+  unit: gold
+  explanation: "100 × 0.6 = 60 each; 5 × 60 = 300 (instead of 500)."

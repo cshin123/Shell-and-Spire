@@ -1,0 +1,35 @@
+- id: split_brain
+  name: Split Brain
+  concepts: [sd.leader_election, sd.quorums, sd.cap]
+  hp: 42
+  atk: 13
+  xp: 23
+  gold: 18
+  color: [170, 120, 200]
+  shape: hydra
+  riddle_chance: 0.5
+  flavor: Two heads, each sure it's the leader, each giving orders the other undoes.
+
+- id: stale_replica
+  name: Stale Replica
+  concepts: [sd.consistency, sd.cap, sd.transactions]
+  hp: 38
+  atk: 13
+  xp: 23
+  gold: 18
+  color: [140, 160, 200]
+  shape: mirror
+  riddle_chance: 0.5
+  flavor: Ask it anything and it answers at once, correctly, as of a little while ago.
+
+- id: skewed_clock
+  name: Skewed Clock
+  concepts: [sd.clocks, sd.consistency, sd.transactions]
+  hp: 38
+  atk: 13
+  xp: 23
+  gold: 18
+  color: [210, 180, 90]
+  shape: candle
+  riddle_chance: 0.5
+  flavor: It is always a little fast, and it has quietly thrown away every write that disagreed.

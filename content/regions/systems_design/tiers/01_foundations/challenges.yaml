@@ -1,0 +1,152 @@
+# Systems Design, Tier 1. Types: mc, fill, order, estimate (answer + tolerance), design (spec + solution).
+# Most variety comes from generators (game/learning/generators_sd.py); these are the hand-written core.
+
+# ---------- sd.client_server ----------
+- id: sd.client_server.001
+  concept: sd.client_server
+  type: mc
+  difficulty: 1
+  prompt: The ferry site's page checks that the ticket count is at least 1 before sending. Is that enough to stop someone booking 0 tickets?
+  options: ["No: the server must check it too", "Yes: the page already checks it", "Only if the page uses HTTPS"]
+  answer: 0
+  wrong_explanations:
+    "Yes: the page already checks it": Anyone can edit or skip code running in their own browser, or send the request directly.
+    "Only if the page uses HTTPS": HTTPS protects the trip, not the rules. The sender can still send anything.
+  explanation: Client-side checks are for convenience. The server must enforce every rule itself, because the client can't be trusted.
+
+- id: sd.client_server.002
+  concept: sd.client_server
+  type: order
+  difficulty: 1
+  prompt: Put one simple web request in order.
+  items:
+    - The browser looks up the server's address
+    - The browser opens a connection and sends the request
+    - The server does the work (maybe asking its database)
+    - The server sends back a response
+    - The browser draws the result
+  explanation: Find the server, ask, server works, server answers, client shows it. Nearly everything in the Spire is a variation on this conversation.
+
+# ---------- sd.http_methods ----------
+- id: sd.http_methods.001
+  concept: sd.http_methods
+  type: fill
+  difficulty: 1
+  prompt: "Fill in the method that reads courier 17's record without changing anything:   ____ /couriers/17"
+  answers: [GET]
+  case_insensitive: true
+  explanation: GET reads. It's "safe" (no changes), so browsers and caches can repeat it freely.
+
+- id: sd.http_methods.002
+  concept: sd.http_methods
+  type: mc
+  difficulty: 2
+  prompt: A payment request times out and the app retries automatically. Which method makes a double charge a real risk?
+  options: [POST, PUT, GET, DELETE]
+  answer: 0
+  explanation: POST isn't idempotent, so each one may create a new charge. Real systems send an "idempotency key" with each POST so the server can spot a retry.
+
+# ---------- sd.http_status ----------
+- id: sd.http_status.001
+  concept: sd.http_status
+  type: mc
+  difficulty: 1
+  prompt: "You're logged in as a courier, and you open the guild's admin page. The server knows who you are but refuses. Which status fits?"
+  options: [403 Forbidden, 401 Unauthorized, 404 Not Found, 500 Internal Server Error]
+  answer: 0
+  wrong_explanations:
+    401 Unauthorized: "Despite the name, 401 means \"we don't know who you are, log in\". Here you ARE logged in."
+    404 Not Found: The page exists; you just may not see it. (Some sites send 404 on purpose to hide that it exists.)
+    500 Internal Server Error: Nothing broke. The server deliberately said no.
+  explanation: 403 means "I know who you are, and the answer is no". 401 means "I don't know who you are yet".
+
+- id: sd.http_status.002
+  concept: sd.http_status
+  type: mc
+  difficulty: 2
+  prompt: A client gets 503 Service Unavailable. What's the sensible thing for it to do?
+  options: ["Wait a little, then retry", "Fix the request and send it again", "Never retry: the resource is gone", "Log in again"]
+  answer: 0
+  explanation: 5xx means the problem is on the server's side; 503 usually means overloaded or in maintenance. Retry later, ideally with growing waits (backoff) so retries don't make the overload worse.
+
+# ---------- sd.dns ----------
+- id: sd.dns.001
+  concept: sd.dns
+  type: mc
+  difficulty: 1
+  prompt: What does DNS do?
+  options: ["Turns names like spire.city into IP addresses", "Encrypts traffic between browser and server", "Spreads requests over many servers", "Stores web pages near users"]
+  answer: 0
+  wrong_explanations:
+    Encrypts traffic between browser and server: That's TLS (the S in HTTPS).
+    Spreads requests over many servers: That's a load balancer.
+    Stores web pages near users: That's a CDN.
+  explanation: DNS is the internet's phone book. Your computer needs an IP address to connect; DNS finds the one behind a name.
+
+- id: sd.dns.002
+  concept: sd.dns
+  type: mc
+  difficulty: 2
+  prompt: You move spire.city to a new server, but some travelers still reach the old one for a whole day. The record's TTL was 86400. Why?
+  options: ["Resolvers cached the old address for its TTL: 86400 s is one day", "DNS changes always take exactly one day", "The new server rejected them", "Their browsers were using HTTP instead of HTTPS"]
+  answer: 0
+  explanation: A TTL of 86400 seconds lets resolvers keep the old answer for 24 hours. Before a migration, lower the TTL (say to 300), wait out the old TTL, then switch.
+
+# ---------- sd.latency_throughput ----------
+- id: sd.latency_throughput.001
+  concept: sd.latency_throughput
+  type: mc
+  difficulty: 1
+  prompt: The ferry takes 2 hours to cross and carries 300 people. A rowboat takes 30 minutes and carries 2. Which has the higher THROUGHPUT?
+  options: [The ferry, The rowboat, They're the same]
+  answer: 0
+  explanation: "Throughput is how much gets through per unit time: the ferry moves 150 people an hour, the rowboat 4. The rowboat has the lower LATENCY: each trip is quicker."
+
+- id: sd.latency_throughput.002
+  concept: sd.latency_throughput
+  type: mc
+  difficulty: 2
+  prompt: Average response time is 40 ms, but users complain it's slow. What should you look at?
+  options: ["The p99 latency: the slowest 1% of requests", "The average again, measured more often", "The number of servers", "The status codes"]
+  answer: 0
+  explanation: Averages hide the tail. If the p99 is 3 seconds, 1 request in 100 is painfully slow, and a page that makes 50 requests will very often hit one.
+
+# ---------- sd.latency_numbers ----------
+- id: sd.latency_numbers.001
+  concept: sd.latency_numbers
+  type: order
+  difficulty: 1
+  prompt: Order from FASTEST to SLOWEST.
+  items: [Read from RAM, Random read from an SSD, Round trip within a datacenter, Round trip across an ocean]
+  explanation: ~100 ns, ~100 µs, ~500 µs, ~150 ms. Each step is a big jump, which is why caching in memory and serving users from nearby matter so much.
+
+- id: sd.latency_numbers.002
+  concept: sd.latency_numbers
+  type: mc
+  difficulty: 2
+  prompt: A page makes 30 database calls one after another, each a 0.5 ms round trip within the datacenter. Then the database moves to another continent (150 ms round trips). Roughly how long do those calls take now?
+  options: ["About 4.5 seconds", "About 150 ms", "About 15 ms", "About 45 seconds"]
+  answer: 0
+  explanation: 30 × 150 ms = 4,500 ms. Network distance multiplies with every sequential call, so keep chatty components close together.
+
+# ---------- sd.estimation ----------
+- id: sd.estimation.001
+  concept: sd.estimation
+  type: estimate
+  difficulty: 1
+  prompt: About how many seconds are in a day? (Round numbers are fine.)
+  answer: 86400
+  tolerance: 0.25
+  unit: seconds
+  explanation: 24 × 60 × 60 = 86,400. Architects round it to 100,000 (10^5) to make mental maths easy.
+
+- id: sd.estimation.002
+  concept: sd.estimation
+  type: estimate
+  difficulty: 2
+  prompt: The Spire's message board gets 50 million posts a day. Average posts per second?
+  answer: 580
+  tolerance: 0.5
+  unit: posts/second
+  explanation: 50,000,000 ÷ 86,400 ≈ 580. With the 100k shortcut, 50M ÷ 100k = 500, close enough for planning.
+  hint: Divide by the seconds in a day (≈100,000).

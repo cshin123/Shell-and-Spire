@@ -1,0 +1,67 @@
+id: gatehouse_1
+name: The Gatehouse
+label: "the balancing halls"
+theme: spire_hall
+region: sd
+music: dungeon
+respawn_map: spire_lowtown
+layout: |
+  ######################
+  #....<.....#.........#
+  #..........#.........#
+  #..##..##..#..##.....#
+  #..##..##..#..##.....#
+  #..........#.........#
+  #..........#.........#
+  #####.######.........#
+  #..........#.........#
+  #..........#..##.....#
+  #..##..##..#..##.....#
+  #..##..##..#.........#
+  #..........#.........#
+  #....................#
+  ##########..##########
+start: {x: 10, y: 13, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [monolith_golem, hotspot_swarm, edge_sprite, lag_wraith, lost_courier]
+  group: [1, 2]
+  area: [1, 1, 20, 13]
+  concepts: [sd.scaling, sd.stateless, sd.load_balancer, sd.lb_algorithms, sd.cdn, sd.reverse_proxy,
+             sd.estimation, sd.latency_numbers, sd.dns, sd.http_status]
+objects:
+  - type: obstacle
+    id: aqueduct
+    x: 5
+    y: 7
+    name: Collapsed Aqueduct
+    art: aqueduct
+    companion: ilias
+    requires: [sd.scaling, sd.load_balancer]
+    challenge: scn.aqueduct
+    lines: ["The aqueduct that fed the inner halls has cracked in two. Water pours into the dark below.",
+            "Ilias: \"One channel, one point of failure. We rebuild it properly, or not at all.\""]
+    cleared_lines: ["New channels lock into place, four abreast, behind a single sluice-gate.", "Ilias: \"There. Lose one and the others carry the water. That's how you build.\""]
+  - type: sign
+    x: 13
+    y: 12
+    lines: ["\"East wing: Edge Gallery.\"", "\"West wing, beyond the aqueduct: the Throne of Requests.\""]
+  - type: savepoint
+    x: 18
+    y: 12
+  - type: chest
+    id: gh1_chest_a
+    x: 20
+    y: 1
+    item: lens
+    qty: 1
+  - type: chest
+    id: gh1_chest_b
+    x: 1
+    y: 12
+    item: potion
+    qty: 3
+warps:
+  - {x: 10, y: 14, to: spire_lowtown, tx: 14, ty: 2, facing: down}
+  - {x: 11, y: 14, to: spire_lowtown, tx: 15, ty: 2, facing: down}
+  - {x: 5, y: 1, to: gatehouse_2, tx: 5, ty: 10, facing: up}

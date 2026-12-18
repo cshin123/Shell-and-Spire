@@ -1,0 +1,35 @@
+- id: alert_banshee
+  name: Alert Banshee
+  concepts: [ops.obs.alerts, ops.obs.slo, ops.obs.signals]
+  hp: 70
+  atk: 20
+  xp: 40
+  gold: 32
+  color: [230, 120, 160]
+  shape: wisp
+  riddle_chance: 0.5
+  flavor: It screams at 3am because a disk is 61% full. Nobody gets up any more.
+
+- id: average_ghost
+  name: Average Ghost
+  concepts: [ops.obs.signals, ops.obs.dashboards, ops.obs.logs]
+  hp: 68
+  atk: 20
+  xp: 39
+  gold: 31
+  color: [170, 190, 230]
+  shape: shade
+  riddle_chance: 0.5
+  flavor: "\"Latency is 120 ms on average,\" it whispers, standing on the one user in a hundred who waited eight seconds."
+
+- id: blame_imp
+  name: Blame Imp
+  concepts: [ops.obs.postmortem, ops.obs.incident, ops.obs.dashboards]
+  hp: 66
+  atk: 21
+  xp: 40
+  gold: 32
+  color: [220, 90, 70]
+  shape: imp
+  riddle_chance: 0.5
+  flavor: It only ever asks one question, "who did this?", and it never learns anything from the answer.

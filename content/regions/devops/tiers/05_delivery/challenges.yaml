@@ -1,0 +1,309 @@
+# ---------- ops.cd.strategies ----------
+- id: ops.cd.strategies.001
+  concept: ops.cd.strategies
+  type: pipeline
+  difficulty: 2
+  prompt: |
+    The Slip launches every hull at once. This week one change has a config that crashes on start, and
+    nothing in the tests can see it. Choose a release strategy that stops it after the first few servers.
+  spec:
+    palette: [checkout, unit, build, push, deploy_prod]
+    strategies: [all_at_once, rolling, blue_green]
+    changes:
+      - {name: "Hull paint", problem: null}
+      - {name: "New tide table config", problem: broken_startup}
+    requirements:
+      max_blast: 100
+  solution: {stages: [checkout, unit, build, push, deploy_prod], strategy: rolling}
+  explanation: "A rolling update waits for each batch to pass its health check. A server that crashes on start never does, so the rollout stops at the first batch."
+
+- id: ops.cd.strategies.002
+  concept: ops.cd.strategies
+  type: mc
+  difficulty: 1
+  prompt: "Which strategy makes rolling back a single, instant switch of traffic?"
+  options: ["Blue-green", "Rolling", "All at once", "Recreate"]
+  answer: 0
+  explanation: "Blue (old) keeps running while green (new) takes traffic. Rolling back is pointing traffic at blue again."
+
+- id: ops.cd.strategies.003
+  concept: ops.cd.strategies
+  type: mc
+  difficulty: 2
+  prompt: "A canary goes to 5% of users, but nobody set up alerts or a watch. What did the canary buy you?"
+  options: ["Almost nothing: a bad version will widen to everyone unnoticed", "Full protection: only 5% can ever be hurt", "A faster deploy", "Automatic rollback"]
+  answer: 0
+  explanation: "A canary is only as good as whatever watches it. Unwatched, it's a slow all-at-once."
+
+- id: ops.cd.strategies.004
+  concept: ops.cd.strategies
+  type: multi
+  difficulty: 2
+  prompt: "Which are true of a rolling update?"
+  options: ["For a while, old and new versions serve traffic together", "It needs no extra servers", "Each batch must pass its health check before the next", "Rolling back is instant", "Only 1% of users ever see the new version"]
+  answers: ["For a while, old and new versions serve traffic together", "It needs no extra servers", "Each batch must pass its health check before the next"]
+  explanation: "Rolling swaps a batch at a time, in place. Both versions run together, which is why schema changes must suit both."
+
+- id: ops.cd.strategies.005
+  concept: ops.cd.strategies
+  type: estimate
+  difficulty: 2
+  prompt: "The Slip runs 40 servers at 3 gold an hour each. A blue-green deploy keeps both colours up for 2 hours. About how much extra does each deploy cost, in gold?"
+  answer: 240
+  tolerance: 0.2
+  unit: gold
+  explanation: "Green is a second full fleet: 40 × 3 × 2 = 240 gold per deploy. That's the price of instant rollback."
+
+# ---------- ops.cd.rollback ----------
+- id: ops.cd.rollback.001
+  concept: ops.cd.rollback
+  type: pipeline
+  difficulty: 2
+  prompt: |
+    A broken button slips past the tests every so often, and someone usually notices about 45 minutes later.
+    Ship with a canary, and make the pipeline put the old version back by itself, so the harm stays tiny.
+  spec:
+    palette: [checkout, unit, build, push, deploy_prod]
+    strategies: [canary]
+    changes:
+      - {name: "Checkout restyle", problem: ui_bug}
+      - {name: "Docs", problem: null}
+    requirements:
+      max_blast: 100
+  solution: {stages: [checkout, unit, build, push, deploy_prod], strategy: canary, canary_percent: 5, canary_watch: 15, rollback: auto}
+  explanation: "Automatic rollback reacts in minutes, inside the canary watch. Waiting for a person to notice takes 45 minutes, and by then the canary has widened."
+
+- id: ops.cd.rollback.002
+  concept: ops.cd.rollback
+  type: mc
+  difficulty: 1
+  prompt: "Production errors jumped right after this morning's release. What should you do FIRST?"
+  options: ["Roll back to the previous version, then investigate", "Find the bug and ship a fix", "Restart the database", "Wait an hour to see if it settles"]
+  answer: 0
+  explanation: "Stop the harm first. Rollback is quick and well known; the investigation can happen with users safe."
+
+- id: ops.cd.rollback.003
+  concept: ops.cd.rollback
+  type: mc
+  difficulty: 3
+  prompt: "Release 2.0 ran a migration that DROPPED the column 1.9 reads. 2.0 has a small bug. Roll back or fix forward?"
+  options: ["Fix forward: 1.9 can't run against the new schema", "Roll back to 1.9 at once", "Restore last night's backup over production", "Run both versions side by side"]
+  answer: 0
+  explanation: "A rollback only works if the old version can still run. Here it can't, so the way out is forward. This is why drops come last."
+
+- id: ops.cd.rollback.004
+  concept: ops.cd.rollback
+  type: multi
+  difficulty: 2
+  prompt: "What must be true for a rollback to work?"
+  options: ["The previous artifact still exists in the registry", "The database schema still suits the old version", "The config is understood by both versions", "The new version has no bugs", "Everyone on the team approves it"]
+  answers: ["The previous artifact still exists in the registry", "The database schema still suits the old version", "The config is understood by both versions"]
+  explanation: "Old artifact, a compatible schema, compatible config. Check these BEFORE you need them, by practising rollbacks."
+
+- id: ops.cd.rollback.005
+  concept: ops.cd.rollback
+  type: order
+  difficulty: 2
+  prompt: "Put a bad-release response in order."
+  items: ["Notice the error rate rising after the deploy", "Roll back to the last good version", "Confirm the errors have stopped", "Find the cause in the bad version", "Ship the fix, watched, through the normal pipeline"]
+  explanation: "Detect, mitigate, verify, then diagnose and fix. Users are safe from step 2 on."
+
+# ---------- ops.cd.flags ----------
+- id: ops.cd.flags.001
+  concept: ops.cd.flags
+  type: mc
+  difficulty: 1
+  prompt: "With feature flags, the new checkout is deployed on Monday and turned on for users on Thursday. What is Thursday?"
+  options: ["The release", "The deploy", "The build", "The merge"]
+  answer: 0
+  explanation: "Deploy puts the code on the servers; release lets users see it. Flags separate the two."
+
+- id: ops.cd.flags.002
+  concept: ops.cd.flags
+  type: mc
+  difficulty: 2
+  prompt: "The new route planner, behind a flag at 20% of users, starts timing out. What's the fastest safe response?"
+  options: ["Turn the flag off", "Roll back the whole release", "Hotfix the planner", "Scale up the servers"]
+  answer: 0
+  explanation: "That's what a kill switch is for: seconds, no deploy, and nothing else in the release is undone."
+
+- id: ops.cd.flags.003
+  concept: ops.cd.flags
+  type: multi
+  difficulty: 2
+  prompt: "Which are good uses of a feature flag?"
+  options: ["Merging unfinished work to main, switched off", "Turning a feature on for staff before customers", "A kill switch for a risky new integration", "Storing the database password", "Keeping both code paths forever, just in case"]
+  answers: ["Merging unfinished work to main, switched off", "Turning a feature on for staff before customers", "A kill switch for a risky new integration"]
+  explanation: "Flags are for controlling release. Remove them once a feature is fully on: forever-flags are debt."
+
+- id: ops.cd.flags.004
+  concept: ops.cd.flags
+  type: fill
+  difficulty: 1
+  prompt: "Deploy is not ___ : code can be on the servers with users unable to see it."
+  answers: ["release", "releasing", "a release"]
+  explanation: "Flags make deploy (where the code is) and release (who can use it) separate decisions."
+
+# ---------- ops.cd.migrations ----------
+- id: ops.cd.migrations.001
+  concept: ops.cd.migrations
+  type: order
+  difficulty: 2
+  prompt: "Rename the column `berth` to `mooring` without downtime. Put the steps in order."
+  items: ["Add the mooring column, and write to both columns", "Backfill mooring from berth for old rows", "Deploy code that reads mooring", "Stop writing berth", "Drop the berth column"]
+  explanation: "Expand, migrate, switch, contract. Each step can be rolled back except the drop, which goes last."
+
+- id: ops.cd.migrations.002
+  concept: ops.cd.migrations
+  type: mc
+  difficulty: 2
+  prompt: "Why must a schema change work with BOTH the old and new code?"
+  options: ["During a rollout both versions run against the same database, and a rollback brings the old one back", "Databases can only have one version", "The old code is deleted at deploy", "So the tests run faster"]
+  answer: 0
+  explanation: "Rolling, canary and blue-green all share one database. So does a rollback."
+
+- id: ops.cd.migrations.003
+  concept: ops.cd.migrations
+  type: pipeline
+  difficulty: 3
+  prompt: |
+    A migration broke the shared database last month, and every user felt it however carefully the release
+    rolled out. Add stages that run the new version against a real database BEFORE production, so a bad
+    migration is caught there.
+  spec:
+    palette: [checkout, unit, build, push, deploy_staging, smoke, deploy_prod]
+    strategies: [rolling, canary]
+    changes:
+      - {name: "Add mooring column", problem: bad_migration}
+      - {name: "Fix rounding", problem: failing_test}
+    requirements:
+      catch: [bad_migration, failing_test]
+  solution: {stages: [checkout, unit, build, push, deploy_staging, smoke, deploy_prod], strategy: rolling}
+  explanation: "A canary can't protect a shared database: the schema changes for everyone at once. Only a test against a real database (staging plus a smoke test) catches it first."
+
+- id: ops.cd.migrations.004
+  concept: ops.cd.migrations
+  type: mc
+  difficulty: 2
+  prompt: "Which schema change is safe to ship in ONE step, with old code still running?"
+  options: ["Adding a new nullable column", "Renaming a column", "Dropping a column the old code reads", "Changing a column from text to number"]
+  answer: 0
+  explanation: "Old code simply ignores a new column it doesn't know about. The others break queries the old code makes."
+
+# ---------- ops.cd.health ----------
+- id: ops.cd.health.001
+  concept: ops.cd.health
+  type: mc
+  difficulty: 2
+  prompt: "A server is up but still loading its 2 GB route cache for a minute. Which check should fail during that minute?"
+  options: ["Readiness", "Liveness", "Both", "Neither"]
+  answer: 0
+  explanation: "Not ready = no traffic yet. Failing liveness would restart it mid-load, forever."
+
+- id: ops.cd.health.002
+  concept: ops.cd.health
+  type: mc
+  difficulty: 2
+  prompt: "Which /health is the most useful readiness check for the ledger service?"
+  options: ["Returns 200 only if it can reach its database, with a short timeout", "Always returns 200", "Runs the full test suite", "Returns 200 if the CPU is under 90%"]
+  answer: 0
+  explanation: "Check what the service needs to do its job, cheaply. 'Always 200' says nothing; a test suite is far too slow."
+
+- id: ops.cd.health.003
+  concept: ops.cd.health
+  type: pipeline
+  difficulty: 2
+  prompt: |
+    A config typo crashes the service at start-up, and it reached production twice. Add a deploy to staging
+    with a smoke test, so a version that can't start never reaches production.
+  spec:
+    palette: [checkout, unit, build, push, deploy_staging, smoke, e2e, deploy_prod]
+    strategies: [all_at_once]
+    changes:
+      - {name: "New harbour config", problem: broken_startup}
+    requirements:
+      catch: [broken_startup]
+      max_lead: 25
+  solution: {stages: [checkout, unit, build, push, deploy_staging, smoke, deploy_prod], strategy: all_at_once}
+  explanation: "A smoke test is a few real requests against the deployed version: quick, and it catches anything that can't even start."
+
+- id: ops.cd.health.004
+  concept: ops.cd.health
+  type: mc
+  difficulty: 1
+  prompt: "Liveness checks keep failing on one server. What does the platform do?"
+  options: ["Restarts it", "Stops sending it traffic, but leaves it running", "Deletes the deployment", "Pages the on-call engineer"]
+  answer: 0
+  explanation: "Liveness answers 'is it stuck?'. Failing means restart. Readiness controls traffic."
+
+# ---------- ops.cd.environments ----------
+- id: ops.cd.environments.001
+  concept: ops.cd.environments
+  type: mc
+  difficulty: 2
+  prompt: "Why build the image once and promote it, instead of building again for production?"
+  options: ["Production then runs exactly the artifact that was tested", "It's faster to build twice", "Production images need different code", "Registries charge per build"]
+  answer: 0
+  explanation: "A rebuild can pull different dependencies or base images. Promote the tested artifact; vary only the config."
+
+- id: ops.cd.environments.002
+  concept: ops.cd.environments
+  type: multi
+  difficulty: 2
+  prompt: "Which should differ between staging and production?"
+  options: ["The DATABASE_URL", "Credentials", "The number of replicas", "The image tag being promoted", "The application code"]
+  answers: ["The DATABASE_URL", "Credentials", "The number of replicas"]
+  explanation: "Config differs; the artifact doesn't. Same image, same code, different environment variables."
+
+- id: ops.cd.environments.003
+  concept: ops.cd.environments
+  type: mc
+  difficulty: 2
+  prompt: "Staging runs Postgres 12 and production runs Postgres 16. What's the risk?"
+  options: ["Staging passes things production will fail (and the other way round)", "None, Postgres is Postgres", "Staging will be slower", "Production will need more memory"]
+  answer: 0
+  explanation: "Staging is only useful if it's honest. Different versions hide exactly the bugs it's there to find."
+
+- id: ops.cd.environments.004
+  concept: ops.cd.environments
+  type: order
+  difficulty: 1
+  prompt: "Put one release's path in order."
+  items: ["Build and tag the image once", "Deploy it to staging", "Run the smoke and end-to-end tests", "Promote the same tag to production"]
+  explanation: "One artifact, promoted. Each environment gets its own config at runtime."
+
+# ---------- ops.cd.artifacts ----------
+- id: ops.cd.artifacts.001
+  concept: ops.cd.artifacts
+  type: mc
+  difficulty: 1
+  prompt: "Why never deploy tallow/scales:latest to production?"
+  options: ["It can point at different images over time, so you can't say or reproduce what's running", "It's always the slowest image", "Registries delete :latest every night", "It can't be pulled"]
+  answer: 0
+  explanation: ":latest is whatever was pushed last. Two servers starting an hour apart can run different code."
+
+- id: ops.cd.artifacts.002
+  concept: ops.cd.artifacts
+  type: mc
+  difficulty: 2
+  prompt: "1.4.0 shipped with a typo. What's the right next artifact?"
+  options: ["1.4.1, a new artifact", "Rebuild 1.4.0 with the fix and push it over the old one", "1.4.0-fixed, overwriting nothing but keeping the bug", "Delete 1.4.0 from the registry"]
+  answer: 0
+  explanation: "Artifacts are immutable. Re-pushing 1.4.0 means servers disagree about what 1.4.0 is."
+
+- id: ops.cd.artifacts.003
+  concept: ops.cd.artifacts
+  type: fill
+  difficulty: 1
+  prompt: "Semantic versioning, 2.5.1 → a backwards-compatible bug fix is ___"
+  answers: ["2.5.2"]
+  explanation: "MAJOR.MINOR.PATCH: a fix bumps PATCH. A new feature bumps MINOR; a breaking change bumps MAJOR."
+
+- id: ops.cd.artifacts.004
+  concept: ops.cd.artifacts
+  type: multi
+  difficulty: 2
+  prompt: "What should you be able to tell from a deployed image's tag and labels?"
+  options: ["Its version", "The commit it was built from", "The pipeline run that built it", "Who will deploy it next", "Tomorrow's traffic"]
+  answers: ["Its version", "The commit it was built from", "The pipeline run that built it"]
+  explanation: "Provenance: what it is, where it came from, how it was made. It turns 'what's running?' into a lookup."

@@ -1,0 +1,121 @@
+# Port Tallow: the harbour town of the Forge Isles (DevOps). The sea is on the west; the Docks are north.
+id: port_tallow
+name: Port Tallow
+label: "harbour of the Forge Isles"
+theme: town
+region: ops
+music: town
+respawn: {x: 10, y: 6, facing: up, line: "You wake in the Salt & Spanner. Someone carried you in off the quay."}
+layout: |
+  ##############################
+  #~~~~~~~~~~~##C###############
+  #~~~~~,,,,,,,,=,,,,,,,,,,,,T,#
+  #~~~~,,RRRRR,,=,,,,,,RRRRR,,,#
+  #~~~~,,RRRRR,,=,,,,,,RRRRR,,,#
+  #~~~~,,HHdHH,,=,,,,,,HHdHH,,,#
+  #~~~~,,,,=,,,,=,,,,,,,,=,,,,,#
+  #~~~~=========================
+  #~~~~,,,,,,,,,=,,,,,,,,,,,,,,#
+  #~~~~,,f,,,,,,=,,,,,,,,,,f,,,#
+  #~~~~,,,,,,,=====,,,,,,,,,,,,#
+  #~~~~,,,,,,,=====,,,,,,,,,,,,#
+  #~~~~,,,,,,,,,,,,,,,,,,,,,,,,#
+  #~~~~,,,,,,,,,,,,,,,,,,,,,f,,#
+  #~~~~,,f,,,,,,,,,,,,,,,,,,,,,#
+  ##############################
+start: {x: 28, y: 7, facing: left}
+npcs:
+  - id: thessaly_echo_port
+    look: thessaly_echo
+    name: Thessaly (waystone)
+    x: 18
+    y: 11
+    action: mentor
+  - id: bryn
+    name: Bryn
+    x: 16
+    y: 2
+    action: recruit
+  - id: marlow
+    name: Innkeeper Marlow
+    x: 10
+    y: 6
+    color: [220, 180, 140]
+    robe: [60, 90, 140]
+    action: inn
+  - id: ivo_port
+    name: Merchant Ivo
+    look: ivo
+    x: 24
+    y: 6
+    action: shop
+    stock: [potion, tonic, scroll, lens, echo]
+  - id: sabine
+    name: Clerk Sabine
+    x: 8
+    y: 12
+    color: [236, 200, 170]
+    robe: [90, 70, 120]
+    action: quest
+    quest: sabine_manifest
+  - id: hale
+    name: Forgemaster Hale
+    x: 20
+    y: 9
+    color: [210, 160, 120]
+    robe: [150, 70, 40]
+    action: trials
+  - id: tamsin
+    name: Tamsin
+    x: 22
+    y: 13
+    color: [200, 150, 110]
+    robe: [70, 130, 150]
+    action: talk
+    lines:
+      - "My da says the Conveyor's been red for a month. Everyone just walks around it now."
+      - "Bryn says that's the worst part. \"Red you ignore is worse than no light at all.\""
+  - id: pell_port
+    name: Old Pell
+    x: 6
+    y: 9
+    color: [230, 200, 170]
+    robe: [120, 100, 80]
+    action: talk
+    lines:
+      - "Two clerks kept the same ledger once. Both wrote in it. Neither told the other."
+      - "Took us a week to work out which one was true. We never did agree."
+objects:
+  - type: waystone
+    x: 17
+    y: 11
+  - type: board
+    x: 14
+    y: 9
+  - type: sign
+    x: 13
+    y: 2
+    lines: ["THE LEDGER DOCKS", "\"Mind the ferries. Mind the ledgers more.\""]
+  - type: sign
+    x: 28
+    y: 6
+    lines: ["East road: back to Rootholm."]
+  - type: savepoint
+    x: 26
+    y: 12
+  - type: chest
+    id: pt_chest_a
+    x: 28
+    y: 14
+    item: tonic
+    qty: 2
+warps:
+  - {x: 29, y: 7, to: rootholm, tx: 1, ty: 7, facing: right}
+  - x: 14
+    y: 1
+    to: ledger_docks
+    tx: 12
+    ty: 12
+    facing: up
+    requires_flag: bryn_joined
+    blocked_lines: ["A docker in a tar-stained coat blocks the way.", "\"Nobody goes on the Docks without the Forgewright. Bryn's at her forge, north of the square.\""]

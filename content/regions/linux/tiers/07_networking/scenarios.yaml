@@ -1,0 +1,45 @@
+# ----- Obstacle: the Silent Mast (Maren) -----
+- id: scn.towers_mast
+  concept: linux.net.addresses
+  type: shell
+  difficulty: 2
+  prompt: |
+    The mast can reach the masts beside it (10.0.0.x) but not the relay on the far ridge, 10.4.0.9.
+    Someone pointed its default route at a gateway that doesn't exist. The real gateway is 10.0.0.1.
+    Look at the routes, and fix the default one.
+  setup:
+    net:
+      routes:
+        - {dst: default, via: 10.0.0.254, dev: eth0}
+        - {dst: 10.0.0.0/24, via: null, dev: eth0}
+  check:
+    sys: {route_default: 10.0.0.1}
+  accepted_examples: ["sudo ip route replace default via 10.0.0.1",
+                      "sudo ip route del default && sudo ip route add default via 10.0.0.1",
+                      "ip route; sudo ip route replace default via 10.0.0.1 dev eth0"]
+  explanation: "ip route showed default via 10.0.0.254. replace swaps it in one step (or del, then add)."
+  hint: "ip route add says \"File exists\": there's already a default. Replace it, or delete it first."
+
+# ----- Quest: Signalwright Oriel's beacon schedule -----
+- id: scn.quest_oriel
+  concept: linux.net.ssh
+  type: shell
+  difficulty: 2
+  prompt: |
+    Signalwright Oriel: "The relay keeper needs tonight's beacon schedule. It's schedule.txt, in your home.
+    Copy it to the relay, relay.signal, as user wren, into /srv/beacons/. Your key's already on the relay."
+  setup:
+    files:
+      /home/hero/schedule.txt: "dusk: beacon three\nmidnight: all beacons\n"
+      /home/hero/.ssh/id_ed25519: {content: "(secret)\n", mode: "600"}
+      /home/hero/.ssh/id_ed25519.pub: "ssh-ed25519 AAAAheroKEY hero@rootholm\n"
+    net:
+      hosts:
+        relay.signal:
+          ip: 10.4.0.9
+          ports: {22: {ssh: {users: {wren: {keys: ["ssh-ed25519 AAAAheroKEY hero@rootholm"]}}}}}
+  check:
+    sys: {remote_file: [{host: relay.signal, path: /srv/beacons/schedule.txt, contains: "dusk: beacon three"}]}
+  accepted_examples: ["scp schedule.txt wren@relay.signal:/srv/beacons/", "rsync -av schedule.txt wren@relay.signal:/srv/beacons/",
+                      "scp ~/schedule.txt wren@relay.signal:/srv/beacons/schedule.txt"]
+  explanation: "scp LOCAL user@host:PATH uploads. A trailing / on the remote path means \"into this folder\"."

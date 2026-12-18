@@ -1,0 +1,249 @@
+# ---------- linux.sys.packages ----------
+- id: linux.sys.packages.001
+  concept: linux.sys.packages
+  type: shell
+  difficulty: 1
+  prompt: "Install the package `tree` with apt."
+  setup:
+    repo:
+      tree: {version: "2.1", summary: "list folders as a tree", files: {/usr/bin/tree: "#!/bin/bash\necho .\n"}}
+  check:
+    installed: [tree]
+  accepted_examples: ["sudo apt install tree", "sudo apt install -y tree", "sudo apt-get install tree"]
+  explanation: "Installing changes the whole system, so apt needs sudo."
+  hint: "apt install alone says \"are you root?\""
+
+- id: linux.sys.packages.002
+  concept: linux.sys.packages
+  type: mc
+  difficulty: 2
+  prompt: "What does `sudo apt update` do?"
+  options: ["Refreshes the list of available package versions", "Installs newer versions of every package", "Updates the kernel", "Removes old packages"]
+  answer: 0
+  wrong_explanations:
+    "Installs newer versions of every package": "That's apt upgrade."
+    "Updates the kernel": "Only if a newer kernel package is then installed by upgrade."
+    "Removes old packages": "That's apt autoremove."
+  explanation: "update refreshes the package lists; upgrade then installs the newer versions it found."
+
+- id: linux.sys.packages.003
+  concept: linux.sys.packages
+  type: shell
+  difficulty: 2
+  prompt: "You don't remember the exact name of the lighthouse beacon package. Search the repositories for \"beacon\"."
+  setup:
+    repo:
+      farlight: {version: "3.2", summary: "a lighthouse beacon daemon"}
+      quill: {version: "1.0", summary: "a pen for notes"}
+  check:
+    output_contains: ["farlight"]
+    output_excludes: ["quill"]
+  accepted_examples: ["apt search beacon", "apt-cache search beacon", "dnf search beacon"]
+  explanation: "apt search looks through package names and descriptions. It only reads, so no sudo."
+
+- id: linux.sys.packages.004
+  concept: linux.sys.packages
+  type: fill
+  difficulty: 2
+  prompt: "On Fedora or Rocky Linux, what replaces apt?  sudo ___ install nginx"
+  answers: ["dnf", "yum"]
+  explanation: "Red Hat-family systems use dnf (yum on older versions), with .rpm packages."
+
+# ---------- linux.sys.units ----------
+- id: linux.sys.units.001
+  concept: linux.sys.units
+  type: mc
+  difficulty: 2
+  prompt: "In a .service unit, which line says what program to run?"
+  options: ["ExecStart=", "WantedBy=", "After=", "Description="]
+  answer: 0
+  wrong_explanations:
+    "WantedBy=": "That's in [Install]: which target pulls it in when it's enabled."
+    "After=": "That orders startup: start after another unit."
+    "Description=": "Just the human-readable name."
+  explanation: "ExecStart= in [Service] is the command systemd runs and watches."
+
+- id: linux.sys.units.002
+  concept: linux.sys.units
+  type: fill
+  difficulty: 2
+  prompt: "You edited /etc/systemd/system/lantern.service. What must you run so systemd reads the change?  sudo systemctl ___"
+  answers: ["daemon-reload"]
+  explanation: "systemd caches unit files. daemon-reload re-reads them; then restart the service."
+
+- id: linux.sys.units.003
+  concept: linux.sys.units
+  type: shell
+  difficulty: 2
+  prompt: "Show the unit file systemd is using for the lantern service (without hunting for it on disk)."
+  setup:
+    services:
+      lantern: {description: "Lantern beacon", active: active, enabled: true}
+  check:
+    output_contains: ["ExecStart="]
+  accepted_examples: ["systemctl cat lantern", "systemctl cat lantern.service", "cat /etc/systemd/system/lantern.service"]
+  explanation: "systemctl cat prints the unit file (and any overrides) for a unit."
+
+- id: linux.sys.units.004
+  concept: linux.sys.units
+  type: mc
+  difficulty: 2
+  prompt: "Your service crashes now and then. Which [Service] line makes systemd bring it back automatically?"
+  options: ["Restart=on-failure", "WantedBy=multi-user.target", "Type=simple", "After=network.target"]
+  answer: 0
+  wrong_explanations:
+    "WantedBy=multi-user.target": "That's about starting at boot, not after a crash."
+    "Type=simple": "That says how the process starts, not what to do when it dies."
+    "After=network.target": "That only orders startup."
+  explanation: "Restart=on-failure restarts the service whenever it exits with an error or is killed."
+
+# ---------- linux.sys.systemctl ----------
+- id: linux.sys.systemctl.001
+  concept: linux.sys.systemctl
+  type: shell
+  difficulty: 1
+  prompt: "The bellringer service is stopped. Start it."
+  setup:
+    services:
+      bellringer: {description: "Hourly bells", active: inactive, enabled: true}
+  check:
+    service: {bellringer: {active: true}}
+  accepted_examples: ["sudo systemctl start bellringer", "sudo systemctl restart bellringer", "sudo systemctl start bellringer.service"]
+  explanation: "systemctl start runs it now. Changing a service needs sudo."
+
+- id: linux.sys.systemctl.002
+  concept: linux.sys.systemctl
+  type: shell
+  difficulty: 2
+  prompt: "The watchfire service should start at every boot, AND be running right now. Do both with one command."
+  setup:
+    services:
+      watchfire: {description: "Watchfire beacon", active: inactive, enabled: false}
+  check:
+    service: {watchfire: {active: true, enabled: true}}
+  accepted_examples: ["sudo systemctl enable --now watchfire", "sudo systemctl enable watchfire && sudo systemctl start watchfire"]
+  explanation: "enable = at boot, start = now. enable --now does both."
+
+- id: linux.sys.systemctl.003
+  concept: linux.sys.systemctl
+  type: mc
+  difficulty: 2
+  prompt: "You ran `sudo systemctl start ferry` and it works. After tonight's reboot, ferry isn't running. Why?"
+  options: ["It was started but never enabled", "start only lasts one hour", "The reboot deleted its unit file", "It needs reload, not start"]
+  answer: 0
+  wrong_explanations:
+    "start only lasts one hour": "A started service runs until it stops or the machine does."
+    "The reboot deleted its unit file": "Unit files survive reboots."
+    "It needs reload, not start": "reload re-reads config in a running service."
+  explanation: "start is for now; enable is for boot. You need both (systemctl enable --now)."
+
+- id: linux.sys.systemctl.004
+  concept: linux.sys.systemctl
+  type: shell
+  difficulty: 2
+  prompt: "Something on this keep has failed. List only the FAILED units."
+  setup:
+    services:
+      bellringer: {description: "Hourly bells", active: active, enabled: true}
+      drawbridge: {description: "Drawbridge winch", active: failed, enabled: true}
+  check:
+    output_contains: ["drawbridge"]
+    output_excludes: ["bellringer"]
+  accepted_examples: ["systemctl list-units --failed", "systemctl --failed", "systemctl list-units --state=failed"]
+  explanation: "systemctl --failed (or list-units --failed) shows only the units in the failed state."
+
+- id: linux.sys.systemctl.005
+  concept: linux.sys.systemctl
+  type: order
+  difficulty: 2
+  prompt: "You changed the lantern's config file. Put the safest checks in order: see it's healthy before, apply, see it's healthy after."
+  items: ["systemctl status lantern", "sudo systemctl reload lantern", "systemctl is-active lantern", "journalctl -u lantern -n 20"]
+  explanation: "Check its status, apply the change (reload keeps it running), confirm it's still active, then read the newest log lines for warnings."
+
+# ---------- linux.sys.journal ----------
+- id: linux.sys.journal.001
+  concept: linux.sys.journal
+  type: shell
+  difficulty: 1
+  prompt: "Show the journal for the drawbridge unit only."
+  setup:
+    services:
+      drawbridge: {description: "Drawbridge winch", active: failed, enabled: true}
+      bellringer: {description: "Hourly bells", active: active, enabled: true}
+    journal:
+      - [bellringer, info, "Rang nine bells."]
+      - [drawbridge, info, "Winch engaged."]
+      - [drawbridge, err, "chain jammed at link 40"]
+  check:
+    output_contains: ["chain jammed"]
+    output_excludes: ["bells"]
+  accepted_examples: ["journalctl -u drawbridge", "journalctl -u drawbridge.service", "journalctl -xeu drawbridge"]
+  explanation: "-u UNIT filters the journal down to one service."
+
+- id: linux.sys.journal.002
+  concept: linux.sys.journal
+  type: shell
+  difficulty: 2
+  prompt: "Show only ERROR-level (and worse) messages from the whole journal."
+  setup:
+    journal:
+      - [bellringer, info, "Rang nine bells."]
+      - [cistern, warning, "water low"]
+      - [drawbridge, err, "chain jammed at link 40"]
+      - [kernel, crit, "disk sector unreadable"]
+  check:
+    output_contains: ["chain jammed", "sector unreadable"]
+    output_excludes: ["water low", "nine bells"]
+  accepted_examples: ["journalctl -p err", "journalctl -p 3", "journalctl -p err -b"]
+  explanation: "-p err shows priority 3 (err) and the more severe ones: crit, alert, emerg."
+
+- id: linux.sys.journal.003
+  concept: linux.sys.journal
+  type: mc
+  difficulty: 1
+  prompt: "Where do classic text log files live?"
+  options: ["/var/log", "/etc/log", "/usr/log", "/home/log"]
+  answer: 0
+  wrong_explanations:
+    "/etc/log": "/etc is for configuration."
+    "/usr/log": "/usr holds programs, which don't change as the system runs."
+    "/home/log": "/home is for users' own files."
+  explanation: "/var holds data that changes as the system runs, and /var/log is where the logs go."
+
+- id: linux.sys.journal.004
+  concept: linux.sys.journal
+  type: order
+  difficulty: 2
+  prompt: "Order these journal priorities from MOST severe to LEAST."
+  items: ["emerg", "crit", "err", "warning", "info", "debug"]
+  explanation: "0 emerg, 1 alert, 2 crit, 3 err, 4 warning, 5 notice, 6 info, 7 debug."
+
+# ---------- linux.sys.boot ----------
+- id: linux.sys.boot.001
+  concept: linux.sys.boot
+  type: order
+  difficulty: 2
+  prompt: "Put the boot stages in order."
+  items: ["Firmware (UEFI/BIOS)", "Bootloader (GRUB)", "Kernel and initramfs", "systemd (PID 1)", "Default target (multi-user)"]
+  explanation: "Firmware finds the disk, GRUB loads the kernel and initramfs, the kernel starts systemd, and systemd brings up the target."
+
+- id: linux.sys.boot.002
+  concept: linux.sys.boot
+  type: mc
+  difficulty: 2
+  prompt: "What is the initramfs for?"
+  options: ["A tiny temporary root filesystem with the drivers needed to reach the real one", "The bootloader's menu", "The first user's home folder", "A backup of /etc"]
+  answer: 0
+  wrong_explanations:
+    "The bootloader's menu": "That's GRUB's configuration."
+    "The first user's home folder": "Home folders live on the real filesystem."
+    "A backup of /etc": "It isn't a backup of anything."
+  explanation: "The kernel may need disk, RAID or encryption drivers before it can mount the real root. The initramfs carries them."
+
+- id: linux.sys.boot.003
+  concept: linux.sys.boot
+  type: fill
+  difficulty: 2
+  prompt: "Which systemd target is the normal goal for a server with no desktop?"
+  answers: ["multi-user.target", "multi-user"]
+  explanation: "multi-user.target: services and text logins. graphical.target adds a desktop on top."

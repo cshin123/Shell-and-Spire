@@ -1,0 +1,122 @@
+# Duneward: the oasis town at the edge of the Cipher Wastes (Algorithms, Tier 1).
+# Theme "desert": , is sand, T palms, # sandstone cliffs, ~ the oasis.
+id: duneward
+name: Duneward
+label: "the oasis at the edge of the Wastes"
+theme: desert
+region: alg
+music: desert
+respawn: {x: 6, y: 7, facing: up, line: "You wake in the Duneward caravanserai. A water-carrier found you in the dunes."}
+layout: |
+  ##############################
+  ##############C###############
+  #,T,,,,,,,,,,,=,,,,,,,,,,,,T,#
+  #,,RRRRR,,,,,,=,,,,,,RRRRR,,,#
+  #,,RRRRR,,T,,,=,,,T,,RRRRR,,,#
+  #,,HHdHH,,,,,,=,,,,,,HHdHH,,,#
+  #,,,,=,,,,,,,,=,,,,,,,,=,,,,,#
+  #============================#
+  =,,,,,,,,T,~~~~~~,T,,,,,,,,,,#
+  #,,T,,,,,,~~~~~~~~,,,,,,,T,,,#
+  #,,,,,,,,T,~~~~~~,T,,,,,,,,,,#
+  #============================#
+  #,,,,,,,,,,,,=,,,,,,,,,,,,,,,#
+  #,,f,,,,,,,,,=,,,,,,,,,,f,,,,#
+  #,,,,,,,,,,,,=,,,,,,,,,,,,,,,#
+  #,,,,,,f,,,,,=,,,,,,f,,,,,,,,#
+  #f,,,,,,,,,,,=,,,,,,,,,,,,,f,#
+  ##############################
+start: {x: 1, y: 8, facing: right}
+encounters:
+  rate: 0.08
+  enemies: [loop_scarab, tally_djinn, dune_mirage]
+  group: [1, 2]
+  area: [1, 12, 28, 5]
+  concepts: [alg.big_o, alg.loop_counting, alg.cases, alg.amortized, alg.constraints]
+npcs:
+  - id: thessaly_echo
+    name: Thessaly (waystone)
+    x: 21
+    y: 12
+    action: mentor
+  - id: sefa
+    name: Sefa
+    x: 16
+    y: 2
+    action: recruit
+  - id: halim
+    name: Caravan-master Halim
+    x: 6
+    y: 6
+    color: [200, 150, 110]
+    robe: [190, 120, 60]
+    action: inn
+  - id: ivo_dune
+    name: Merchant Ivo
+    look: ivo
+    x: 24
+    y: 6
+    action: shop
+    stock: [potion, tonic, scroll, lens, echo]
+  - id: hadi
+    name: Surveyor Hadi
+    x: 9
+    y: 13
+    color: [190, 140, 100]
+    robe: [120, 110, 80]
+    action: quest
+    quest: hadi_survey
+  - id: nuri
+    name: Nuri
+    x: 4
+    y: 9
+    color: [200, 150, 110]
+    robe: [220, 110, 90]
+    action: talk
+    lines:
+      - "My uncle says the engines under the sand are still counting. Counting what, though? Nobody knows."
+      - "Sefa knows. Sefa reads them out loud like stories. Long, boring stories about loops."
+  - id: zahra
+    name: Water-seller Zahra
+    x: 25
+    y: 14
+    color: [210, 170, 130]
+    robe: [60, 120, 160]
+    action: talk
+    lines:
+      - "The Glyph Market used to sell procedures, did you know? Bought by the step. The cheap ones were O(1)."
+      - "Now the stalls are full of creatures made of runaway loops. Mind your water."
+objects:
+  - type: waystone
+    x: 20
+    y: 12
+  - type: board
+    x: 11
+    y: 12
+  - type: sign
+    x: 12
+    y: 2
+    lines: ["THE SUNKEN BAZAAR", "\"The Cipherwrights' market of procedures. Enter with one who can read them.\""]
+  - type: sign
+    x: 2
+    y: 8
+    lines: ["West: the road home to Rootholm.", "South: the Glyph Market."]
+  - type: savepoint
+    x: 26
+    y: 12
+  - type: chest
+    id: dw_chest_a
+    x: 28
+    y: 15
+    item: tonic
+    qty: 2
+warps:
+  - {x: 0, y: 8, to: rootholm, tx: 28, ty: 7, facing: left}
+  - x: 14
+    y: 1
+    to: sunken_bazaar
+    tx: 11
+    ty: 12
+    facing: up
+    requires_flag: sefa_joined
+    blocked_lines: ["The stair down into the Bazaar is buried in shifting glyphs.", "Someone who can read them might clear the way. Sefa, perhaps..."]

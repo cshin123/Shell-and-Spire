@@ -1,0 +1,313 @@
+# ---------- ops.build.deps ----------
+- id: ops.build.deps.001
+  concept: ops.build.deps
+  type: mc
+  difficulty: 1
+  prompt: "Wren clones the Assay Works' app and it crashes: \"No module named 'requests'\". On Bryn's machine it works. What's the real fix?"
+  options: ["List requests in the project's requirements file, so every setup installs it", "Tell Wren to pip install requests", "Copy Bryn's site-packages folder into the repo", "Use Bryn's machine for everything"]
+  answer: 0
+  explanation: "Undeclared dependencies are the classic \"works on my machine\". Declare them, and one command sets up any machine."
+
+- id: ops.build.deps.002
+  concept: ops.build.deps
+  type: config
+  difficulty: 2
+  prompt: |
+    The scale-reader app imports flask and requests. The team also uses pytest and ruff while developing.
+    Write requirements.txt for PRODUCTION: everything the app needs to run, pinned to exact versions
+    (flask 3.0.3, requests 2.32.3), and nothing only used for development.
+  kind: requirements
+  file: requirements.txt
+  starter: "flask\nrequests\npytest\nruff\n"
+  solution: "flask==3.0.3\nrequests==2.32.3\n"
+  rules:
+    - {rule: has, names: [flask, requests]}
+    - {rule: lacks, names: [pytest, ruff], why: "a dev tool; it belongs in requirements-dev.txt"}
+    - {rule: pinned}
+  explanation: "Runtime dependencies only, each pinned with ==. Dev tools go in a separate requirements-dev.txt or an extras group."
+
+- id: ops.build.deps.003
+  concept: ops.build.deps
+  type: config
+  difficulty: 3
+  prompt: |
+    Move the scale-reader to pyproject.toml. Set the project's name to "scale-reader" and version "1.4.0";
+    its dependencies are flask (>=3.0) and requests; put pytest in an optional "dev" group, not in the app's dependencies.
+  kind: pyproject
+  file: pyproject.toml
+  starter: "[project]\nname = \"scale-reader\"\ndependencies = [\"flask\", \"requests\", \"pytest\"]\n"
+  solution: "[project]\nname = \"scale-reader\"\nversion = \"1.4.0\"\ndependencies = [\"flask>=3.0\", \"requests\"]\n\n[project.optional-dependencies]\ndev = [\"pytest\"]\n"
+  rules:
+    - {rule: key, path: project.name, equals: scale-reader}
+    - {rule: key, path: project.version, equals: "1.4.0"}
+    - {rule: dependency, name: flask, pattern: ">=\\s*3", label: ">=3.0"}
+    - {rule: dependency, name: requests}
+    - {rule: not_dependency, name: pytest}
+    - {rule: dependency, name: pytest, group: dev}
+  explanation: "[project] dependencies are what installing the app pulls in; [project.optional-dependencies] dev = [...] is installed with pip install -e '.[dev]'."
+
+- id: ops.build.deps.004
+  concept: ops.build.deps
+  type: mc
+  difficulty: 2
+  prompt: "Two projects on one machine need different versions of the same library. What keeps them apart?"
+  options: ["A virtual environment per project (python -m venv .venv)", "Installing both versions globally", "sudo pip install", "Renaming one of the libraries"]
+  answer: 0
+  explanation: "Each venv has its own site-packages. Activate one per project (and keep .venv out of git)."
+
+# ---------- ops.build.lockfiles ----------
+- id: ops.build.lockfiles.001
+  concept: ops.build.lockfiles
+  type: mc
+  difficulty: 2
+  prompt: "requirements.txt says just `flask`. The build passed Monday and failed Friday with no code change. Most likely why?"
+  options: ["A new flask version came out and was installed on Friday", "The CI runner was tired", "git lost a file", "Python versions can't change"]
+  answer: 0
+  explanation: "Unpinned versions drift. Pin exact versions or commit a lockfile, so every build installs the same set."
+
+- id: ops.build.lockfiles.002
+  concept: ops.build.lockfiles
+  type: multi
+  difficulty: 2
+  prompt: "Which of these make a Node.js build reproducible?"
+  options: ["Commit package-lock.json", "Install with npm ci in CI", "Install with npm install --latest", "Use ^ ranges and no lockfile", "Delete the lockfile before each build"]
+  answers: ["Commit package-lock.json", "Install with npm ci in CI"]
+  explanation: "The lockfile pins every package (even indirect ones); npm ci installs exactly it, and fails if it doesn't match package.json."
+
+- id: ops.build.lockfiles.003
+  concept: ops.build.lockfiles
+  type: fill
+  difficulty: 2
+  prompt: "Allow bug-fix releases of requests 2.32 but nothing newer (pip's compatible-release operator):  requests___2.32.3"
+  answers: ["~="]
+  explanation: "~=2.32.3 means >=2.32.3 and <2.33: patches only."
+
+- id: ops.build.lockfiles.004
+  concept: ops.build.lockfiles
+  type: order
+  difficulty: 2
+  prompt: "A security fix is out for a library. Put the safe update in order."
+  items: ["Bump the version pin (or regenerate the lockfile)", "Install it locally", "Run the test suite", "Commit the new lockfile and open a PR", "Let CI pass, then merge"]
+  explanation: "Update on purpose, test, and commit the lockfile so every machine gets exactly the tested version."
+
+# ---------- ops.build.make ----------
+- id: ops.build.make.001
+  concept: ops.build.make
+  type: shell
+  difficulty: 1
+  prompt: "The crane controller has a Makefile. Build the default target."
+  setup:
+    cwd: /home/hero/crane
+    files:
+      /home/hero/crane/Makefile: "crane: main.c winch.c\n\tgcc -o crane main.c winch.c\n"
+      /home/hero/crane/main.c: "int main(void) { return 0; }\n"
+      /home/hero/crane/winch.c: "void winch(void) {}\n"
+  check:
+    exists: [/home/hero/crane/crane]
+  accepted_examples: ["make", "make crane"]
+  explanation: "make with no target builds the first one in the Makefile."
+
+- id: ops.build.make.002
+  concept: ops.build.make
+  type: shell
+  difficulty: 2
+  prompt: "Run the crane's self-test target, called test. (Read the Makefile first if you like.)"
+  setup:
+    cwd: /home/hero/crane
+    files:
+      /home/hero/crane/Makefile: ".PHONY: test\ncrane: main.c\n\tgcc -o crane main.c\n\ntest: crane\n\t./crane\n"
+      /home/hero/crane/main.c: "int main(void) { return 0; }\n"
+  check:
+    output_contains: ["built from"]
+  accepted_examples: ["make test"]
+  explanation: "make TARGET builds that target, after anything it depends on (here, crane)."
+
+- id: ops.build.make.003
+  concept: ops.build.make
+  type: config
+  difficulty: 3
+  prompt: |
+    Write a Makefile for the winch. main.c and gears.c each compile to a .o (gcc -c FILE.c -o FILE.o);
+    linking both makes the program winch (gcc -o winch main.o gears.o). Editing gears.c must rebuild only
+    gears.o and winch. Add a clean target that removes the .o files and winch, and mark clean as phony.
+    (Indent recipe lines with a tab, or four spaces here.)
+  kind: makefile
+  file: Makefile
+  context:
+    main.c: "int main(void) { return 0; }\n"
+    gears.c: "int gears(void) { return 3; }\n"
+  starter: "winch:\n\tgcc -o winch main.c gears.c\n"
+  solution: ".PHONY: clean\n\nwinch: main.o gears.o\n\tgcc -o winch main.o gears.o\n\nmain.o: main.c\n\tgcc -c main.c -o main.o\n\ngears.o: gears.c\n\tgcc -c gears.c -o gears.o\n\nclean:\n\trm -f *.o winch\n"
+  rules:
+    - {rule: make, creates: [winch, main.o, gears.o], label: "make builds winch from main.o and gears.o"}
+    - {rule: incremental, touch: gears.c, rebuilds: [gears.o], keeps: [main.o]}
+    - {rule: make, target: clean, label: "make clean works"}
+    - {rule: phony, names: [clean]}
+  explanation: "Each .o depends on its .c, and winch on the .o files. make compares file times, so only the stale ones rebuild."
+
+- id: ops.build.make.004
+  concept: ops.build.make
+  type: mc
+  difficulty: 2
+  prompt: "make says \"Makefile:2: *** missing separator.  Stop.\" What's wrong?"
+  options: ["A recipe line starts with spaces instead of a tab", "A target name is misspelled", "gcc isn't installed", "There's no clean target"]
+  answer: 0
+  explanation: "Recipe lines must begin with a real TAB character. Many editors turn tabs into spaces."
+
+- id: ops.build.make.005
+  concept: ops.build.make
+  type: fill
+  difficulty: 2
+  prompt: "In a recipe, which automatic variable means \"the target being built\"?  gcc -o ___ main.o"
+  answers: ["$@"]
+  explanation: "$@ is the target, $< the first prerequisite, $^ all the prerequisites."
+
+- id: ops.build.make.006
+  concept: ops.build.make
+  type: shell
+  difficulty: 2
+  prompt: "Before running anything, see which commands `make` WOULD run (without running them)."
+  setup:
+    cwd: /home/hero/crane
+    files:
+      /home/hero/crane/Makefile: "crane: main.c\n\tgcc -o crane main.c\n"
+      /home/hero/crane/main.c: "int main(void) { return 0; }\n"
+  check:
+    output_contains: ["gcc -o crane main.c"]
+    absent: [/home/hero/crane/crane]
+  accepted_examples: ["make -n", "make --dry-run", "make -n crane"]
+  explanation: "make -n (dry run) prints the recipe without running it: a safe look before a big build."
+
+# ---------- ops.test.levels ----------
+- id: ops.test.levels.001
+  concept: ops.test.levels
+  type: mc
+  difficulty: 1
+  prompt: "Which test checks one function alone, in milliseconds?"
+  options: ["A unit test", "An end-to-end test", "A load test", "A manual test"]
+  answer: 0
+  explanation: "Unit tests are small and fast, so you can have hundreds and run them on every change."
+
+- id: ops.test.levels.002
+  concept: ops.test.levels
+  type: order
+  difficulty: 2
+  prompt: "Order the levels of the test pyramid from MOST tests (the base) to FEWEST (the tip)."
+  items: ["Unit tests", "Integration tests", "End-to-end tests"]
+  explanation: "Many cheap fast tests at the base; a few slow expensive ones covering whole user journeys at the top."
+
+- id: ops.test.levels.003
+  concept: ops.test.levels
+  type: mc
+  difficulty: 2
+  prompt: "The cargo app's unit tests all pass, but saving an order fails against the real database. Which kind of test would have caught it?"
+  options: ["An integration test that runs the code against a real (test) database", "More unit tests with the database mocked", "A linter", "A load test"]
+  answer: 0
+  explanation: "Mocks only check what you assumed. Integration tests check the pieces really fit together."
+
+- id: ops.test.levels.004
+  concept: ops.test.levels
+  type: mc
+  difficulty: 2
+  prompt: "A test fails about one run in ten, with no code change. What should the team do?"
+  options: ["Quarantine it (so it can't block merges) and fix the cause soon", "Re-run CI until it's green, every time", "Delete all the tests", "Ignore red builds from now on"]
+  answer: 0
+  explanation: "Flaky tests teach people to ignore red. Quarantine, find the cause (timing, order, shared state), fix it."
+
+# ---------- ops.test.pytest ----------
+- id: ops.test.pytest.001
+  concept: ops.test.pytest
+  type: mc
+  difficulty: 1
+  prompt: "Which of these will pytest collect and run as a test?"
+  options: ["def test_load_limit(): in test_crane.py", "def check_load_limit(): in test_crane.py", "def test_load_limit(): in crane_checks.txt", "class LoadTest: in crane.py"]
+  answer: 0
+  explanation: "pytest looks in files named test_*.py (or *_test.py) for functions named test_*."
+
+- id: ops.test.pytest.002
+  concept: ops.test.pytest
+  type: parsons
+  difficulty: 2
+  prompt: "Arrange a pytest test that checks load_ok rejects a negative weight by raising ValueError."
+  lines: ["import pytest", "from crane import load_ok", "def test_negative_weight_is_rejected():", "    with pytest.raises(ValueError):", "        load_ok(-5, limit=50)"]
+  distractors: ["    assert load_ok(-5, limit=50) == ValueError"]
+  explanation: "pytest.raises is a context manager: the test passes only if the code inside raises that error."
+
+- id: ops.test.pytest.003
+  concept: ops.test.pytest
+  type: multi
+  difficulty: 2
+  prompt: "load_ok(weight, limit) should accept weights up to AND including the limit. Which test cases matter most at limit=50?"
+  options: ["50 (exactly the limit)", "51 (one past it)", "0", "-1 (invalid)", "25", "26"]
+  answers: ["50 (exactly the limit)", "51 (one past it)", "0", "-1 (invalid)"]
+  explanation: "Bugs hide at edges: the boundary, one past it, zero, and invalid input. 25 and 26 test the same thing."
+
+- id: ops.test.pytest.004
+  concept: ops.test.pytest
+  type: fill
+  difficulty: 2
+  prompt: "Run only the tests whose names contain \"limit\":  pytest ___ limit"
+  answers: ["-k"]
+  explanation: "pytest -k EXPR selects tests by name. -x stops at the first failure; -q is quiet."
+
+# ---------- ops.build.lint ----------
+- id: ops.build.lint.001
+  concept: ops.build.lint
+  type: mc
+  difficulty: 1
+  prompt: "What's the difference between a formatter and a linter?"
+  options: ["A formatter rewrites style automatically; a linter reports likely bugs", "They're the same thing", "A linter runs the tests", "A formatter checks types"]
+  answer: 0
+  explanation: "black/ruff format/prettier fix style; ruff check/eslint/flake8 flag unused names, undefined variables and risky code."
+
+- id: ops.build.lint.002
+  concept: ops.build.lint
+  type: mc
+  difficulty: 2
+  prompt: "In the CI pipeline, where should linting run?"
+  options: ["First: it takes seconds and fails fast on silly mistakes", "Last, after deploying", "Only on Fridays", "Never: tests catch everything"]
+  answer: 0
+  explanation: "Cheap checks first. Nobody wants to wait 10 minutes for tests to learn about a typo."
+
+- id: ops.build.lint.003
+  concept: ops.build.lint
+  type: multi
+  difficulty: 2
+  prompt: "Which of these would a Python linter like ruff flag?"
+  options: ["An import that's never used", "A variable used before it's defined", "Comparing with == None", "A function that returns the wrong total", "A slow algorithm"]
+  answers: ["An import that's never used", "A variable used before it's defined", "Comparing with == None"]
+  explanation: "Linters spot patterns in code. Wrong results need tests; slow code needs profiling."
+
+# ---------- ops.build.semver ----------
+- id: ops.build.semver.001
+  concept: ops.build.semver
+  type: fill
+  difficulty: 1
+  prompt: "The tally library is at 2.4.1. You add a new feature without breaking anything. The next version is ___"
+  answers: ["2.5.0"]
+  explanation: "A new feature bumps MINOR and resets PATCH: 2.5.0."
+
+- id: ops.build.semver.002
+  concept: ops.build.semver
+  type: fill
+  difficulty: 2
+  prompt: "Tally 2.5.0 renames a function every caller uses. The next version is ___"
+  answers: ["3.0.0"]
+  explanation: "A breaking change bumps MAJOR and resets the rest."
+
+- id: ops.build.semver.003
+  concept: ops.build.semver
+  type: mc
+  difficulty: 2
+  prompt: "In npm, what does \"^1.4.2\" allow?"
+  options: [">=1.4.2 and <2.0.0", "Exactly 1.4.2", ">=1.4.2 and <1.5.0", "Any version at all"]
+  answer: 0
+  explanation: "The caret allows new minor and patch versions but not a new major, trusting the semver promise."
+
+- id: ops.build.semver.004
+  concept: ops.build.semver
+  type: order
+  difficulty: 2
+  prompt: "Order these versions from oldest to newest."
+  items: ["1.9.0", "1.10.0", "2.0.0-rc.1", "2.0.0", "2.0.1"]
+  explanation: "Compare number by number (10 > 9, not text order), and a pre-release comes before its release."

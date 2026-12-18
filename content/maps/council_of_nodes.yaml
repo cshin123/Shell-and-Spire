@@ -1,0 +1,85 @@
+# The Council of Nodes (Systems Design, Tier 6): where many copies of the truth must agree on one.
+id: council_of_nodes
+name: The Council of Nodes
+label: "where a majority decides, and a minority waits"
+theme: council
+region: sd
+music: dungeon
+respawn_map: spire_lowtown
+layout: |
+  ######################
+  #.........#.........<#
+  #.#.#.#.#.#..#.#.#...#
+  #.........#..........#
+  #....................#
+  #.#.#.#.#.#..#.#.#...#
+  #.........#..........#
+  ##.###################
+  #....................#
+  #..#.#..#....#..#.#..#
+  #....................#
+  #.........>..........#
+  ######################
+start: {x: 10, y: 10, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [split_brain, stale_replica, skewed_clock]
+  group: [1, 2]
+  area: [1, 1, 20, 11]
+  concepts: [sd.cap, sd.consistency, sd.quorums, sd.leader_election, sd.transactions, sd.clocks]
+npcs:
+  - id: corwen
+    name: Elder Corwen
+    x: 3
+    y: 10
+    color: [235, 225, 215]
+    robe: [100, 80, 150]
+    action: quest
+    quest: corwen_clocks
+objects:
+  - type: obstacle
+    id: council_table
+    x: 2
+    y: 7
+    name: Sundered Council Table
+    art: council_table
+    companion: ilias
+    requires: [sd.quorums, sd.cap]
+    challenge: scn.council_table
+    lines: ["The great round table has split in two. Three councillors sit on one side, two on the other, and both halves claim to rule.",
+            "Ilias: \"Only one side may decide anything. The question is which, and why.\""]
+    cleared_lines: ["The two councillors stand aside. The three seal the decision, and the halves of the table grind back together.",
+                    "Ilias: \"A majority. Two majorities always share someone, so they can never disagree.\""]
+  - type: gate
+    id: council_gate
+    x: 10
+    y: 4
+    name: The Ballot Gate
+    tiers: [sd.t6]
+    threshold: 0.8
+    lines: ["Six ballot urns stand before the gate, each sealed.",
+            "An urn opens for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The urns open, and every vote agrees. The stair to the Bulwark lies beyond."]
+  - type: savepoint
+    x: 16
+    y: 10
+  - type: sign
+    x: 11
+    y: 10
+    lines: ["\"No clock in this hall tells the same time. Order by cause, not by hour.\"",
+            "(carved under a row of disagreeing clocks)"]
+  - type: chest
+    id: cn_chest_a
+    x: 1
+    y: 1
+    item: tonic
+    qty: 3
+  - type: chest
+    id: cn_chest_b
+    x: 20
+    y: 6
+    item: scroll
+    qty: 2
+warps:
+  - {x: 10, y: 11, to: messenger_guild, tx: 19, ty: 1, facing: left}
+  - {x: 20, y: 1, to: bulwark, tx: 10, ty: 10, facing: up}

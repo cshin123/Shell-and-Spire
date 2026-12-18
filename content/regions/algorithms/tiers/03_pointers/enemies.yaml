@@ -1,0 +1,35 @@
+- id: twin_serpent
+  name: Twin Serpent
+  concepts: [alg.opposite_pointers, alg.dedup_inplace, alg.fast_slow]
+  hp: 34
+  atk: 10
+  xp: 17
+  gold: 15
+  color: [80, 170, 110]
+  shape: serpent
+  riddle_chance: 0.4
+  flavor: One head at each end of the colonnade. They meet in the middle, eventually.
+
+- id: window_moth
+  name: Window Moth
+  concepts: [alg.fixed_window, alg.variable_window]
+  hp: 30
+  atk: 10
+  xp: 16
+  gold: 15
+  color: [230, 200, 120]
+  shape: wisp
+  riddle_chance: 0.45
+  flavor: It only ever sees a few columns at a time, and it is never short of an opinion about them.
+
+- id: hare_construct
+  name: Hare Construct
+  concepts: [alg.fast_slow, alg.variable_window, alg.opposite_pointers]
+  hp: 36
+  atk: 11
+  xp: 18
+  gold: 16
+  color: [170, 150, 130]
+  shape: golem
+  riddle_chance: 0.35
+  flavor: It runs twice as fast as anything else in the Wastes, round and round the same loop.

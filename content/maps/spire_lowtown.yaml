@@ -1,0 +1,141 @@
+# Lowtown: the bottom of the Spire of Architects (Systems Design, Tier 1).
+# Theme "spire": # is tower stone, . cobbles, H/d pale townhouses.
+id: spire_lowtown
+name: Spire Lowtown
+label: "where the requests come in"
+theme: spire
+region: sd
+music: spire
+respawn: {x: 6, y: 7, facing: up, line: "You wake in the Lowtown inn. A courier found you outside the Gatehouse."}
+layout: |
+  ##############################
+  ##############..##############
+  #,,,,,,,,,,,,,..,,,,,,,,,,,,,#
+  #,,RRRRR,,,,,,..,,,,,,RRRRR,,#
+  #,,RRRRR,,,,,,..,,,,,,RRRRR,,#
+  #,,HHdHH,,,,,,..,,,,,,HHdHH,,#
+  #,,,,.,,,,,,,,..,,,,,,,,.,,,,#
+  #,...........................#
+  #,,ff,,,,.............,,,ff,,#
+  #,,,,,,,,.............,,,,,,,#
+  #,,,,,,,,.............,,,,,,,#
+  #,,,,,,,,.............,,,,,,,#
+  #,~~~~,,,,,,,,..,,,,,,,,~~~~,#
+  #,~~~~,,,,,,,,..,,,,,,,,~~~~,#
+  #,,,,,,,,,,,,,..,,,,,,,,,,,,,#
+  ##############..##############
+  TTTTTTTTTTTTTT==TTTTTTTTTTTTTT
+start: {x: 14, y: 14, facing: up}
+encounters:
+  rate: 0.07
+  enemies: [lost_courier, lag_wraith, status_imp]
+  group: [1, 2]
+  area: [1, 7, 28, 11]
+  concepts: [sd.client_server, sd.http_methods, sd.http_status, sd.dns,
+             sd.latency_throughput, sd.latency_numbers, sd.estimation]
+npcs:
+  - id: thessaly_echo
+    name: Thessaly (waystone)
+    x: 17
+    y: 9
+    color: [220, 220, 240]
+    robe: [70, 60, 140]
+    action: mentor
+  - id: ilias
+    name: Ilias
+    x: 12
+    y: 2
+    action: recruit
+  - id: hollis_lowtown
+    name: Innkeeper Sel
+    x: 6
+    y: 6
+    color: [200, 160, 130]
+    robe: [70, 96, 150]
+    action: inn
+  - id: ivo_lowtown
+    name: Merchant Ivo
+    look: ivo
+    x: 24
+    y: 6
+    action: shop
+    stock: [potion, tonic, scroll, lens, echo]
+  - id: odile
+    name: Quartermaster Odile
+    x: 9
+    y: 10
+    color: [220, 180, 140]
+    robe: [140, 60, 60]
+    action: quest
+    quest: odile_estimate
+  - id: tamsin
+    name: Signalwright Tamsin
+    x: 21
+    y: 10
+    color: [240, 210, 180]
+    robe: [60, 140, 150]
+    action: quest
+    quest: tamsin_tiles
+  - id: kip
+    name: Kip
+    x: 4
+    y: 9
+    color: [250, 220, 180]
+    robe: [200, 170, 60]
+    action: talk
+    lines:
+      - "Everyone in the Spire sends requests to everyone else. All day! The towers are just servers, really."
+      - "When too many people ask at once, the Tide comes. Mum says that's why the Gatehouse was sealed."
+  - id: oriel
+    name: Clerk Oriel
+    x: 25
+    y: 9
+    color: [230, 200, 170]
+    robe: [90, 90, 120]
+    action: talk
+    lines:
+      - "Form 404? We have no such form. Next!"
+      - "...Sorry. Old joke. The Status Imps have been rewriting all our replies."
+objects:
+  - type: waystone
+    x: 16
+    y: 9
+  - type: board
+    x: 12
+    y: 9
+  - type: sign
+    x: 15
+    y: 14
+    lines: ["North: the Gatehouse of the Spire.", "South: the road home to Rootholm."]
+  - type: sign
+    x: 13
+    y: 2
+    lines: ["THE GATEHOUSE", "\"Every request in the Spire passes through here. Design it well.\""]
+  - type: savepoint
+    x: 18
+    y: 14
+  - type: chest
+    id: lt_chest_a
+    x: 27
+    y: 2
+    item: scroll
+    qty: 2
+warps:
+  - {x: 14, y: 16, to: rootholm, tx: 14, ty: 15, facing: up}
+  - {x: 15, y: 16, to: rootholm, tx: 14, ty: 15, facing: up}
+  - x: 14
+    y: 1
+    to: gatehouse_1
+    tx: 10
+    ty: 13
+    facing: up
+    requires_flag: ilias_joined
+    blocked_lines: ["The Gatehouse doors are sealed by a lattice of light.", "An architect would know how to pass. Someone in Lowtown, perhaps..."]
+  - x: 15
+    y: 1
+    to: gatehouse_1
+    tx: 11
+    ty: 13
+    facing: up
+    requires_flag: ilias_joined
+    blocked_lines: ["The Gatehouse doors are sealed by a lattice of light.", "An architect would know how to pass. Someone in Lowtown, perhaps..."]

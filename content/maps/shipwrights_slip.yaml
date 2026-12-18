@@ -1,0 +1,86 @@
+# The Shipwright's Slip (DevOps, Tier 5: delivery and deployment): hulls launched down a greased slipway.
+id: shipwrights_slip
+name: The Shipwright's Slip
+label: "where new hulls go down to the sea"
+theme: slip
+region: ops
+music: dungeon
+respawn_map: port_tallow
+layout: |
+  ########################
+  #....#......#....>.....#
+  #.##.#.####.#..........#
+  #.##...####.#..##..##..#
+  #.##.#......#..##..##..#
+  #....#.####............#
+  #.##.#.####.#..##..##..#
+  #...........#..........#
+  #####.##################
+  #......................#
+  #.####.####..####.####.#
+  #......................#
+  #.####.####..####.####.#
+  #...........<..........#
+  ########################
+start: {x: 12, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [half_launch, staging_phantom, schema_eel]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [ops.cd.strategies, ops.cd.rollback, ops.cd.flags, ops.cd.migrations, ops.cd.health,
+             ops.cd.environments, ops.cd.artifacts]
+npcs:
+  - id: corra
+    name: Shipwright Corra
+    x: 22
+    y: 11
+    color: [210, 170, 140]
+    robe: [90, 110, 150]
+    action: quest
+    quest: corra_berths
+objects:
+  - type: obstacle
+    id: slip_hull
+    x: 5
+    y: 8
+    name: Half-Launched Hull
+    art: hull
+    companion: bryn
+    requires: [ops.cd.strategies, ops.cd.rollback]
+    challenge: scn.slip_hull
+    lines: ["A hull lies wedged across the slipway, half in the water. Every launch goes down all at once, and this one jammed.",
+            "Bryn: \"Launch the next one a little at a time, and have it come back on its own if it lists. Then this one can be hauled clear.\""]
+    cleared_lines: ["The hull is winched back up the slip, and the way north is clear.",
+                    "Bryn: \"A slice first, something watching, and a way back that doesn't need a person awake. That's a launch.\""]
+  - type: gate
+    id: slip_gate
+    x: 12
+    y: 5
+    name: The Launch Gate
+    tiers: [ops.t5]
+    threshold: 0.8
+    lines: ["Seven launch-bells hang over the gate to the upper slip, one for each art of delivery.", "A bell rings for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The bells ring together, and the gate swings up. Beyond it, a road climbs to the Cartographers' Isle."]
+  - type: savepoint
+    x: 9
+    y: 11
+  - type: sign
+    x: 13
+    y: 13
+    lines: ["\"Deploy is not release.\"", "(carved into the slipway's top beam)"]
+  - type: chest
+    id: ss_chest_a
+    x: 1
+    y: 1
+    item: tonic
+    qty: 3
+  - type: chest
+    id: ss_chest_b
+    x: 22
+    y: 1
+    item: lens
+    qty: 1
+warps:
+  - {x: 12, y: 13, to: conveyor_foundry, tx: 21, ty: 1, facing: left}
+  - {x: 17, y: 1, to: cartographers_isle, tx: 12, ty: 12, facing: up}

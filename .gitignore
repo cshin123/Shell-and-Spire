@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+shots/
+build/
+dist/
+music_samples/
+look_*.png
+*.mp4
+concept_art/
+music_demos/

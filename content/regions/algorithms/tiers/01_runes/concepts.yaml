@@ -1,0 +1,115 @@
+- id: alg.big_o
+  name: Big-O Notation
+  summary: "How the work grows as the input grows: O(1), O(log n), O(n), O(n log n), O(n²)."
+  lesson: |
+    Big-O describes how the running time (or memory) GROWS as the
+    input size n grows. Drop constants and smaller terms:
+      3n + 7        → O(n)
+      n² + 100n     → O(n²)
+      5             → O(1)
+
+    The ladder, from fast to slow:
+      O(1)          a dict lookup, nums[i]
+      O(log n)      halving each step (binary search)
+      O(n)          one pass over the list
+      O(n log n)    a good sort
+      O(n²)         every pair (a loop inside a loop)
+      O(2ⁿ)         every subset
+
+    At n = 1,000,000: O(n) ≈ a million steps (fast).
+                      O(n²) ≈ a trillion steps (hours).
+
+    SPACE complexity is the same idea for extra memory: a new
+    list of size n is O(n) space; a few variables are O(1).
+
+- id: alg.loop_counting
+  name: Counting Loops
+  summary: "Read the cost off the code: nested loops multiply, halving loops are log n."
+  lesson: |
+    To find the cost of code, count how many times the innermost
+    line runs.
+
+      for i in range(n):          n times             → O(n)
+      for i in range(n):
+          for j in range(n):      n × n               → O(n²)
+      for i in range(n):
+          for j in range(i):      0+1+...+(n-1)≈n²/2  → O(n²)
+      i = n
+      while i > 1:
+          i //= 2                 halves each time    → O(log n)
+      for i in range(n):
+          j = 1
+          while j < n:
+              j *= 2              n × log n           → O(n log n)
+
+    Loops one AFTER another ADD:  O(n) + O(n) = O(n).
+    Loops one INSIDE another MULTIPLY.
+
+    Hidden loops count too! `x in some_list`, `list.remove`,
+    `s.count(ch)` and slicing are all O(n) each time.
+
+- id: alg.cases
+  name: Best, Average and Worst Case
+  summary: "The same code can be fast on lucky input and slow on unlucky input."
+  lesson: |
+    The cost can depend on WHICH input of size n you get.
+
+    Searching a list for a value, front to back:
+      best case:    it's first           → O(1)
+      worst case:   it's last or missing → O(n)
+      average:      about halfway        → O(n)
+
+    Interviews (and the engines of the Wastes) usually ask for the
+    WORST case, because that's the promise you can rely on.
+
+    Some famous gaps:
+      quicksort     average O(n log n), worst O(n²)
+                    (bad pivots on already-sorted input)
+      dict lookup   average O(1), worst O(n) (every key collides)
+
+    "Average" assumes typical, random input. "Worst" assumes an
+    unlucky (or hostile) one.
+
+- id: alg.amortized
+  name: Amortized Cost
+  summary: "A rare expensive step, spread over many cheap ones: list.append is O(1) amortized."
+  lesson: |
+    A Python list (Java ArrayList, a C array you grow with realloc)
+    keeps spare room. append() just writes into the next slot: O(1).
+
+    When the room runs out, it allocates a bigger block (about
+    double) and COPIES everything: O(n), but rarely.
+
+    Appending n items: copies happen at sizes 1, 2, 4, 8, ... n,
+    which add up to less than 2n. So n appends cost O(n) in total,
+    O(1) each "on average over the sequence": AMORTIZED O(1).
+
+    Amortized ≠ average case. Average case is about lucky inputs;
+    amortized is a guarantee over any sequence of operations.
+
+    Watch out:
+      list.insert(0, x), list.pop(0)   O(n): everything shifts
+      collections.deque.appendleft     O(1)
+
+- id: alg.constraints
+  name: Reading the Constraints
+  summary: "n tells you which complexity you need: n ≤ 10⁵ rules out O(n²)."
+  lesson: |
+    A computer does roughly 10⁷–10⁸ simple Python steps per second
+    (a bit more in Java or C). So the input size tells you which
+    algorithms can work:
+
+      n ≤ 10           O(n!), O(2ⁿ): try everything
+      n ≤ 20           O(2ⁿ)
+      n ≤ 500          O(n³)
+      n ≤ 5,000        O(n²)
+      n ≤ 10⁶          O(n log n) or O(n)
+      n ≤ 10¹⁸         O(log n) or O(1): maths, not loops
+
+    So when the problem says "n ≤ 100,000", the obvious
+    every-pair O(n²) answer (10¹⁰ steps) is the trap. Look for a
+    pattern that makes it O(n) or O(n log n): a dict, sorting,
+    two pointers, a window.
+
+    Growth comparison, slowest-growing first:
+      1 < log n < √n < n < n log n < n² < 2ⁿ < n!

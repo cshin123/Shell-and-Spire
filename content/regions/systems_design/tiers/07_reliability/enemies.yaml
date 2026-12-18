@@ -1,0 +1,35 @@
+- id: single_point
+  name: Single Point
+  concepts: [sd.failover, sd.nines, sd.disaster_recovery]
+  hp: 46
+  atk: 13
+  xp: 24
+  gold: 19
+  color: [140, 150, 150]
+  shape: golem
+  riddle_chance: 0.5
+  flavor: Everything rests on it. It knows. It is very, very tired.
+
+- id: retry_storm
+  name: Retry Storm
+  concepts: [sd.circuit_breakers, sd.slos, sd.nines]
+  hp: 40
+  atk: 14
+  xp: 24
+  gold: 19
+  color: [120, 150, 200]
+  shape: tide
+  riddle_chance: 0.5
+  flavor: Every failure makes it try harder. Every try makes it fail harder.
+
+- id: silent_pager
+  name: Silent Pager
+  concepts: [sd.observability, sd.slos, sd.disaster_recovery]
+  hp: 38
+  atk: 13
+  xp: 24
+  gold: 19
+  color: [200, 210, 140]
+  shape: wisp
+  riddle_chance: 0.5
+  flavor: It saw everything go wrong, and told no one. Nobody had asked it to.

@@ -1,0 +1,344 @@
+# ---------- linux.script.basics ----------
+- id: linux.script.basics.001
+  concept: linux.script.basics
+  type: shell
+  difficulty: 1
+  prompt: "ward.sh is written but won't run (\"Permission denied\"). Make it executable, and run it, in one line."
+  setup:
+    files:
+      /home/hero/ward.sh: {content: "#!/bin/bash\necho 'The ward holds.'\n", mode: "644"}
+  check:
+    output_contains: ["The ward holds."]
+    mode: {/home/hero/ward.sh: "--x------"}
+  accepted_examples: ["chmod +x ward.sh && ./ward.sh", "chmod u+x ward.sh; ./ward.sh", "chmod 755 ward.sh && ./ward.sh"]
+  explanation: "A script needs execute (x) permission to run as ./ward.sh. && runs it only if chmod worked."
+
+- id: linux.script.basics.002
+  concept: linux.script.basics
+  type: mc
+  difficulty: 1
+  prompt: "ward.sh is executable and in your current folder. Why does typing just `ward.sh` say \"command not found\"?"
+  options: ["The current folder isn't on $PATH; run ./ward.sh", "The shebang is missing", "Scripts must be run with sudo", "The file needs a .bash extension"]
+  answer: 0
+  wrong_explanations:
+    "The shebang is missing": "A missing shebang gives other errors, not \"command not found\"."
+    "Scripts must be run with sudo": "Your own scripts don't need root."
+    "The file needs a .bash extension": "Linux doesn't care about extensions."
+  explanation: "The shell only searches the folders on $PATH for bare names. ./ward.sh gives an explicit path."
+
+- id: linux.script.basics.003
+  concept: linux.script.basics
+  type: fill
+  difficulty: 1
+  prompt: "What is the usual first line of a bash script (the shebang)?"
+  answers: ["#!/bin/bash", "#!/usr/bin/env bash", "#! /bin/bash"]
+  explanation: "#! followed by the interpreter's path. #!/usr/bin/env bash finds bash wherever it is on PATH."
+
+- id: linux.script.basics.004
+  concept: linux.script.basics
+  type: code
+  script: lantern_count
+
+# ---------- linux.script.vars ----------
+- id: linux.script.vars.001
+  concept: linux.script.vars
+  type: mc
+  difficulty: 1
+  prompt: "Which line sets a variable correctly?"
+  options: ["realm=north", "realm = north", "$realm=north", "set realm north"]
+  answer: 0
+  wrong_explanations:
+    "realm = north": "With spaces, bash runs a command called realm with the arguments = and north."
+    "$realm=north": "$ is only for READING a variable, not setting it."
+    "set realm north": "set changes shell options and $1, $2..., not a named variable."
+  explanation: "No spaces around = when you set a variable."
+
+- id: linux.script.vars.002
+  concept: linux.script.vars
+  type: trace
+  difficulty: 2
+  prompt: "What does the last line print?"
+  code: |
+    name='Wren'
+    echo '$name'
+  answers: ["$name"]
+  explanation: "Single quotes stop ALL expansion: you get the five characters $name. Double quotes would print Wren."
+
+- id: linux.script.vars.003
+  concept: linux.script.vars
+  type: trace
+  difficulty: 2
+  prompt: "What does this print?"
+  code: |
+    gold=7
+    gold=$((gold * 3 + 1))
+    echo "$gold coins"
+  answers: ["22 coins"]
+  explanation: "$(( )) does arithmetic: 7 × 3 + 1 = 22."
+
+- id: linux.script.vars.004
+  concept: linux.script.vars
+  type: shell
+  difficulty: 2
+  prompt: "Store today's date (the output of `date +%F`) in a variable named today, then print it."
+  check:
+    var: {today: "2026-12-14"}
+    output_contains: ["2026-12-14"]
+  accepted_examples: ["today=$(date +%F); echo $today", "today=$(date +%F) && echo \"$today\""]
+  explanation: "$( ) runs a command and puts its output in place: today=$(date +%F)."
+
+- id: linux.script.vars.005
+  concept: linux.script.vars
+  type: code
+  script: oath
+
+# ---------- linux.script.exit_codes ----------
+- id: linux.script.exit_codes.001
+  concept: linux.script.exit_codes
+  type: shell
+  difficulty: 1
+  prompt: "Run `ls /nowhere`, then print its exit status."
+  check:
+    output_contains: ["2"]
+    allow_fail: true
+  accepted_examples: ["ls /nowhere; echo $?"]
+  explanation: "$? holds the exit status of the last command. ls uses 2 for \"serious trouble\"; 0 would mean success."
+
+- id: linux.script.exit_codes.002
+  concept: linux.script.exit_codes
+  type: shell
+  difficulty: 2
+  prompt: "Create the folder camp and move into it, but only cd if mkdir succeeded. One line."
+  check:
+    cwd: /home/hero/camp
+    must_use: ["&&"]
+  accepted_examples: ["mkdir camp && cd camp"]
+  explanation: "&& runs the second command only if the first one exited 0."
+
+- id: linux.script.exit_codes.003
+  concept: linux.script.exit_codes
+  type: mc
+  difficulty: 2
+  prompt: "What does `grep -q maren roster.txt || echo \"not on the roster\"` do?"
+  options: ["Prints the message only if maren is NOT found", "Prints the message only if maren IS found", "Always prints the message", "Never prints anything"]
+  answer: 0
+  wrong_explanations:
+    "Prints the message only if maren IS found": "That would be &&."
+    "Always prints the message": "That would be ; instead of ||."
+    "Never prints anything": "|| runs the right side whenever the left side fails."
+  explanation: "grep exits 1 when nothing matches, and || runs its right side only after a failure."
+
+- id: linux.script.exit_codes.004
+  concept: linux.script.exit_codes
+  type: fill
+  difficulty: 1
+  prompt: "What exit status means SUCCESS?"
+  answers: ["0", "zero"]
+  explanation: "0 is success. Any other number is some kind of failure."
+
+- id: linux.script.exit_codes.005
+  concept: linux.script.exit_codes
+  type: code
+  script: gatecheck
+
+# ---------- linux.script.conditionals ----------
+- id: linux.script.conditionals.001
+  concept: linux.script.conditionals
+  type: mc
+  difficulty: 2
+  prompt: "Which test is TRUE when the number in $gold is less than 10?"
+  options: ["[ \"$gold\" -lt 10 ]", "[ \"$gold\" < 10 ]", "[ $gold -less 10 ]", "[\"$gold\" -lt 10]"]
+  answer: 0
+  wrong_explanations:
+    "[ \"$gold\" < 10 ]": "Inside [ ], < is a redirection: it tries to read a file named 10."
+    "[ $gold -less 10 ]": "The operator is -lt."
+    "[\"$gold\" -lt 10]": "[ is a command: it needs spaces around it, and before ]."
+  explanation: "Numbers compare with -eq -ne -lt -le -gt -ge. [ needs spaces on both sides."
+
+- id: linux.script.conditionals.002
+  concept: linux.script.conditionals
+  type: shell
+  difficulty: 2
+  prompt: "Print \"found\" if map.txt exists and is a regular file, all in one line using [ ]."
+  setup:
+    files:
+      /home/hero/map.txt: "m"
+  check:
+    output_equals: "found"
+  accepted_examples: ["[ -f map.txt ] && echo found", "if [ -f map.txt ]; then echo found; fi", "test -f map.txt && echo found"]
+  explanation: "[ -f FILE ] is true for an existing regular file."
+
+- id: linux.script.conditionals.003
+  concept: linux.script.conditionals
+  type: trace
+  difficulty: 3
+  prompt: "rank is set to an EMPTY string. What does bash print when it reaches the if?  (Copy the error's last part.)"
+  code: |
+    rank=""
+    if [ $rank = captain ]; then
+        echo "salute"
+    fi
+  answers: ["unary operator expected", "=: unary operator expected", "[: =: unary operator expected", "bash: [: =: unary operator expected"]
+  explanation: "Unquoted and empty, $rank vanishes: [ = captain ]. Quote it: [ \"$rank\" = captain ]."
+
+- id: linux.script.conditionals.004
+  concept: linux.script.conditionals
+  type: code
+  script: tide_level
+
+# ---------- linux.script.loops ----------
+- id: linux.script.loops.001
+  concept: linux.script.loops
+  type: shell
+  difficulty: 2
+  prompt: "Using a for loop, make a backup copy of every .txt file in your home, named FILE.bak (notes.txt -> notes.txt.bak)."
+  setup:
+    files:
+      /home/hero/notes.txt: "n"
+      /home/hero/oath.txt: "o"
+      /home/hero/map.png: "p"
+  check:
+    is_file: [/home/hero/notes.txt.bak, /home/hero/oath.txt.bak, /home/hero/notes.txt]
+    absent: [/home/hero/map.png.bak]
+    must_use: ["for"]
+  accepted_examples: ["for f in *.txt; do cp \"$f\" \"$f.bak\"; done", "for f in *.txt; do cp $f $f.bak; done"]
+  explanation: "for f in *.txt runs the body once per match, with $f set to each name."
+
+- id: linux.script.loops.002
+  concept: linux.script.loops
+  type: trace
+  difficulty: 2
+  prompt: "What does this print? (Write the lines separated by spaces.)"
+  code: |
+    n=3
+    while [ "$n" -gt 0 ]; do
+        echo "$n"
+        n=$((n - 1))
+    done
+  answers: ["3 2 1", "3\n2\n1", "321"]
+  explanation: "The loop runs while n > 0: it prints 3, 2, 1, then n is 0 and the test fails."
+
+- id: linux.script.loops.003
+  concept: linux.script.loops
+  type: code
+  script: line_census
+
+- id: linux.script.loops.004
+  concept: linux.script.loops
+  type: code
+  script: rich_wardens
+
+# ---------- linux.script.functions ----------
+- id: linux.script.functions.001
+  concept: linux.script.functions
+  type: trace
+  difficulty: 2
+  prompt: "The script is run as  ./call.sh red green blue. What does it print?"
+  code: |
+    #!/bin/bash
+    echo "$# $2"
+  answers: ["3 green"]
+  explanation: "$# is the number of arguments (3), and $2 is the second (green)."
+
+- id: linux.script.functions.002
+  concept: linux.script.functions
+  type: mc
+  difficulty: 2
+  prompt: "A script must pass ALL its arguments to cp, even ones with spaces like \"old map.txt\". Which is right?"
+  options: ["cp \"$@\" /backup/", "cp $@ /backup/", "cp \"$*\" /backup/", "cp $1 /backup/"]
+  answer: 0
+  wrong_explanations:
+    "cp $@ /backup/": "Unquoted, \"old map.txt\" splits into two words: old and map.txt."
+    "cp \"$*\" /backup/": "\"$*\" glues every argument into ONE word."
+    "cp $1 /backup/": "That's only the first argument."
+  explanation: "\"$@\" expands to every argument, each still exactly one word."
+
+- id: linux.script.functions.003
+  concept: linux.script.functions
+  type: trace
+  difficulty: 3
+  prompt: "What does this print?"
+  code: |
+    who="Maren"
+    greet() {
+        local who="$1"
+        echo "hail $who"
+    }
+    greet Bram
+    echo "$who"
+  answers: ["hail Bram Maren", "hail Bram\nMaren"]
+  explanation: "local makes who a separate variable inside the function, so the outer who stays Maren."
+
+- id: linux.script.functions.004
+  concept: linux.script.functions
+  type: code
+  script: tally_args
+
+# ---------- linux.script.strict ----------
+- id: linux.script.strict.001
+  concept: linux.script.strict
+  type: multi
+  difficulty: 2
+  prompt: "What does `set -euo pipefail` do? Choose all that apply."
+  options: ["Exit when a command fails", "Treat unset variables as errors", "Make a pipeline fail if any part of it fails", "Print every command before it runs", "Run the script as root"]
+  answers: ["Exit when a command fails", "Treat unset variables as errors", "Make a pipeline fail if any part of it fails"]
+  explanation: "-e exits on failure, -u errors on unset variables, -o pipefail fails a pipeline if any stage fails. (-x would print commands.)"
+
+- id: linux.script.strict.002
+  concept: linux.script.strict
+  type: mc
+  difficulty: 3
+  prompt: "Under `set -e`, which line does NOT stop the script when grep finds nothing?"
+  options: ["grep -q dragon map.txt || echo \"no dragons\"", "grep -q dragon map.txt", "count=$(grep -c dragon map.txt)", "grep dragon map.txt > found.txt"]
+  answer: 0
+  wrong_explanations:
+    "grep -q dragon map.txt": "grep exits 1 on no match, and -e stops the script."
+    "count=$(grep -c dragon map.txt)": "The assignment takes grep's exit status (1), so -e stops."
+    "grep dragon map.txt > found.txt": "Redirecting doesn't change the exit status."
+  explanation: "A command on the left of || (or &&, or in an if) is being TESTED, so its failure is expected and -e lets it pass."
+
+- id: linux.script.strict.003
+  concept: linux.script.strict
+  type: code
+  script: safe_backup
+
+# ---------- linux.script.cron ----------
+- id: linux.script.cron.001
+  concept: linux.script.cron
+  type: mc
+  difficulty: 2
+  prompt: "When does  `30 2 * * *  /usr/local/bin/backup.sh`  run?"
+  options: ["Every day at 02:30", "Every 30 minutes past 2 o'clock, twice a day", "On the 2nd of every month at :30", "Every 30 minutes, every 2 hours"]
+  answer: 0
+  wrong_explanations:
+    "Every 30 minutes past 2 o'clock, twice a day": "Hours are 0-23, so 2 is only 02:00-ish, once a day."
+    "On the 2nd of every month at :30": "Day of month is the THIRD field, here *."
+    "Every 30 minutes, every 2 hours": "Steps are written */30 and */2."
+  explanation: "Minute 30, hour 2, any day, any month, any weekday: 02:30 every day."
+
+- id: linux.script.cron.002
+  concept: linux.script.cron
+  type: fill
+  difficulty: 2
+  prompt: "Write the five time fields for \"every 15 minutes\"."
+  answers: ["*/15 * * * *", "0,15,30,45 * * * *"]
+  explanation: "*/15 in the minute field means every 15th minute: 0, 15, 30, 45."
+
+- id: linux.script.cron.003
+  concept: linux.script.cron
+  type: shell
+  difficulty: 3
+  prompt: "Install a crontab that runs /usr/local/bin/sweep.sh at 06:00 every Monday to Friday. (crontab -e opens an editor, so pipe the line into `crontab -`.)"
+  check:
+    cron: [{schedule: "0 6 * * 1-5", command: "/usr/local/bin/sweep.sh"}]
+  accepted_examples: ["echo '0 6 * * 1-5 /usr/local/bin/sweep.sh' | crontab -", "echo \"0 6 * * mon-fri /usr/local/bin/sweep.sh\" | crontab -"]
+  explanation: "Minute 0, hour 6, any day of the month, any month, weekdays 1-5 (Mon-Fri)."
+  hint: "Fields: minute hour day month weekday. Monday is 1."
+
+- id: linux.script.cron.004
+  concept: linux.script.cron
+  type: order
+  difficulty: 1
+  prompt: "Put the five crontab time fields in order."
+  items: ["minute", "hour", "day of month", "month", "day of week"]
+  explanation: "Smallest to largest, then the weekday: minute, hour, day, month, weekday."

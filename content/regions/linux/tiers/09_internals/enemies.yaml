@@ -1,0 +1,35 @@
+- id: leaky_descriptor
+  name: Leaky Descriptor
+  concepts: [linux.kern.fds, linux.kern.procfs, linux.kern.syscalls]
+  hp: 40
+  atk: 13
+  xp: 24
+  gold: 19
+  color: [110, 170, 120]
+  shape: leech
+  riddle_chance: 0.5
+  flavor: It opens a file, and another, and another, and never closes any of them.
+
+- id: syscall_imp
+  name: Syscall Imp
+  concepts: [linux.kern.syscalls, linux.kern.isolation, linux.kern.hardening]
+  hp: 38
+  atk: 14
+  xp: 24
+  gold: 19
+  color: [200, 90, 80]
+  shape: imp
+  riddle_chance: 0.5
+  flavor: It asks the kernel for things it shouldn't have, over and over, until something says yes.
+
+- id: swap_bloat
+  name: Swap Bloat
+  concepts: [linux.kern.perf, linux.kern.isolation, linux.kern.procfs]
+  hp: 46
+  atk: 13
+  xp: 25
+  gold: 20
+  color: [150, 120, 170]
+  shape: whale
+  riddle_chance: 0.5
+  flavor: It ate all the memory, then spilled onto the disk, and now everything waits on it.

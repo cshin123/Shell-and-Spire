@@ -1,0 +1,223 @@
+- id: linux.script.basics
+  name: Your First Script
+  summary: "A shebang line, chmod +x, then ./script.sh (or bash script.sh)."
+  lesson: |
+    A script is a text file of commands, run top to bottom.
+
+      #!/bin/bash
+      # this line is a comment
+      echo "The ward holds."
+      date
+
+    Line 1, the SHEBANG (#!), names the program that runs the file.
+    #!/bin/bash is usual. #!/usr/bin/env bash finds bash on the PATH.
+
+    Two ways to run it:
+
+      chmod +x ward.sh     once: give it execute permission
+      ./ward.sh            run it (the ./ means "the one right here")
+
+      bash ward.sh         or hand it to bash: no x permission needed
+
+    Why ./ ? The current folder isn't on $PATH (for safety), so plain
+    "ward.sh" gives "command not found".
+
+    A script runs in a CHILD shell: its cd and its variables vanish
+    when it ends. To share a script with everyone, put it in a folder on
+    PATH, like /usr/local/bin.
+
+- id: linux.script.vars
+  name: Variables and Quoting
+  summary: "name=value (no spaces), \"$name\", '$literal', $(command), $((math))."
+  lesson: |
+    Set a variable: NO spaces around =.
+
+      name="Old Bram"         right
+      name = "Old Bram"       wrong: runs a command called "name"
+
+    Use it with $:  echo "Hail, $name"   or  "${name}s" to mark the end.
+
+    QUOTES decide what happens to the value:
+
+      "double"   $variables and $(commands) expand; spaces are kept
+      'single'   nothing expands: '$name' is just those 5 characters
+      unquoted   expands, then SPLITS on spaces and expands * and ?
+
+    So almost always write "$var" in double quotes. Unquoted, a file
+    called "my notes.txt" becomes two arguments, and a value of * becomes
+    every file in the folder.
+
+      today=$(date +%F)        capture a command's output
+      count=$((count + 1))     whole-number arithmetic
+      ${file%.txt}.bak         strip a suffix: notes.txt -> notes.bak
+
+- id: linux.script.exit_codes
+  name: Exit Codes, && and ||
+  summary: "0 = success, anything else = failure. $? holds the last one."
+  lesson: |
+    Every command ends with an EXIT STATUS: 0 means success. 1 to 255
+    mean some kind of failure (grep uses 1 for "no match", 2 for errors;
+    127 is "command not found").
+
+      ls /nowhere
+      echo $?          2  ($? = the status of the last command)
+
+    Chain on it:
+
+      mkdir out && cd out      cd only if mkdir succeeded
+      ping -c1 gate || echo "gate is down"     echo only if ping FAILED
+      cmd1 ; cmd2              cmd2 regardless
+
+    In a script, end with a status of your own:
+
+      exit 0           success
+      exit 1           failure
+
+    if tests a command's status, not just [ ]:
+
+      if grep -q maren roster; then echo "she's here"; fi
+
+- id: linux.script.conditionals
+  name: if and test
+  summary: "if [ ... ]; then ... elif ... else ... fi. -f -d -z -eq -lt =."
+  lesson: |2
+      if [ -f "$file" ]; then
+          echo "found it"
+      elif [ -d "$file" ]; then
+          echo "that's a folder"
+      else
+          echo "nothing there"
+      fi
+
+    [ is a COMMAND (another name for test), so it needs spaces:
+    [ -f x ] works, [-f x] doesn't.
+
+      Files:    -e exists   -f file   -d folder   -r -w -x  permissions
+      Strings:  = equal     != not    -z empty    -n not empty
+      Numbers:  -eq -ne -lt -le -gt -ge
+      Combine:  !  not,  [ a ] && [ b ]
+
+    Numbers need -lt, not <. Inside [ ], < and > are redirections!
+
+    Quote variables inside [ ]. If $x is empty, [ $x = yes ] becomes
+    [ = yes ]: "unary operator expected". [ "$x" = yes ] is safe.
+
+    [[ ]] is bash's safer version: no word splitting, and && || < >
+    work inside. [[ $file == *.txt ]] matches a pattern.
+
+- id: linux.script.loops
+  name: Loops
+  summary: "for x in list; do ...; done. while read line; do ...; done < file."
+  lesson: |
+    for walks a list:
+
+      for f in *.log; do
+          echo "checking $f"
+      done
+
+      for n in 1 2 3; do echo "$n"; done
+      for n in $(seq 1 10); do ...; done
+
+    while repeats while a command succeeds:
+
+      count=3
+      while [ "$count" -gt 0 ]; do
+          echo "$count"
+          count=$((count - 1))
+      done
+
+    Read a file line by line:
+
+      while read name gold; do
+          echo "$name has $gold"
+      done < roster.txt
+
+    read splits each line on spaces into the names you give it; the last
+    name gets the rest of the line.
+
+    break leaves a loop early; continue skips to the next turn.
+    Careful with  while true : it needs a break, or it never ends.
+
+- id: linux.script.functions
+  name: Functions and Arguments
+  summary: "$1 $2, \"$@\", $#, shift; name() { ...; }, local, return."
+  lesson: |
+    A script's arguments:
+
+      $0     the script's name
+      $1 $2  the first, second argument...
+      $#     how many there are
+      "$@"   all of them, each kept as one word (always quote it)
+      shift  drop $1; the rest move down
+
+    A function is a named block. It gets its OWN $1, "$@" and $#:
+
+      greet() {
+          local who="$1"           # local: doesn't leak out
+          echo "Hail, $who"
+      }
+      greet "Maren"
+
+    A function's "result" is what it prints; capture it:
+      msg=$(greet "Bram")
+
+    return N sets the function's exit status (0 = success), so it works
+    with if and &&:
+
+      is_admin() { [ "$USER" = root ]; }
+      if is_admin; then ...; fi
+
+- id: linux.script.strict
+  name: Strict Mode
+  summary: "set -euo pipefail: stop on errors, unset variables and broken pipes."
+  lesson: |
+    By default bash shrugs and carries on after a failed command. A
+    backup script whose cp failed will still say "backup complete".
+
+    Put this near the top of every serious script:
+
+      set -euo pipefail
+
+      -e           exit as soon as a command fails
+      -u           an unset variable is an error (catches typos like $nmae)
+      -o pipefail  a pipeline fails if ANY part fails, not just the last
+
+    -e doesn't fire for commands that are tested: an if condition, or
+    anything before && or ||. That's how you allow a failure on purpose:
+
+      grep -q x file || echo "no x"      fine under -e
+
+    Other good habits: quote "$vars", and check your arguments early:
+
+      [ $# -eq 2 ] || { echo "usage: $0 SRC DEST" >&2; exit 2; }
+
+    >&2 sends a message to stderr, where errors belong.
+
+- id: linux.script.cron
+  name: cron
+  summary: "Schedule commands: MIN HOUR DAY MONTH WEEKDAY COMMAND. crontab -l / -e."
+  lesson: |
+    cron runs commands on a schedule. Each user has a crontab:
+
+      crontab -l       show yours
+      crontab -e       edit yours
+      crontab FILE     install FILE as yours
+
+    Each line: five time fields, then the command.
+
+      ┌ minute (0-59)
+      │  ┌ hour (0-23)
+      │  │  ┌ day of month (1-31)
+      │  │  │  ┌ month (1-12)
+      │  │  │  │  ┌ day of week (0-7, 0 and 7 = Sunday)
+      30 2  *  *  *    /usr/local/bin/backup.sh
+
+    * means every.  , lists (1,15).  - is a range (1-5).  */N every N.
+
+      0 * * * *       at the top of every hour
+      */15 * * * *    every 15 minutes
+      0 9 * * 1-5     09:00 on weekdays
+      0 0 1 * *       midnight on the 1st of each month
+
+    cron runs with a tiny environment: use FULL paths, and send the
+    output somewhere:  ... >> /var/log/backup.log 2>&1

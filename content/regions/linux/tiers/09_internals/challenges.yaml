@@ -1,0 +1,476 @@
+# ---------- linux.kern.syscalls ----------
+- id: linux.kern.syscalls.001
+  concept: linux.kern.syscalls
+  type: shell
+  difficulty: 2
+  prompt: "lanternd only says \"cannot read config\". Trace its system calls to find out WHICH file it's looking for."
+  setup:
+    programs:
+      /usr/local/bin/lanternd: {opens: [/etc/lantern/beacon.conf], fail: "lanternd: cannot read config"}
+  check:
+    output_contains: ["/etc/lantern/beacon.conf", "ENOENT"]
+    allow_fail: true
+  accepted_examples: ["strace lanternd", "strace -e trace=openat lanternd", "strace -e trace=file lanternd",
+                      "strace -e openat lanternd"]
+  explanation: "strace shows openat(\"/etc/lantern/beacon.conf\") = -1 ENOENT: the file it wants doesn't exist."
+  hint: "strace runs a program and prints every system call it makes."
+
+- id: linux.kern.syscalls.002
+  concept: linux.kern.syscalls
+  type: shell
+  difficulty: 3
+  prompt: |
+    lanternd (it runs as you, not root) fails to start and won't say why. Find the cause with strace and
+    fix it, then start lanternd. When it works it writes "lantern lit" to /tmp/lantern.log.
+  setup:
+    files:
+      /etc/lantern/lantern.conf: {content: "beam=bright\n", mode: "600", owner: root}
+    programs:
+      /usr/local/bin/lanternd: {opens: [/etc/lantern/lantern.conf], writes: [/tmp/lantern.log], log_line: "lantern lit",
+                                fail: "lanternd: startup failed", ok: "lanternd: lit"}
+  check:
+    content: {/tmp/lantern.log: "lantern lit"}
+  accepted_examples: ["strace lanternd; sudo chmod 644 /etc/lantern/lantern.conf; lanternd",
+                      "sudo chmod o+r /etc/lantern/lantern.conf && lanternd",
+                      "sudo chown hero /etc/lantern/lantern.conf && lanternd"]
+  explanation: "strace shows openat(\"/etc/lantern/lantern.conf\") = -1 EACCES. The config is root-only (600), so let the daemon read it."
+  hint: "Look for = -1 near the end of the trace. EACCES means permission denied."
+
+- id: linux.kern.syscalls.003
+  concept: linux.kern.syscalls
+  type: mc
+  difficulty: 2
+  prompt: "A trace ends with `connect(5, {... sin_port=htons(5432) ...}) = -1 ECONNREFUSED`. What's wrong?"
+  options: ["Nothing is listening on port 5432 at that address", "The program lacks permission to read a file",
+            "The disk is full", "The program has too many files open"]
+  answer: 0
+  wrong_explanations:
+    "The program lacks permission to read a file": "That would be EACCES on an openat."
+    "The disk is full": "That's ENOSPC, usually on a write."
+    "The program has too many files open": "That's EMFILE."
+  explanation: "ECONNREFUSED is the kernel's \"Connection refused\": the database isn't running, or listens somewhere else."
+
+- id: linux.kern.syscalls.004
+  concept: linux.kern.syscalls
+  type: shell
+  difficulty: 2
+  prompt: "lanternd won't start its web port. Trace ONLY its network system calls to see which one fails."
+  setup:
+    programs:
+      /usr/local/bin/lanternd: {opens: [/etc/hosts], binds: 80, fail: "lanternd: cannot listen"}
+  check:
+    output_contains: ["bind(", "EACCES"]
+    allow_fail: true
+  accepted_examples: ["strace -e trace=network lanternd", "strace -e network lanternd", "strace lanternd"]
+  explanation: "bind() to port 80 fails with EACCES: ports below 1024 need root (or CAP_NET_BIND_SERVICE). Use a high port like 8080 behind a proxy."
+
+- id: linux.kern.syscalls.005
+  concept: linux.kern.syscalls
+  type: fill
+  difficulty: 2
+  prompt: "Which system call replaces the current process with a new program? (It's always the first line of strace CMD.)"
+  answers: ["execve", "execve()"]
+  explanation: "execve loads a new program into the process. The shell forks (clone), then the child calls execve."
+
+# ---------- linux.kern.procfs ----------
+- id: linux.kern.procfs.001
+  concept: linux.kern.procfs
+  type: shell
+  difficulty: 2
+  prompt: "Process 4242 is behaving oddly. Read the exact command line it was started with, straight from /proc."
+  setup:
+    procs:
+      - {cmd: "/usr/local/bin/lanternd --beam narrow --port 9000", pid: 4242}
+  check:
+    output_contains: ["--beam narrow --port 9000"]
+  accepted_examples: ["cat /proc/4242/cmdline", "sudo cat /proc/4242/cmdline"]
+  explanation: "/proc/PID/cmdline holds the program and its arguments. (Really they're separated by NUL bytes.)"
+
+- id: linux.kern.procfs.002
+  concept: linux.kern.procfs
+  type: shell
+  difficulty: 2
+  prompt: "This machine must route packets between its networks. Turn on IPv4 forwarding in the kernel, right now."
+  setup: {}
+  check:
+    sys: {sysctl: {net.ipv4.ip_forward: "1"}}
+  accepted_examples: ["sudo sysctl -w net.ipv4.ip_forward=1", "echo 1 | sudo tee /proc/sys/net/ipv4/ip_forward"]
+  explanation: "sysctl -w sets the kernel parameter (the file /proc/sys/net/ipv4/ip_forward). It lasts until the next reboot."
+
+- id: linux.kern.procfs.003
+  concept: linux.kern.procfs
+  type: shell
+  difficulty: 3
+  prompt: "Make IPv4 forwarding PERMANENT: save it in /etc/sysctl.d/99-router.conf, and apply it now without rebooting."
+  setup: {}
+  check:
+    sys: {sysctl_persist: {net.ipv4.ip_forward: "1"}, sysctl: {net.ipv4.ip_forward: "1"}}
+  accepted_examples: ["echo 'net.ipv4.ip_forward = 1' | sudo tee /etc/sysctl.d/99-router.conf && sudo sysctl --system",
+                      "echo net.ipv4.ip_forward=1 | sudo tee /etc/sysctl.d/99-router.conf; sudo sysctl -p /etc/sysctl.d/99-router.conf"]
+  explanation: "Files in /etc/sysctl.d are read at boot. sysctl --system (or sysctl -p FILE) applies them now, too."
+
+- id: linux.kern.procfs.004
+  concept: linux.kern.procfs
+  type: mc
+  difficulty: 2
+  prompt: "Where is the content of /proc/meminfo stored?"
+  options: ["Nowhere: the kernel generates it each time it's read", "On the root disk, under /proc",
+            "In a cache file updated every second", "In /etc/meminfo"]
+  answer: 0
+  wrong_explanations:
+    "On the root disk, under /proc": "/proc is a virtual filesystem (procfs) with no disk behind it."
+    "In a cache file updated every second": "Nothing is cached: each read asks the kernel fresh."
+    "In /etc/meminfo": "/etc holds configuration, not live kernel data."
+  explanation: "/proc and /sys are virtual: their files are the kernel answering questions, made up at the moment you read them."
+
+- id: linux.kern.procfs.005
+  concept: linux.kern.procfs
+  type: shell
+  difficulty: 2
+  prompt: "How many CPUs does this machine have? Count the processor entries in /proc/cpuinfo."
+  setup:
+    perf: {cores: 6}
+  check:
+    output_equals: "6"
+  accepted_examples: ["grep -c processor /proc/cpuinfo", "grep -c '^processor' /proc/cpuinfo", "grep processor /proc/cpuinfo | wc -l"]
+  explanation: "/proc/cpuinfo has one block per CPU, each starting with \"processor\". grep -c counts the matching lines."
+
+# ---------- linux.kern.fds ----------
+- id: linux.kern.fds.001
+  concept: linux.kern.fds
+  type: shell
+  difficulty: 2
+  prompt: "List the open file descriptors of process 4242 (each one is a link in /proc)."
+  setup:
+    procs:
+      - {cmd: "/usr/local/bin/lanternd", pid: 4242, fds: [/var/lib/lantern/beam.db, /var/log/lantern.log]}
+  check:
+    output_contains: ["/var/lib/lantern/beam.db", "/var/log/lantern.log"]
+  accepted_examples: ["ls -l /proc/4242/fd", "lsof -p 4242", "sudo ls -l /proc/4242/fd"]
+  explanation: "Each entry in /proc/PID/fd is a symlink to what's open: 0-2 are stdin, stdout, stderr; 3 and up are its files and sockets."
+
+- id: linux.kern.fds.002
+  concept: linux.kern.fds
+  type: shell
+  difficulty: 3
+  prompt: |
+    lanternd needs about 2,000 files open at once and dies with "Too many open files".
+    Raise THIS shell's open-files limit high enough (the hard limit is 4096), then start lanternd.
+  setup:
+    programs:
+      /usr/local/bin/lanternd: {needs_fds: 2000, writes: [/tmp/lantern.log], log_line: "lantern lit",
+                                fail: "lanternd: Too many open files", ok: "lanternd: lit"}
+  check:
+    content: {/tmp/lantern.log: "lantern lit"}
+  accepted_examples: ["ulimit -n 4096 && lanternd", "ulimit -n 2048; lanternd", "ulimit -Hn; ulimit -n 4096; lanternd"]
+  explanation: "ulimit -n raises the soft limit, up to the hard one, for this shell and what it starts. For a service, set LimitNOFILE= in its unit."
+  hint: "ulimit -n shows the current limit. Give it a number to change it."
+
+- id: linux.kern.fds.003
+  concept: linux.kern.fds
+  type: mc
+  difficulty: 1
+  prompt: "In `cmd 2> errors.txt`, what is the 2?"
+  options: ["The file descriptor for stderr", "The second argument", "A retry count", "The process's priority"]
+  answer: 0
+  wrong_explanations:
+    "The second argument": "Redirections aren't arguments; the shell handles them before running cmd."
+    "A retry count": "The shell has no retries."
+    "The process's priority": "Priority is set with nice."
+  explanation: "Every process starts with fd 0 (stdin), 1 (stdout) and 2 (stderr). 2> redirects fd 2."
+
+- id: linux.kern.fds.004
+  concept: linux.kern.fds
+  type: shell
+  difficulty: 2
+  prompt: "`umount /mnt/archive` says \"target is busy\", and it isn't your shell. Find which process has files open there."
+  setup:
+    dirs: [/mnt/archive]
+    storage:
+      disks: {sdb: {size: 50G, parts: {sdb1: {size: 50G, fstype: ext4, files: {/ledger.db: "..."}}}}}
+      mounted: {/mnt/archive: sdb1}
+    procs:
+      - {cmd: "/usr/local/bin/scribe --db /mnt/archive/ledger.db", pid: 5150, fds: [/mnt/archive/ledger.db]}
+  check:
+    output_contains: ["scribe", "5150"]
+  accepted_examples: ["lsof /mnt/archive", "sudo lsof /mnt/archive", "sudo lsof +D /mnt/archive"]
+  explanation: "lsof PATH lists every process with a file open under it. Stop scribe (pid 5150) and the unmount will work."
+
+- id: linux.kern.fds.005
+  concept: linux.kern.fds
+  type: mc
+  difficulty: 2
+  prompt: "`ulimit -n` says 1024 and `ulimit -Hn` says 4096. As a normal user, what can you do?"
+  options: ["Raise the soft limit up to 4096, but not beyond", "Raise it to any number", "Nothing: only root may change limits",
+            "Only lower the hard limit to 1024"]
+  answer: 0
+  wrong_explanations:
+    "Raise it to any number": "The hard limit is the ceiling for normal users."
+    "Nothing: only root may change limits": "Anyone may move their soft limit, as long as it stays under the hard one."
+    "Only lower the hard limit to 1024": "You may lower the hard limit, but you can also raise the soft one up to it."
+  explanation: "The soft limit is what's enforced; the hard limit is how high a normal user may push it. Only root can raise the hard limit."
+
+# ---------- linux.kern.isolation ----------
+- id: linux.kern.isolation.001
+  concept: linux.kern.isolation
+  type: mc
+  difficulty: 2
+  prompt: "Which namespace gives a container its own IP address and ports?"
+  options: ["net", "pid", "mnt", "uts"]
+  answer: 0
+  wrong_explanations:
+    "pid": "pid gives it its own process numbers."
+    "mnt": "mnt gives it its own mount table."
+    "uts": "uts gives it its own hostname."
+  explanation: "A network namespace has its own interfaces, addresses, routes and ports. That's why two containers can both listen on 80."
+
+- id: linux.kern.isolation.002
+  concept: linux.kern.isolation
+  type: mc
+  difficulty: 2
+  prompt: "A container can see only its own processes, but it uses so much RAM the whole host slows down. Which feature was left out?"
+  options: ["A cgroup memory limit", "A pid namespace", "A user namespace", "A mount namespace"]
+  answer: 0
+  wrong_explanations:
+    "A pid namespace": "It already sees only its own processes, so it has one."
+    "A user namespace": "That maps user ids; it doesn't limit memory."
+    "A mount namespace": "That isolates the filesystem view."
+  explanation: "Namespaces limit what a process can SEE; cgroups limit what it can USE. memory.max (docker --memory) caps its RAM."
+
+- id: linux.kern.isolation.003
+  concept: linux.kern.isolation
+  type: shell
+  difficulty: 2
+  prompt: "Process 4242 keeps getting killed. First find which cgroup it belongs to."
+  setup:
+    procs:
+      - {cmd: "/usr/local/bin/lanternd", pid: 4242, cgroup: /system.slice/lanternd.service}
+  check:
+    output_contains: ["/system.slice/lanternd.service"]
+  accepted_examples: ["cat /proc/4242/cgroup", "sudo cat /proc/4242/cgroup"]
+  explanation: "/proc/PID/cgroup names its cgroup. systemd gives every service its own, under /system.slice."
+
+- id: linux.kern.isolation.004
+  concept: linux.kern.isolation
+  type: shell
+  difficulty: 3
+  prompt: "lanternd's cgroup is /system.slice/lanternd.service. Read how many times it has been OOM-killed for hitting its memory limit."
+  setup:
+    cgroups:
+      /system.slice/lanternd.service: {memory.max: "268435456", memory.current: "268230656", memory.events: "low 0\nhigh 0\nmax 41\noom 3\noom_kill 3"}
+  check:
+    output_contains: ["oom_kill 3"]
+  accepted_examples: ["cat /sys/fs/cgroup/system.slice/lanternd.service/memory.events",
+                      "grep oom /sys/fs/cgroup/system.slice/lanternd.service/memory.events"]
+  explanation: "memory.events counts the limit hits; oom_kill 3 means the kernel killed a process 3 times. memory.max is 256 MiB: raise MemoryMax= or fix the leak."
+
+- id: linux.kern.isolation.005
+  concept: linux.kern.isolation
+  type: multi
+  difficulty: 2
+  prompt: "Which can a cgroup limit?"
+  options: ["Memory", "CPU time", "Number of processes", "Disk I/O bandwidth", "Which files are visible", "The hostname"]
+  answers: ["Memory", "CPU time", "Number of processes", "Disk I/O bandwidth"]
+  wrong_explanations:
+    "Which files are visible": "That's a mount namespace."
+    "The hostname": "That's a uts namespace."
+  explanation: "cgroups meter and cap resources: memory.max, cpu.max, pids.max, io.max. What a process can SEE is the namespaces' job."
+
+- id: linux.kern.isolation.006
+  concept: linux.kern.isolation
+  type: fill
+  difficulty: 2
+  prompt: "In a systemd unit's [Service] section, which setting caps the service's memory?  ___=512M"
+  answers: ["MemoryMax", "MemoryLimit"]
+  explanation: "MemoryMax= sets the cgroup's memory.max. (MemoryLimit= is the old cgroup v1 name.)"
+
+# ---------- linux.kern.perf ----------
+- id: linux.kern.perf.001
+  concept: linux.kern.perf
+  type: shell
+  difficulty: 1
+  prompt: "Everyone says the forge server is slow. Start with the load averages."
+  setup:
+    perf: {cores: 4, load: [7.92, 6.10, 3.05]}
+  check:
+    output_contains: ["7.92"]
+  accepted_examples: ["uptime", "cat /proc/loadavg"]
+  explanation: "Load 7.92 over the last minute, rising (6.10 over 5, 3.05 over 15). On 4 CPUs that's about twice the work they can do."
+
+- id: linux.kern.perf.002
+  concept: linux.kern.perf
+  type: mc
+  difficulty: 2
+  prompt: |
+    vmstat 1 shows, every second:  r 1  b 0  free 90000  si 2400  so 3100  us 5  sy 9  id 40  wa 46
+    What's the bottleneck?
+  options: ["Memory: the machine is swapping heavily", "CPU: too many runnable processes", "The network", "Nothing: 40% idle is fine"]
+  answer: 0
+  wrong_explanations:
+    "CPU: too many runnable processes": "r is 1 and the CPU is 40% idle."
+    "The network": "vmstat doesn't show the network; nothing here points to it."
+    "Nothing: 40% idle is fine": "si and so in the thousands mean constant swapping, and wa 46% is time lost waiting on it."
+  explanation: "si/so = pages swapped in/out per second. Constant swapping makes everything wait on the disk (high wa). Find the memory hog, or add RAM."
+
+- id: linux.kern.perf.003
+  concept: linux.kern.perf
+  type: shell
+  difficulty: 2
+  prompt: "Reads feel sluggish. Show extended per-disk statistics to see if a disk is saturated."
+  setup:
+    perf:
+      vm: {wa: 38, id: 50, us: 8, sy: 4}
+      disks:
+        sda: {"r/s": 3.0, "w/s": 4.0, "rkB/s": 60.0, "wkB/s": 90.0, r_await: 0.8, w_await: 1.2, aqu-sz: 0.02, "%util": 1.5}
+        sdb: {"r/s": 410.0, "w/s": 22.0, "rkB/s": 52000.0, "wkB/s": 800.0, r_await: 182.0, w_await: 40.0, aqu-sz: 74.0, "%util": 99.6}
+  check:
+    output_contains: ["r_await", "99.60"]
+  accepted_examples: ["iostat -x", "iostat -x 1 3"]
+  explanation: "sdb is at 99.6% util with 182 ms per read and a queue of 74: saturated. sda is idle. Find who reads sdb (iotop, or the app's own metrics)."
+
+- id: linux.kern.perf.004
+  concept: linux.kern.perf
+  type: shell
+  difficulty: 2
+  prompt: "lanternd vanished in the night with no error in its own log. Check the kernel's log for the OOM killer."
+  setup:
+    dmesg:
+      - "[88213.552100] lanternd invoked oom-killer: gfp_mask=0x140cca, order=0, oom_score_adj=0"
+      - "[88213.552240] Out of memory: Killed process 4242 (lanternd) total-vm:2316544kB, anon-rss:1953212kB"
+  check:
+    output_contains: ["Killed process 4242"]
+  accepted_examples: ["dmesg | grep -i 'out of memory'", "dmesg | grep -i kill", "dmesg | tail",
+                      "sudo dmesg | grep -i killed"]
+  explanation: "When RAM runs out, the kernel's OOM killer picks a big process and kills it. It logs that in dmesg, not in the app's log."
+
+- id: linux.kern.perf.005
+  concept: linux.kern.perf
+  type: mc
+  difficulty: 2
+  prompt: "`free -h` shows: total 7.8Gi, used 1.9Gi, free 210Mi, buff/cache 5.7Gi, available 5.6Gi. Is the machine short of memory?"
+  options: ["No: 5.6Gi is available; the cache gives memory back when asked", "Yes: only 210Mi is free",
+            "Yes: the cache is wasting 5.7Gi", "It can't be told without vmstat"]
+  answer: 0
+  wrong_explanations:
+    "Yes: only 210Mi is free": "Linux keeps spare RAM busy as disk cache. \"free\" being low is normal."
+    "Yes: the cache is wasting 5.7Gi": "Cache isn't waste: it speeds up disk reads and is dropped when programs need RAM."
+    "It can't be told without vmstat": "available already answers it."
+  explanation: "\"available\" estimates what new programs can really get, counting reclaimable cache. That's the column to watch."
+
+- id: linux.kern.perf.006
+  concept: linux.kern.perf
+  type: multi
+  difficulty: 2
+  prompt: "In the USE method, which are signs of SATURATION (work waiting)?"
+  options: ["vmstat r higher than the number of CPUs", "Swapping (si/so not zero)", "A long disk queue (aqu-sz)",
+            "CPU at 60% busy", "A disk error in dmesg"]
+  answers: ["vmstat r higher than the number of CPUs", "Swapping (si/so not zero)", "A long disk queue (aqu-sz)"]
+  wrong_explanations:
+    "CPU at 60% busy": "That's UTILIZATION: how busy it is, not how much is waiting."
+    "A disk error in dmesg": "That's ERRORS."
+  explanation: "Saturation is a queue: runnable processes with no CPU free, pages waiting to swap, I/O requests waiting for the disk."
+
+# ---------- linux.kern.hardening ----------
+- id: linux.kern.hardening.001
+  concept: linux.kern.hardening
+  type: config
+  difficulty: 3
+  prompt: |
+    Harden the beacon server's sshd_config: no root logins, keys only (no passwords), and only
+    wren and hero may log in. Remember: sshd uses the FIRST value it finds for each setting.
+  kind: sshd
+  file: /etc/ssh/sshd_config
+  starter: |
+    Port 22
+    PermitRootLogin yes
+    PubkeyAuthentication yes
+    PasswordAuthentication yes
+    X11Forwarding yes
+    UsePAM yes
+
+    # hardening, added later
+    PermitRootLogin no
+    PasswordAuthentication no
+  solution: |
+    Port 22
+    PermitRootLogin no
+    PubkeyAuthentication yes
+    PasswordAuthentication no
+    X11Forwarding no
+    UsePAM yes
+    AllowUsers wren hero
+  rules:
+    - {rule: valid, label: "sshd -t accepts it"}
+    - {rule: setting, key: PermitRootLogin, value: "no"}
+    - {rule: setting, key: PasswordAuthentication, value: "no"}
+    - {rule: setting, key: PubkeyAuthentication, value: "yes"}
+    - {rule: allows_users, users: [wren, hero], only: true}
+  explanation: "The lines \"added later\" did nothing: sshd had already taken yes from the first lines. Change the originals, and add AllowUsers."
+
+- id: linux.kern.hardening.002
+  concept: linux.kern.hardening
+  type: shell
+  difficulty: 2
+  prompt: "Someone edited sshd_config. Before reloading ssh (and maybe locking everyone out), test the config for errors."
+  setup:
+    sshd_config: "Port 22\nPermitRootLogin no\nPasswordAuthenticaton no\nPubkeyAuthentication yes\n"
+  check:
+    output_contains: ["line 3", "Bad configuration option"]
+    allow_fail: true
+  accepted_examples: ["sudo sshd -t"]
+  explanation: "sshd -t checks the file and exits. Line 3 has a typo (PasswordAuthenticaton): a reload with it would fail."
+
+- id: linux.kern.hardening.003
+  concept: linux.kern.hardening
+  type: shell
+  difficulty: 3
+  prompt: |
+    PermitRootLogin is set twice in /etc/ssh/sshd_config, and the wrong one wins.
+    Fix the file so sshd really uses PermitRootLogin no.
+  setup:
+    sshd_config: "Port 22\nPermitRootLogin yes\nPubkeyAuthentication yes\nPasswordAuthentication no\nPermitRootLogin no\n"
+  check:
+    sys: {sshd_effective: {PermitRootLogin: "no"}}
+  accepted_examples: ["sudo sed -i 's/^PermitRootLogin yes/PermitRootLogin no/' /etc/ssh/sshd_config",
+                      "sudo sed -i '/^PermitRootLogin yes/d' /etc/ssh/sshd_config"]
+  explanation: "sshd takes the first value it reads. Change (or delete) the early \"yes\" line; check with sudo sshd -T | grep permitrootlogin."
+
+- id: linux.kern.hardening.004
+  concept: linux.kern.hardening
+  type: shell
+  difficulty: 1
+  prompt: "This is a Rocky Linux server. Is SELinux enforcing its rules, or only logging?"
+  setup:
+    selinux: Permissive
+  check:
+    output_equals: "Permissive"
+  accepted_examples: ["getenforce"]
+  explanation: "Permissive logs what it WOULD deny but allows it. Enforcing actually blocks. setenforce 1 switches to Enforcing until reboot."
+
+- id: linux.kern.hardening.005
+  concept: linux.kern.hardening
+  type: mc
+  difficulty: 3
+  prompt: "After moving the website to /srv/www, nginx gets \"Permission denied\" even though the files are 644. The audit log shows an AVC denial. Best fix?"
+  options: ["Give the files the right SELinux label (semanage fcontext + restorecon)", "Disable SELinux",
+            "chmod 777 the folder", "Run nginx as root"]
+  answer: 0
+  wrong_explanations:
+    "Disable SELinux": "That removes the protection for EVERY service to fix one label."
+    "chmod 777 the folder": "Normal permissions already allow it; SELinux is denying on top of them."
+    "Run nginx as root": "That gives a web server full power over the machine."
+  explanation: "SELinux checks labels: files under /var/www are labeled for web content, but /srv/www isn't. Label it, and nginx may read it."
+
+- id: linux.kern.hardening.006
+  concept: linux.kern.hardening
+  type: mc
+  difficulty: 2
+  prompt: "You've just turned off password logins on a remote server and reloaded sshd. What should you do BEFORE closing your current session?"
+  options: ["Open a new session and check you can still log in", "Reboot to be sure the change sticks",
+            "Delete your password", "Disable the firewall in case it blocks you"]
+  answer: 0
+  wrong_explanations:
+    "Reboot to be sure the change sticks": "If something's wrong, a reboot leaves you with no way in at all."
+    "Delete your password": "You still need it for sudo."
+    "Disable the firewall in case it blocks you": "That opens the server for no reason."
+  explanation: "A reload keeps existing sessions alive. If the new login fails, you still have the old session to fix the config."

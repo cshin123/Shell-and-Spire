@@ -1,0 +1,37 @@
+# ----- The Flowing Channels: the sluice obstacle and Hollis's quest -----
+- id: scn.channels_sluice
+  concept: linux.text.redirect
+  type: shell
+  difficulty: 2
+  prompt: |
+    A great sluice-gate blocks the channel. Its rune-plate reads:
+    "Speak only the lines of runes.log that say OPEN, and write them into sluice.txt."
+    Put every line of runes.log that contains OPEN into sluice.txt (and nothing else).
+  setup:
+    cwd: /channels
+    files:
+      /channels/runes.log: "OPEN the upper weir\nhold the lower weir\nOPEN the eastern race\nseal the cistern\nOPEN the sluice\n"
+  check:
+    content_equals:
+      /channels/sluice.txt: "OPEN the upper weir\nOPEN the eastern race\nOPEN the sluice\n"
+  accepted_examples: ["grep OPEN runes.log > sluice.txt", "grep 'OPEN' runes.log > /channels/sluice.txt",
+                      "cat runes.log | grep OPEN > sluice.txt"]
+  explanation: "grep keeps the OPEN lines, and > sends them into the file instead of the screen."
+
+- id: scn.quest_hollis
+  concept: linux.text.sort_count
+  type: shell
+  difficulty: 3
+  prompt: |
+    Sluicewarden Hollis: "Every barge that passes my lock goes into barges.log, one name per line.
+    The guild wants to know which barge passes MOST often. Show me that one line: the count and the name."
+  setup:
+    cwd: /channels
+    files:
+      /channels/barges.log: "Heron\nMarlin\nHeron\nOtter\nMarlin\nHeron\nPike\nHeron\nOtter\nMarlin\n"
+  check:
+    output_contains: ["4 Heron"]
+    output_excludes: ["Marlin", "Otter"]
+  accepted_examples: ["sort barges.log | uniq -c | sort -rn | head -n 1", "sort barges.log | uniq -c | sort -nr | head -1"]
+  explanation: "sort groups the names, uniq -c counts each group, sort -rn puts the biggest count first, head -n 1 keeps it."
+  hint: "uniq only merges lines that are next to each other. Sort first."

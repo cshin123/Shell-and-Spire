@@ -1,0 +1,70 @@
+- id: scn.quest_bram
+  concept: linux.perm.chmod_symbolic
+  type: shell
+  difficulty: 2
+  prompt: |
+    Bram the toolsmith: "My whetstone.sh won't run for me OR my guild (the group).
+    Make it executable for owner and group, without touching anything else."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/whetstone.sh: {content: "#!/bin/bash\necho sharpening...\n", mode: "644"}
+  check:
+    mode:
+      /home/hero/whetstone.sh: "754"
+  accepted_examples: ["chmod ug+x whetstone.sh", "chmod 754 whetstone.sh"]
+  explanation: "chmod ug+x adds execute for the user (owner) and group only: rw-r--r-- becomes rwxr-xr--"
+
+# ----- Boss: The Gatekeeper of the Sealed Vault -----
+- id: scn.boss_1
+  concept: linux.nav.ls
+  type: shell
+  difficulty: 2
+  prompt: |
+    SEAL OF SHADOWS: "My sigil hides in /vault, where your eyes cannot see!"
+    Reveal it: list ALL files in /vault, hidden ones included.
+  setup:
+    cwd: /home/hero
+    files:
+      /vault/dust.txt: "only dust"
+      /vault/.sigil: {content: "ROOTWARD-ASCENDANT", mode: "000"}
+  check:
+    output_contains: [".sigil"]
+  accepted_examples: ["ls -a /vault", "ls -la /vault"]
+  explanation: "Names starting with . are hidden. ls -a /vault shows them."
+
+- id: scn.boss_2
+  concept: linux.perm.chmod_octal
+  type: shell
+  difficulty: 2
+  prompt: |
+    SEAL OF STONE: the sigil is locked as ---------- (000).
+    Grant ONLY its owner (you) READ permission, so it becomes r-------- .
+    The file is /vault/.sigil
+  setup:
+    cwd: /vault
+    files:
+      /vault/.sigil: {content: "ROOTWARD-ASCENDANT", mode: "000"}
+  check:
+    mode:
+      /vault/.sigil: "400"
+  accepted_examples: ["chmod 400 .sigil", "chmod u+r /vault/.sigil"]
+  explanation: "r alone is 4, so the owner digit is 4 and group/others are 0: chmod 400. Or symbolically: chmod u+r"
+
+- id: scn.boss_3
+  concept: linux.perm.rwx
+  type: shell
+  difficulty: 3
+  prompt: |
+    SEAL OF SILENCE: "Speak my true name, if you can!" The sigil re-sealed itself (000).
+    In ONE line, give yourself read permission on /vault/.sigil AND print it.
+    (Join two commands with &&)
+  setup:
+    cwd: /vault
+    files:
+      /vault/.sigil: {content: "ROOTWARD-ASCENDANT", mode: "000"}
+  check:
+    output_contains: ["ROOTWARD-ASCENDANT"]
+  accepted_examples: ["chmod u+r .sigil && cat .sigil", "chmod 400 /vault/.sigil && cat /vault/.sigil"]
+  explanation: "cat needs r permission, even for the owner. a && b runs b only if a succeeds: chmod u+r .sigil && cat .sigil"
+  hint: First fix the permission, then read the file. && chains them.

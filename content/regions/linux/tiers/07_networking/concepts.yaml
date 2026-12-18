@@ -1,0 +1,181 @@
+- id: linux.net.addresses
+  name: Addresses, Ports and Routes
+  summary: "An IP address names a machine, a port names a program on it. TCP is a reliable stream; UDP is fire-and-forget."
+  lesson: |
+    Every machine on a network has an IP ADDRESS, like 10.0.0.5.
+    A PORT (0–65535) picks one program on that machine:
+      22 ssh   53 dns   80 http   443 https   5432 postgres
+
+    Two transport protocols carry the data:
+      TCP   a connection: ordered, checked, resent if lost (web, ssh)
+      UDP   single packets, no promises, no handshake (DNS, games, video)
+
+    /24 after an address is the network's size: 10.0.0.5/24 means
+    "10.0.0.anything is on my local network".
+
+      ip addr        (ip a)    your interfaces and their addresses
+      ip route       (ip r)    where packets go
+      ip link                  is each interface up?
+
+    A ROUTE says which way to send packets. The DEFAULT route (the
+    gateway) is used for every address that isn't local:
+
+      default via 10.0.0.1 dev eth0
+      10.0.0.0/24 dev eth0 ... src 10.0.0.5
+
+    No default route = you can reach your own network but nothing
+    else: "Network is unreachable". Fix it with:
+      sudo ip route add default via 10.0.0.1
+
+    127.0.0.1 (localhost) is the machine itself, on interface lo.
+
+- id: linux.net.sockets
+  name: Listening Sockets
+  summary: "ss -tlnp lists the ports programs are listening on, and which program owns each."
+  lesson: |
+    A server LISTENS on a port. To see what's listening:
+
+      ss -tlnp
+         t  TCP          l  listening only
+         n  numbers (80, not "http")     p  show the process
+
+      LISTEN 0 128  0.0.0.0:22      users:(("sshd",pid=812,fd=3))
+      LISTEN 0 128  127.0.0.1:8080  users:(("lanternd",pid=4242,fd=3))
+
+    The ADDRESS matters:
+      0.0.0.0:22       listening on every interface: reachable from outside
+      127.0.0.1:8080   localhost only: other machines can't connect
+
+    "Address already in use" means another program already holds the
+    port: ss -tlnp tells you which one.
+
+    Seeing OTHER users' processes in the p column needs sudo.
+    netstat -tlnp is the older tool for the same thing.
+
+- id: linux.net.reachability
+  name: Ping, Traceroute and Errors
+  summary: "ping: is it up? traceroute: where does the path stop? Refused means nothing's listening; a timeout means something drops your packets."
+  lesson: |
+    ping sends ICMP echo requests and times the replies:
+      ping -c 4 tower.signal     (-c: stop after 4; without it ping runs forever)
+
+    traceroute lists every router (HOP) on the way. Where the replies
+    stop (* * *) is where the trouble is.
+
+    Read the error, it tells you which layer broke:
+      Name or service not known    DNS: the name didn't resolve
+      Network is unreachable       no route (check ip route)
+      Connection refused           the host answered: NOTHING listens on
+                                   that port (the service is down)
+      Connection timed out         no answer at all: the host is down, or a
+                                   FIREWALL silently drops the packets
+
+    Careful: many firewalls drop ping (ICMP). A host that doesn't answer
+    ping can still serve web pages, so test the real port too:
+      curl -v http://tower.signal
+
+- id: linux.net.http
+  name: HTTP with curl
+  summary: "curl makes HTTP requests from the command line: -I headers, -L follow redirects, -v the whole conversation."
+  lesson: |
+    curl fetches a URL and prints the body:
+      curl http://tower.signal/status
+
+      -I            HEAD request: show only the status line and headers
+      -i            show the headers AND the body
+      -L            follow redirects (301/302 → the Location header)
+      -v            verbose: the request, the response, the connection
+      -s            silent: no progress bar
+      -o FILE       save the body to a file
+      -f            fail (exit 22) on 4xx/5xx instead of printing the error page
+      -X POST -d 'name=wren'           send data
+      -H 'Authorization: Bearer abc'   add a header
+      -w '%{http_code}'                print just the status code
+
+    In scripts, use the EXIT STATUS: 0 = got a response; 6 = couldn't
+    resolve; 7 = couldn't connect; 28 = timed out; 22 = HTTP error with -f.
+
+      curl -sf http://localhost:8080/health || echo "unhealthy"
+
+- id: linux.net.dns
+  name: DNS and /etc/hosts
+  summary: "DNS turns names into addresses. /etc/hosts overrides it locally; dig asks DNS directly."
+  lesson: |
+    Programs resolve a name in this order (set in /etc/nsswitch.conf):
+      1. /etc/hosts       a local list: "10.0.1.20  tower.signal"
+      2. DNS              the server in /etc/resolv.conf
+
+    Record types:
+      A       name → IPv4 address          AAAA   name → IPv6 address
+      CNAME   name → another name (alias)   MX     where mail goes
+      TXT     text (verification, SPF)      NS     who answers for a zone
+
+    Tools:
+      dig tower.signal            the full DNS answer (with TTL)
+      dig +short tower.signal     just the answer
+      dig signal MX               a different record type
+      host tower.signal           a short summary
+      getent hosts tower.signal   resolve LIKE PROGRAMS DO (hosts file first)
+
+    dig talks to DNS only: it IGNORES /etc/hosts. If curl reaches the
+    wrong machine but dig looks right, check /etc/hosts.
+
+    TTL (time to live): how many seconds resolvers may cache an answer.
+    A changed record can take up to the old TTL to be seen everywhere.
+
+- id: linux.net.ssh
+  name: SSH, Keys and Copying
+  summary: "ssh logs in to remote machines. Keys beat passwords. scp and rsync copy files over ssh."
+  lesson: |
+    ssh wren@tower.signal              log in to tower.signal as wren
+    ssh wren@tower.signal uptime       run one command there
+    ssh -p 2222 -i ~/.ssh/deploy wren@host   another port, another key
+
+    KEY AUTHENTICATION: a key PAIR.
+      ssh-keygen -t ed25519            makes ~/.ssh/id_ed25519 (PRIVATE: never share)
+                                       and ~/.ssh/id_ed25519.pub (public)
+      ssh-copy-id wren@tower.signal    adds your .pub to the server's
+                                       ~/.ssh/authorized_keys
+    Then ssh logs in without a password. The private key must be
+    chmod 600 or ssh refuses to use it.
+
+    The first connection asks you to trust the host's key; it's saved in
+    ~/.ssh/known_hosts. A CHANGED host key later is a warning: the
+    machine was rebuilt, or someone is in the middle.
+
+    Copying:
+      scp notes.txt wren@tower.signal:/tmp/        upload
+      scp wren@tower.signal:notes.txt .           download
+      scp -r site/ wren@host:www/                 a whole folder
+      rsync -av site/ wren@host:www/              only what changed
+
+    rsync's trailing slash matters:
+      rsync -av site/ dest/    copies the CONTENTS of site into dest
+      rsync -av site  dest/    copies the folder: dest/site/...
+    --delete also removes files from dest that are gone from the source.
+
+- id: linux.net.firewall
+  name: Firewalls
+  summary: "A firewall decides which packets may enter. ufw is a friendly front end; nftables is the engine underneath."
+  lesson: |
+    A host firewall filters packets by port, protocol and source.
+    The usual policy: DENY all incoming, ALLOW only what you serve.
+
+    ufw (Uncomplicated Firewall, Ubuntu):
+      sudo ufw allow ssh             (= 22/tcp) do this BEFORE enabling,
+                                     or you lock yourself out of a remote box
+      sudo ufw allow 80/tcp
+      sudo ufw allow from 10.0.0.0/24 to any port 5432   only from one network
+      sudo ufw deny 23
+      sudo ufw enable
+      sudo ufw status numbered
+      sudo ufw delete 3              delete rule number 3
+
+    Underneath, the kernel's netfilter does the filtering. nftables
+    (nft) is the modern way to program it; iptables is the older one.
+    firewalld (Fedora/RHEL) is another front end: firewall-cmd.
+
+    DROP (silently discard) makes clients time out.
+    REJECT answers "refused", so clients fail fast.
+    Cloud machines often have a SECOND firewall outside the machine
+    (a security group): check both.

@@ -1,0 +1,88 @@
+# The Deep Strata (Linux, Tier 8): mine shafts under the Towers, where the Rootlands keep their stores.
+id: deep_strata
+name: The Deep Strata
+label: "/dev/sdb1, mounted at the bottom of the world"
+theme: strata
+region: linux
+music: dungeon
+respawn_map: rootholm
+layout: |
+  ########################
+  #.........#...........>#
+  #..##.....#...##...##..#
+  #..##.....#............#
+  #......................#
+  #.....##..#...##...##..#
+  #.....##..#............#
+  #.........#............#
+  ###.####################
+  #......................#
+  #.##...##.....##..##.#.#
+  #......................#
+  #.##...##.....##..##.#.#
+  #...........<..........#
+  ########################
+start: {x: 12, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [inode_swarm, dangling_link, phantom_mount]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [linux.store.devices, linux.store.mount, linux.store.space, linux.store.inodes, linux.store.links,
+             linux.store.lvm]
+npcs:
+  - id: hask
+    name: Delver Hask
+    x: 21
+    y: 11
+    color: [200, 160, 120]
+    robe: [110, 80, 50]
+    action: quest
+    quest: hask_shaft
+objects:
+  - type: obstacle
+    id: strata_cart
+    x: 3
+    y: 8
+    name: Stalled Ore Cart
+    art: mine_cart
+    companion: maren
+    requires: [linux.store.devices, linux.store.mount]
+    challenge: scn.strata_cart
+    lines: ["An ore cart sits jammed in the shaft mouth. Its ledger disk came loose in the last quake, and the lift won't run without it.",
+            "Maren: \"Mounting it by hand gets us through today. The lift needs it back after every quake, though.\""]
+    cleared_lines: ["The ledger disk clicks into place, and the lift groans to life, dragging the cart clear.",
+                    "Maren: \"By UUID, with nofail, and tested with mount -a. It'll come back on its own next time.\""]
+  - type: gate
+    id: strata_gate
+    x: 10
+    y: 4
+    name: The Seam Gate
+    tiers: [linux.t8]
+    threshold: 0.8
+    lines: ["Six seams of ore run across the gate, each one dull.",
+            "A seam glints for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The seams catch the lamplight together, and the gate rolls back on its rails."]
+  - type: savepoint
+    x: 9
+    y: 9
+  - type: sign
+    x: 11
+    y: 13
+    lines: ["\"Deleted isn't freed while someone's still holding it.\"",
+            "(chalked on a pit-prop, next to a tally of full disks)"]
+  - type: chest
+    id: ds_chest_a
+    x: 1
+    y: 7
+    item: potion
+    qty: 3
+  - type: chest
+    id: ds_chest_b
+    x: 22
+    y: 6
+    item: scroll
+    qty: 2
+warps:
+  - {x: 12, y: 13, to: signal_towers, tx: 21, ty: 1, facing: left}
+  - {x: 22, y: 1, to: kernels_heart, tx: 12, ty: 12, facing: up}

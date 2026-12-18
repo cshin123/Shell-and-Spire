@@ -1,0 +1,125 @@
+- id: alg.traversal
+  name: Traversal and In-Place Updates
+  summary: "Walk a list once, carrying what you need; update in place with a write pointer."
+  lesson: |
+    Most array problems are ONE PASS with a little state:
+
+      best = run = 0
+      for i in range(len(nums)):
+          ...update run and best...
+
+    Ask: "what do I need to remember from the part I've already
+    seen?" (the best so far, the previous value, a running total).
+
+    IN PLACE means changing the given list without building a new
+    one (O(1) extra space). The trick is a WRITE pointer:
+
+      write = 0
+      for x in nums:
+          if keep(x):
+              nums[write] = x
+              write += 1
+
+    Avoid nums.remove(x), nums.pop(i) and nums.insert(i, x) inside
+    a loop: each one shifts the rest of the list (O(n)), so the
+    loop becomes O(n²).
+
+- id: alg.prefix_sums
+  name: Prefix Sums
+  summary: "Running totals answer any range-sum question in O(1)."
+  lesson: |
+    prefix[i] = the total of the first i values:
+
+      nums   =    [2, 5, 1, 4]
+      prefix = [0, 2, 7, 8, 12]
+
+    Then the sum of nums[lo..hi] (inclusive) is
+      prefix[hi + 1] - prefix[lo]
+
+      sum of nums[1..3] = prefix[4] - prefix[1] = 12 - 2 = 10 ✓
+
+    Building prefix is O(n); every query afterwards is O(1).
+    Summing each range from scratch is O(n) per query, so q queries
+    cost O(n·q).
+
+      prefix = [0]
+      for x in nums:
+          prefix.append(prefix[-1] + x)
+
+    Variations: count of something up to i, 2-D prefix sums for
+    grids, and "prefix sum + dict" to count subarrays that sum to k.
+
+- id: alg.hash_counting
+  name: Hash Maps and Sets
+  summary: "Count, group and check 'seen before?' in O(1) per item."
+  lesson: |
+    A dict (Java HashMap) maps keys to values; a set holds unique
+    keys. Lookups, inserts and deletes are O(1) on average.
+
+    Three everyday shapes:
+
+      COUNT       counts = {}
+                  for x in items:
+                      counts[x] = counts.get(x, 0) + 1
+                  (or collections.Counter(items))
+
+      SEEN BEFORE seen = set()
+                  for x in items:
+                      if x in seen: ...duplicate!
+                      seen.add(x)
+
+      GROUP       groups = {}
+                  for w in words:
+                      groups.setdefault(key(w), []).append(w)
+
+    The cost: O(n) extra memory. The win: turning "search the list
+    again for every item" (O(n²)) into one pass (O(n)).
+
+    Careful: `x in some_list` is O(n). `x in some_set` is O(1).
+
+- id: alg.two_sum
+  name: Complement Lookup
+  summary: "For each item, look up the partner you need (target - x) in a dict of what you've seen."
+  lesson: |
+    "Find two items that add up to target." Checking every pair is
+    O(n²). Instead, for each x ask: have I already seen the partner
+    target - x?
+
+      where = {}                 # value → index
+      for j, x in enumerate(nums):
+          if target - x in where:
+              return [where[target - x], j]
+          where[x] = j
+
+    One pass, O(n) time, O(n) space.
+
+    Two details:
+      * Look up BEFORE you store x, so x can't pair with itself.
+      * Store the index if you need positions; a set if you only
+        need yes/no.
+
+    The same idea solves "two values differ by k", "pairs that sum
+    to a multiple of m" (store remainders), and many more.
+    If the list is SORTED, two pointers do it in O(1) space instead.
+
+- id: alg.string_building
+  name: Building Strings
+  summary: "Strings are immutable: collect pieces in a list and join once."
+  lesson: |
+    In Python and Java, strings are IMMUTABLE: s += "x" builds a new
+    string, copying the old one. In a loop that can be O(n²).
+
+      parts = []
+      for ...:
+          parts.append(piece)
+      return "".join(parts)          # O(total length)
+
+    Java:   StringBuilder sb = new StringBuilder(); sb.append(...);
+    C:      a char array you fill, ending with '\0'; you must
+            allocate enough room (length + 1).
+
+    (CPython sometimes optimizes s += x, but don't rely on it, and
+    never in Java.)
+
+    Useful Python tools: s[::-1] reverses, s.split(), " ".join(words),
+    ch.isalnum(), ch.lower(), ord(ch) - ord("a") for a letter's index.

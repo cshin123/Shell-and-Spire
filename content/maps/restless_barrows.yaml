@@ -1,0 +1,97 @@
+# The Restless Barrows (Linux, Tier 4): burial mounds full of processes that were never reaped.
+id: restless_barrows
+name: The Restless Barrows
+label: "/proc, where processes lie"
+theme: barrows
+region: linux
+music: dungeon
+respawn_map: rootholm
+layout: |
+  ########################
+  #..........#...........#
+  #.#..#..#..#...........#
+  #..........#...........#
+  #.#..#..#..............#
+  #..........#...........#
+  #.#..#..#..#...........#
+  #..........#....>......#
+  #########.##############
+  #......................#
+  #.##..##..##..##..##...#
+  #......................#
+  #.##..##..##..##..##...#
+  #....<.................#
+  ########################
+start: {x: 5, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [barrow_ghoul, orphan_shade, fork_mite]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [linux.proc.ps, linux.proc.signals, linux.proc.jobs, linux.proc.states, linux.proc.env]
+npcs:
+  - id: corvin
+    name: Gravekeeper Corvin
+    x: 20
+    y: 9
+    color: [200, 180, 160]
+    robe: [70, 60, 50]
+    action: quest
+    quest: corvin_lamp
+objects:
+  - type: obstacle
+    id: barrow_seal
+    x: 9
+    y: 8
+    name: Burial Seal
+    art: rubble
+    companion: maren
+    requires: [linux.proc.jobs, linux.proc.ps]
+    challenge: scn.barrow_seal
+    lines: ["Rubble and old bones block the passage, held in place by a half-finished ward.",
+            "Maren: \"My ward-chant stopped halfway. Somebody pressed Ctrl+Z on it. Can you let it carry on without me standing here?\""]
+    cleared_lines: ["The ward-chant hums on in the background, and the rubble rolls aside.", "Maren: \"bg. It's still running, and we're free to move. That's the whole trick.\""]
+  - type: gate
+    id: hydra_gate
+    x: 11
+    y: 4
+    name: The Mound Gate
+    tiers: [linux.t3, linux.t4]
+    threshold: 0.8
+    lines: ["Fourteen grave-lamps line the mound's entrance, one for each art of streams and processes.", "A lamp lights for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The grave-lamps blaze green, and the mound opens. Something inside is forking."]
+  - type: boss
+    id: hydra_of_forks
+    x: 17
+    y: 3
+    enemy: hydra_of_forks
+    taunt: "The Hydra of Forks: \"One of us? Two? Two hundred? Count us, Warden, before we count you!\""
+  - type: savepoint
+    x: 9
+    y: 6
+  - type: sign
+    x: 6
+    y: 13
+    lines: ["\"Here lie the processes of the old Wardens.\"", "\"Some of them are still running.\""]
+  - type: chest
+    id: rb_chest_a
+    x: 1
+    y: 7
+    item: potion
+    qty: 2
+  - type: chest
+    id: rb_chest_b
+    x: 22
+    y: 13
+    item: tonic
+    qty: 2
+warps:
+  - {x: 5, y: 13, to: flowing_channels, tx: 21, ty: 2, facing: down}
+  - x: 16
+    y: 7
+    to: scriptorium
+    tx: 11
+    ty: 12
+    facing: up
+    requires_flag: boss_hydra_of_forks_defeated
+    blocked_lines: ["The Hydra's coils lie across the stair. Not while it lives."]

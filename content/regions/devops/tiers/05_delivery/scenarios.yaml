@@ -1,0 +1,27 @@
+# ----- The Shipwright's Slip -----
+- id: scn.slip_hull
+  concept: ops.cd.rollback
+  type: pipeline
+  difficulty: 2
+  prompt: |
+    Every hull goes down the slip all at once, and this week's two changes include a broken hatch (people notice
+    it after about 45 minutes) and a config that won't start. Launch so that only a small slice of the isles
+    ever sees a bad version, and it comes back on its own.
+  spec:
+    palette: [checkout, unit, build, push, deploy_prod]
+    strategies: [all_at_once, rolling, canary]
+    changes:
+      - {name: "Hatch restyle", problem: ui_bug}
+      - {name: "Ballast config", problem: broken_startup}
+    requirements:
+      max_blast: 100
+  solution: {stages: [checkout, unit, build, push, deploy_prod], strategy: canary, canary_percent: 5, canary_watch: 15, rollback: auto}
+  explanation: "A small canary with automatic rollback: each bad version reaches 5% of users for about five minutes, then comes back by itself."
+
+- id: scn.quest_corra
+  concept: ops.cd.migrations
+  type: order
+  difficulty: 2
+  prompt: "Corra is moving berth bookings from the old `slips` table to a new `berths` table, with no downtime. Put the steps in order."
+  items: ["Create the berths table, and write every booking to both tables", "Copy the old bookings into berths", "Deploy code that reads from berths", "Stop writing to slips", "Drop the slips table"]
+  explanation: "Expand, migrate, switch, contract. Until the last step, rolling back is always possible."

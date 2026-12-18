@@ -1,0 +1,162 @@
+- id: sd.cap
+  name: CAP and PACELC
+  summary: "When the network splits, a system must choose: stay consistent or stay available. PACELC adds: even when it doesn't, latency vs consistency."
+  lesson: |
+    A distributed database copies data to several NODES. Sometimes the
+    network between them breaks: a PARTITION. Partitions WILL happen,
+    so the real choice is what to do during one:
+
+      CP  stay Consistent: refuse requests the minority side can't
+          safely answer. (Some users get errors.)
+      AP  stay Available: every node keeps answering, even with stale
+          data, and they reconcile later. (Some users see old values.)
+
+    You can't have both while the network is split. That's CAP.
+
+    PACELC finishes the thought:
+      if Partition: choose Availability or Consistency
+      Else (normal times): choose Latency or Consistency
+    Even with a healthy network, waiting for other replicas to agree
+    makes every write slower.
+
+      PC/EC  banks, inventory, leader-based SQL clusters, etcd, ZooKeeper
+      PA/EL  Cassandra, DynamoDB (default), DNS, shopping carts
+
+    Pick per feature, not per company: a "like" count can be AP; a
+    payment ledger must be CP.
+
+- id: sd.consistency
+  name: Consistency Models
+  summary: "Strong: every read sees the latest write. Eventual: replicas agree... eventually. Read-your-writes and others sit between."
+  lesson: |
+    What a reader may see after someone writes:
+
+      STRONG (linearizable)   every read sees the latest completed write,
+                              as if there were only one copy. Slowest.
+      READ-YOUR-WRITES        YOU always see your own writes (others may
+                              lag). Fixes "I saved my profile and it reverted!"
+      MONOTONIC READS         you never see time go backwards (a newer value,
+                              then an older one from a laggier replica)
+      CAUSAL                  if B was a reply to A, nobody sees B without A
+      EVENTUAL                if writes stop, all replicas converge. Until
+                              then, anything goes. Fastest, most available.
+
+    Replication lag is where eventual consistency shows:
+      write to the leader → read from a replica 200 ms behind → old data.
+
+    Cheap fixes for read-your-writes:
+      read your own data from the leader for a few seconds after a write
+      route a user's reads to the same replica (sticky sessions)
+      track the version you wrote; read only from replicas that have it
+
+- id: sd.quorums
+  name: Quorums
+  summary: "With N replicas, write to W and read from R. If R + W > N, every read overlaps the latest write."
+  lesson: |
+    Leaderless databases (Dynamo-style: Cassandra, Riak) write to and
+    read from SEVERAL replicas:
+
+      N  copies of each item
+      W  replicas that must confirm a WRITE
+      R  replicas asked on each READ
+
+    If R + W > N, the read set and the write set must OVERLAP in at
+    least one node, so every read meets at least one copy of the
+    newest write (newest version wins).
+
+      N=3, W=2, R=2   2+2 > 3 ✓  survives 1 node down for reads AND writes
+      N=3, W=3, R=1   fast reads, but ANY node down blocks writes
+      N=3, W=1, R=1   fast and available, but reads can be stale
+
+    A MAJORITY quorum is floor(N/2) + 1: 2 of 3, 3 of 5, 4 of 7.
+    Two majorities always overlap, which is why leader election and
+    Raft use majorities.
+
+    Use an ODD number of nodes: 4 nodes tolerate the same 1 failure
+    as 3 (majority of 4 is 3), so the 4th adds cost without safety.
+
+- id: sd.leader_election
+  name: Leader Election and Raft
+  summary: "One node leads and orders all writes. Raft elects it by majority vote with terms, and commits an entry once a majority has it."
+  lesson: |
+    Many systems give one node the job of LEADER: it decides the order
+    of writes; FOLLOWERS copy it. If the leader dies, the rest must
+    elect a new one, and must never end up with TWO (split brain).
+
+    RAFT (used by etcd, Consul, CockroachDB) in brief:
+      TERMS      time is split into numbered terms; each has at most
+                 one leader.
+      ELECTION   a follower that hears no heartbeat for a random timeout
+                 becomes a CANDIDATE, bumps the term, votes for itself
+                 and asks for votes. A MAJORITY of votes → leader.
+                 (Random timeouts make split votes rare.)
+      LOG        the leader appends each write to its log and sends it
+                 to followers. Once a MAJORITY has stored it, it's
+                 COMMITTED and applied; it can never be lost.
+      SAFETY     a node only votes for a candidate whose log is at least
+                 as up to date as its own.
+
+    Majority is the key: 5 nodes tolerate 2 failures. A minority side of
+    a partition can't elect a leader or commit, so it can't diverge.
+
+    FENCING TOKENS: an old leader that wakes from a long pause may still
+    think it leads. Give each term an increasing number and make storage
+    reject writes carrying an older one.
+
+- id: sd.transactions
+  name: 2PC and Sagas
+  summary: "Two-phase commit locks every participant until a coordinator decides. A saga runs local steps and undoes them with compensations."
+  lesson: |
+    One action, several services or databases: "pay, reserve stock,
+    book the courier". All or nothing?
+
+    TWO-PHASE COMMIT (2PC):
+      phase 1  the coordinator asks everyone: "PREPARE: can you commit?"
+               each locks what it needs and votes yes or no
+      phase 2  all yes → "COMMIT"; any no → "ABORT"
+    Atomic, but BLOCKING: participants hold locks while waiting, and
+    if the coordinator dies after "prepare" they're stuck. Fine inside
+    one database cluster; painful across services.
+
+    SAGA: a sequence of LOCAL transactions, each with a COMPENSATING
+    action that undoes it:
+      1 charge card        ↩ refund
+      2 reserve stock      ↩ release stock
+      3 book courier       ✗ fails → run ↩ 2, then ↩ 1
+    No global locks, so it scales and survives outages, but in between
+    the system is visibly half-done (eventually consistent), and
+    compensations must be idempotent.
+
+      ORCHESTRATION  one coordinator service drives the steps
+      CHOREOGRAPHY   each service reacts to the previous one's event
+
+    THE OUTBOX PATTERN: write the business change AND the event to send
+    in one local transaction; a relay publishes the outbox later. No
+    "saved it but the event was lost".
+
+- id: sd.clocks
+  name: Clocks and Ordering
+  summary: "Machines' clocks drift, so wall-clock time can't order events. Lamport and vector clocks order them by cause."
+  lesson: |
+    Every server's clock drifts. NTP keeps them close, but "close" is
+    milliseconds, and clocks can even jump BACKWARDS when corrected.
+    So "the write with the later timestamp wins" (last-write-wins)
+    can silently drop a write that really came later.
+
+    LAMPORT CLOCKS: a counter per node.
+      on each event: counter += 1
+      send the counter with every message
+      on receive: counter = max(mine, received) + 1
+    If A caused B, then L(A) < L(B). (The reverse isn't true: a lower
+    number doesn't prove cause.)
+
+    VECTOR CLOCKS: one counter PER NODE, e.g. [A:2, B:1, C:0].
+    Compare two vectors:
+      every entry ≤ and one <   → the first happened before
+      some bigger, some smaller → CONCURRENT: a real conflict to merge
+    Dynamo-style stores use them to detect conflicting writes.
+
+    For monotonic "current time", use a monotonic clock (it never jumps
+    back); for ordering, use sequence numbers from one leader, or
+    logical clocks. Google Spanner instead waits out its known clock
+    uncertainty (TrueTime) before committing.

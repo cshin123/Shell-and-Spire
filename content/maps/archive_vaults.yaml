@@ -1,0 +1,83 @@
+id: archive_vaults
+name: The Archive Vaults
+label: "where the Spire keeps its records"
+theme: archive
+region: sd
+music: dungeon
+respawn_map: spire_lowtown
+layout: |
+  ########################
+  #..........#...........#
+  #..##..##..#..##..##...#
+  #..##..##..#..##..##...#
+  #......................#
+  #..........#....<......#
+  #..##..##..#..##..##...#
+  #..##..##..#..##..##...#
+  #..........#...........#
+  ######.#################
+  #......................#
+  #..##..........##......#
+  #..##..........##......#
+  #......................#
+  #..........>...........#
+  ########################
+start: {x: 11, y: 13, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [split_ledger, lagging_echo, index_wyrm]
+  group: [1, 2]
+  area: [1, 1, 22, 14]
+  concepts: [sd.sql_nosql, sd.indexes, sd.replication, sd.sharding, sd.consistent_hashing, sd.id_generation]
+npcs:
+  - id: pell_ruun
+    name: Archivist Pell-Ruun
+    x: 19
+    y: 12
+    color: [230, 210, 180]
+    robe: [110, 80, 50]
+    action: quest
+    quest: catalogue_replicas
+objects:
+  - type: obstacle
+    id: ledger_stacks
+    x: 6
+    y: 9
+    name: Toppled Ledger-Stacks
+    companion: ilias
+    requires: [sd.sharding, sd.replication]
+    challenge: scn.ledger_stacks
+    lines: ["Shelves of toll ledgers have toppled across the passage, every page of every toll piled onto one stack.",
+            "Ilias: \"One shelf taking every write. Of course it fell. We split it, or we never get through.\""]
+    cleared_lines: ["The ledgers sort themselves onto two sturdy shelves, half the tolls each.", "Ilias: \"Two primaries, half the writes each. Now it'll stand.\""]
+  - type: gate
+    id: archive_gate
+    x: 11
+    y: 4
+    name: The Archive Gate
+    tiers: [sd.t3]
+    threshold: 0.8
+    lines: ["A gate of brass index-cards, six slots across, one for each principle of the Archive.", "Slots glow for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The index-cards riffle into place. The Archive Gate opens onto the stairs to the Mirror Halls."]
+  - type: savepoint
+    x: 20
+    y: 14
+  - type: sign
+    x: 12
+    y: 13
+    lines: ["\"Copies for reading. Splits for writing. Keys for finding.\"", "(carved above the Archive's door)"]
+  - type: chest
+    id: av_chest_a
+    x: 1
+    y: 1
+    item: tonic
+    qty: 2
+  - type: chest
+    id: av_chest_b
+    x: 22
+    y: 1
+    item: scroll
+    qty: 2
+warps:
+  - {x: 11, y: 14, to: gatehouse_2, tx: 17, ty: 1, facing: left}
+  - {x: 16, y: 5, to: mirror_halls, tx: 10, ty: 10, facing: up}

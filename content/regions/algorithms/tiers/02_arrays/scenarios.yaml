@@ -1,0 +1,21 @@
+# ----- Obstacle: the Glyph-Lock on the Bazaar's inner gate (Sefa) -----
+- id: scn.glyph_bazaar
+  concept: alg.hash_counting
+  type: trace
+  difficulty: 2
+  prompt: "The glyph-lock turns once for every unit its procedure returns. What does lock(\"bazaar\") return?"
+  code: |
+    def lock(word):
+        counts = {}
+        for ch in word:
+            counts[ch] = counts.get(ch, 0) + 1
+        return max(counts.values()) * len(counts)
+  answers: ["12"]
+  explanation: "bazaar counts as b:1, a:3, z:1, r:1. The biggest count is 3, and there are 4 different glyphs (the dict's length), so 3 × 4 = 12."
+
+# ----- Quest: Spice-merchant Lutfa's matching jars -----
+- id: scn.quest_spice
+  concept: alg.hash_counting
+  type: code
+  problem: matching_pairs
+  label: "Write the code: Lutfa's Jars"

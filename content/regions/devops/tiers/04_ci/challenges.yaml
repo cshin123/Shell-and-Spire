@@ -1,0 +1,346 @@
+# ---------- ops.ci.triggers ----------
+- id: ops.ci.triggers.001
+  concept: ops.ci.triggers
+  type: config
+  difficulty: 2
+  prompt: |
+    The Conveyor's CI only runs when someone remembers to click Run. Make it run on every push to main
+    AND on every pull request into main, but not on pushes to other branches.
+  kind: workflow
+  file: .github/workflows/ci.yml
+  starter: "name: ci\non: workflow_dispatch\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: make test\n"
+  solution: "name: ci\non:\n  push:\n    branches: [main]\n  pull_request:\n    branches: [main]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: make test\n"
+  rules:
+    - {rule: triggers, event: push, branch: main}
+    - {rule: triggers, event: pull_request, branch: main}
+    - {rule: not_triggers, event: push, branch: experiment}
+    - {rule: step, run: "make test", label: "Still runs make test"}
+  explanation: "on: push and pull_request, each with branches: [main]. PRs from any branch into main are checked."
+
+- id: ops.ci.triggers.002
+  concept: ops.ci.triggers
+  type: config
+  difficulty: 2
+  prompt: |
+    Add a release workflow that runs ONLY when a version tag like v1.4.0 is pushed (not on branch pushes),
+    plus every night at 02:30 UTC for a dependency audit.
+  kind: workflow
+  file: .github/workflows/release.yml
+  starter: "name: release\non: push\njobs:\n  release:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: make release\n"
+  solution: "name: release\non:\n  push:\n    tags: [\"v*\"]\n  schedule:\n    - cron: \"30 2 * * *\"\njobs:\n  release:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: make release\n"
+  rules:
+    - {rule: triggers, event: push, tag: v1.4.0, label: "Runs on the tag v1.4.0"}
+    - {rule: not_triggers, event: push, branch: main, label: "Not on pushes to main"}
+    - {rule: schedule, cron: "30 2 * * *"}
+  explanation: "push: tags: [\"v*\"] (with no branches:) means tag pushes only. Cron is minute hour day month weekday, in UTC."
+
+- id: ops.ci.triggers.003
+  concept: ops.ci.triggers
+  type: mc
+  difficulty: 2
+  prompt: "What's the main point of continuous integration?"
+  options: ["Every change is built and tested automatically, so breakage is found in minutes", "To deploy every commit to production immediately", "To replace code review", "To keep a backup of the code"]
+  answer: 0
+  explanation: "Integrate small changes often, and let the machine check each one. Small, fast feedback loops."
+
+# ---------- ops.ci.jobs ----------
+- id: ops.ci.jobs.001
+  concept: ops.ci.jobs
+  type: config
+  difficulty: 2
+  prompt: |
+    This workflow fails instantly with "make: *** No targets specified and no makefile found".
+    The runner starts empty. Fix the job so it gets the code first, then runs make test.
+  kind: workflow
+  file: .github/workflows/ci.yml
+  starter: "on: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make test\n"
+  solution: "on: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: make test\n"
+  rules:
+    - {rule: step, uses: actions/checkout, label: "Checks out the code"}
+    - {rule: order, first: {uses: actions/checkout}, then: {run: "make test"}, label: "Checkout comes before the tests", why: "The checkout has to come before anything that needs the files."}
+    - {rule: runs_on, label: "Every job has runs-on"}
+  explanation: "Each job runs on a brand-new machine. actions/checkout must be the first step."
+
+- id: ops.ci.jobs.002
+  concept: ops.ci.jobs
+  type: config
+  difficulty: 3
+  prompt: |
+    Split the pipeline into three jobs: lint (runs ruff check .), test (runs pytest), and deploy (runs ./deploy.sh).
+    lint and test should run side by side; deploy must wait for BOTH, and only on the main branch.
+    Every job needs the code.
+  kind: workflow
+  file: .github/workflows/ci.yml
+  starter: "on: [push]\njobs:\n  all:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: ruff check .\n      - run: pytest\n      - run: ./deploy.sh\n"
+  solution: "on: [push]\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: ruff check .\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: pytest\n  deploy:\n    needs: [lint, test]\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: ./deploy.sh\n"
+  rules:
+    - {rule: step, job: lint, run: "ruff check", label: "lint runs ruff check"}
+    - {rule: step, job: test, run: "pytest", label: "test runs pytest"}
+    - {rule: parallel, jobs: [lint, test], label: "lint and test run side by side"}
+    - {rule: needs, job: deploy, needs: [lint, test]}
+    - {rule: job_if, job: deploy, pattern: "refs/heads/main", when: "on main", label: "deploy only on main"}
+    - {rule: step, job: deploy, uses: actions/checkout, label: "deploy checks out the code"}
+  explanation: "Jobs are parallel by default; needs: makes a job wait. if: on the job limits when it runs."
+
+- id: ops.ci.jobs.003
+  concept: ops.ci.jobs
+  type: config
+  difficulty: 2
+  prompt: "The tally library must work on Python 3.11, 3.12 and 3.13. Run the test job once per version with a matrix."
+  kind: workflow
+  file: .github/workflows/ci.yml
+  starter: "on: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: \"3.12\"\n      - run: pytest\n"
+  solution: "on: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        python: [\"3.11\", \"3.12\", \"3.13\"]\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: ${{ matrix.python }}\n      - run: pytest\n"
+  rules:
+    - {rule: matrix, key: python, values: ["3.11", "3.12", "3.13"]}
+    - {rule: step, uses: actions/setup-python, with: {python-version: "\\$\\{\\{\\s*matrix\\.python\\s*\\}\\}"}, label: "setup-python uses the matrix version"}
+    - {rule: step, run: pytest}
+  explanation: "strategy.matrix makes one job per value; ${{ matrix.python }} reads the current one."
+
+- id: ops.ci.jobs.004
+  concept: ops.ci.jobs
+  type: mc
+  difficulty: 2
+  prompt: "Job build creates dist/app.whl. Job publish runs after it (needs: build) but can't find the file. Why?"
+  options: ["Each job runs on a fresh machine; pass files with upload-artifact / download-artifact", "needs: deletes files", "publish ran first", "Wheels can't be published from CI"]
+  answer: 0
+  explanation: "Jobs don't share a disk. Artifacts (or a registry) carry build output between them."
+
+# ---------- ops.ci.cache ----------
+- id: ops.ci.cache.001
+  concept: ops.ci.cache
+  type: config
+  difficulty: 2
+  prompt: "Each CI run spends three minutes downloading the same Python packages. Cache them (keyed on the requirements)."
+  kind: workflow
+  file: .github/workflows/ci.yml
+  starter: "on: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: \"3.12\"\n      - run: pip install -r requirements.txt\n      - run: pytest\n"
+  solution: "on: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: \"3.12\"\n          cache: pip\n      - run: pip install -r requirements.txt\n      - run: pytest\n"
+  rules:
+    - {rule: cache}
+    - {rule: step, run: "pip install", label: "Still installs the requirements"}
+    - {rule: step, run: pytest}
+  explanation: "setup-python's cache: pip (or actions/cache with a hashFiles key) restores downloads when the lockfile is unchanged."
+
+- id: ops.ci.cache.002
+  concept: ops.ci.cache
+  type: mc
+  difficulty: 2
+  prompt: "Why key a dependency cache on hashFiles('package-lock.json')?"
+  options: ["So a changed lockfile gets a fresh cache, and an unchanged one reuses it", "To encrypt the cache", "Because caches need a password", "So the cache is never used"]
+  answer: 0
+  explanation: "The key changes exactly when the dependencies change: no stale packages, no needless downloads."
+
+- id: ops.ci.cache.003
+  concept: ops.ci.cache
+  type: order
+  difficulty: 2
+  prompt: "Order these CI steps so the pipeline fails as FAST as possible on common mistakes."
+  items: ["Checkout", "Lint (seconds)", "Unit tests (2 min)", "Integration tests (10 min)", "Build and push the image"]
+  explanation: "Cheapest, most-likely-to-fail checks first. Nobody waits 10 minutes to learn about a typo."
+
+# ---------- ops.ci.secrets ----------
+- id: ops.ci.secrets.001
+  concept: ops.ci.secrets
+  type: config
+  difficulty: 2
+  prompt: |
+    Someone pasted the registry password straight into the workflow. It's been revoked; now make the deploy
+    step read REGISTRY_TOKEN from the repository's secrets instead, and remove the plaintext.
+  kind: workflow
+  file: .github/workflows/deploy.yml
+  starter: "on:\n  push:\n    branches: [main]\njobs:\n  deploy:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: ./push-image.sh\n        env:\n          REGISTRY_TOKEN: \"ghp_r7Xk2mQ9vLpT4wZs8NcB1yHd6FjE3aUo0iRq\"\n"
+  solution: "on:\n  push:\n    branches: [main]\njobs:\n  deploy:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: ./push-image.sh\n        env:\n          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}\n"
+  rules:
+    - {rule: secret, name: REGISTRY_TOKEN}
+    - {rule: no_plaintext_secrets}
+    - {rule: step, run: "push-image", label: "Still pushes the image"}
+  explanation: "${{ secrets.NAME }} comes from the encrypted store and is masked in logs. A leaked token must be revoked first, whatever you do to the file."
+
+- id: ops.ci.secrets.002
+  concept: ops.ci.secrets
+  type: order
+  difficulty: 2
+  prompt: "A deploy key was committed and pushed an hour ago. Put the response in order."
+  items: ["Revoke the key immediately", "Issue a new key and store it as a CI secret", "Remove it from the code (and history, if policy says so)", "Add secret scanning so it can't happen again"]
+  explanation: "Assume it's already copied: revoke first. Cleaning history alone doesn't un-leak anything."
+
+- id: ops.ci.secrets.003
+  concept: ops.ci.secrets
+  type: config
+  difficulty: 3
+  prompt: |
+    Harden this workflow: the default token should only be able to READ the repository contents
+    (permissions), and every action must be pinned to a version.
+  kind: workflow
+  file: .github/workflows/ci.yml
+  starter: "on: [pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout\n      - uses: actions/setup-node\n      - run: npm ci\n      - run: npm test\n"
+  solution: "on: [pull_request]\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n      - run: npm ci\n      - run: npm test\n"
+  rules:
+    - {rule: permissions, want: {contents: read}, label: "The token can only read contents"}
+    - {rule: pinned_actions}
+    - {rule: step, run: "npm test", label: "Still runs the tests"}
+  explanation: "Least privilege limits what a compromised step can do; pinned versions stop an action changing under you."
+
+# ---------- ops.ci.flaky ----------
+- id: ops.ci.flaky.001
+  concept: ops.ci.flaky
+  type: order
+  difficulty: 2
+  prompt: "CI is red on your PR. Put the investigation in order."
+  items: ["Open the failing step's log and find the first error", "Run the same command locally with the same versions", "Decide: a real bug, or flaky?", "Fix it (or quarantine the flaky test and file a ticket)"]
+  explanation: "Read, reproduce, classify, fix. Re-running until green skips all of the learning."
+
+- id: ops.ci.flaky.002
+  concept: ops.ci.flaky
+  type: multi
+  difficulty: 2
+  prompt: "Which are common causes of flaky tests?"
+  options: ["sleep(1) and hoping something finished", "Tests that depend on the order they run in", "Calling a real external service", "A deterministic bug in the code", "A syntax error"]
+  answers: ["sleep(1) and hoping something finished", "Tests that depend on the order they run in", "Calling a real external service"]
+  explanation: "Timing, shared state and the network make results vary. A real bug fails every time."
+
+- id: ops.ci.flaky.003
+  concept: ops.ci.flaky
+  type: mc
+  difficulty: 2
+  prompt: "The team's habit is \"if CI is red, click re-run until it's green\". What's the real cost?"
+  options: ["Everyone learns red means nothing, so a real failure gets re-run and merged too", "Re-runs are free, so nothing", "The runners get tired", "Git history gets longer"]
+  answer: 0
+  explanation: "Trust in the signal is the whole point of CI. Quarantine and fix flakes."
+
+# ---------- ops.ci.protection ----------
+- id: ops.ci.protection.001
+  concept: ops.ci.protection
+  type: multi
+  difficulty: 2
+  prompt: "Which branch-protection rules on main keep it always green?"
+  options: ["Require the ci status check to pass", "Require a pull request (no direct pushes)", "Require an approving review", "Block force pushes", "Allow admins to skip checks any time", "Delete branches weekly"]
+  answers: ["Require the ci status check to pass", "Require a pull request (no direct pushes)", "Require an approving review", "Block force pushes"]
+  explanation: "Every change arrives as a reviewed PR that passed CI, and history can't be rewritten."
+
+- id: ops.ci.protection.002
+  concept: ops.ci.protection
+  type: mc
+  difficulty: 3
+  prompt: "PR A and PR B each pass CI on their own. Merged together, main goes red. What prevents this?"
+  options: ["Require branches to be up to date before merging (or a merge queue)", "More reviewers", "Run CI only on main", "Squash merges"]
+  answer: 0
+  explanation: "Checks must run on the COMBINED result. Up-to-date branches or a merge queue test exactly what will land."
+
+- id: ops.ci.protection.003
+  concept: ops.ci.protection
+  type: fill
+  difficulty: 2
+  prompt: "Which file makes reviews from a specific team required for changes to certain paths (like /deploy/)?  .github/___"
+  answers: ["CODEOWNERS"]
+  explanation: "CODEOWNERS maps paths to owners; with protection on, their approval is required."
+
+# ---------- ops.ci.pipeline ----------
+- id: ops.ci.pipeline.001
+  concept: ops.ci.pipeline
+  type: pipeline
+  difficulty: 2
+  prompt: |
+    The Conveyor ships straight to production. This week's changes include a broken price function and a
+    library with a known hole. Build a pipeline that catches the broken function before release and keeps
+    the vulnerable library out of production.
+  spec:
+    palette: [checkout, lint, unit, build, scan, push, deploy_prod]
+    strategies: [all_at_once]
+    changes:
+      - {name: "New crate labels", problem: null}
+      - {name: "Price fix", problem: failing_test}
+      - {name: "Bump yaml lib", problem: vulnerable_dep}
+    requirements:
+      catch: [failing_test]
+      no_vulnerable_in_prod: true
+      max_lead: 25
+  solution: {stages: [checkout, unit, build, scan, push, deploy_prod], strategy: all_at_once}
+  explanation: "Unit tests catch broken logic; scanning the built image catches known-vulnerable packages before it's pushed."
+
+- id: ops.ci.pipeline.002
+  concept: ops.ci.pipeline
+  type: pipeline
+  difficulty: 3
+  prompt: |
+    A password got committed last week and shipped inside the image. Catch leaked secrets BEFORE the image
+    is built (so they never reach the registry), and keep catching broken tests. Keep lead time under 20 minutes.
+  spec:
+    palette: [checkout, lint, unit, secret_scan, integration, build, scan, push, deploy_prod]
+    strategies: [all_at_once]
+    changes:
+      - {name: "Config tidy", problem: leaked_secret}
+      - {name: "Ledger maths", problem: failing_test}
+      - {name: "Docs", problem: null}
+    requirements:
+      catch: [failing_test, leaked_secret]
+      catch_before: {leaked_secret: build}
+      max_lead: 20
+  solution: {stages: [checkout, secret_scan, unit, build, push, deploy_prod], strategy: all_at_once}
+  explanation: "A secret scan on the source runs in seconds and stops the leak before any image or registry sees it."
+
+- id: ops.ci.pipeline.003
+  concept: ops.ci.pipeline
+  type: order
+  difficulty: 2
+  prompt: "Put a delivery pipeline's stages in order."
+  items: ["Checkout", "Lint and unit tests", "Build the image", "Scan the image", "Push to the registry", "Deploy to staging and smoke-test", "Deploy to production"]
+  explanation: "Cheap checks on the source, then build the artifact once, check it, store it, and promote that same artifact."
+
+# ---------- ops.ci.release ----------
+- id: ops.ci.release.001
+  concept: ops.ci.release
+  type: pipeline
+  difficulty: 3
+  prompt: |
+    The cart change has a memory leak that only shows after about two hours under real traffic. No test
+    catches it. Choose a release strategy that keeps the harm small: at most 300 harm (% of users hurt × minutes).
+  spec:
+    palette: [checkout, unit, build, push, deploy_prod]
+    changes:
+      - {name: "Cart rewrite", problem: memory_leak}
+      - {name: "Menu text", problem: null}
+    requirements:
+      max_blast: 300
+  solution: {stages: [checkout, unit, build, push, deploy_prod], strategy: canary, canary_percent: 5, canary_watch: 150, rollback: auto}
+  explanation: "A small canary, watched for longer than the leak takes to show, with automatic rollback: only 5% of users see it, briefly."
+
+- id: ops.ci.release.002
+  concept: ops.ci.release
+  type: mc
+  difficulty: 2
+  prompt: "What does a blue-green release give you that all-at-once doesn't?"
+  options: ["An instant switch back to the old version, which is still running", "Fewer users ever see the new version", "No need for tests", "Free servers"]
+  answer: 0
+  explanation: "Green runs beside blue; traffic flips over, and flips back in seconds if green misbehaves."
+
+- id: ops.ci.release.003
+  concept: ops.ci.release
+  type: mc
+  difficulty: 3
+  prompt: "A release includes a database migration that drops a column the OLD code still reads. Does a canary protect you?"
+  options: ["No: the database is shared, so every user on the old version breaks too", "Yes: only 5% see it", "Yes, if rollback is automatic", "Only with blue-green"]
+  answer: 0
+  explanation: "Migrations must be backwards-compatible (expand, migrate, then contract in a later release)."
+
+- id: ops.ci.release.004
+  concept: ops.ci.release
+  type: pipeline
+  difficulty: 3
+  prompt: |
+    The team has a flaky test that blocks a good change most weeks, and the new search page crashes on start
+    in production. Stop flaky tests blocking good changes, catch the crash before users see it, and keep
+    harm under 100 (% of users hurt × minutes).
+  spec:
+    palette: [checkout, unit, build, push, deploy_staging, smoke, deploy_prod]
+    changes:
+      - {name: "Search page", problem: broken_startup}
+      - {name: "Retry logic", problem: flaky_test}
+      - {name: "Footer", problem: null}
+    requirements:
+      catch: [broken_startup]
+      no_false_blocks: true
+      max_blast: 100
+  solution: {stages: [checkout, unit, build, push, deploy_staging, smoke, deploy_prod], strategy: all_at_once, quarantine: true}
+  explanation: "A staging deploy with a smoke test catches \"won't even start\" before production; quarantining the flaky test stops false blocks."

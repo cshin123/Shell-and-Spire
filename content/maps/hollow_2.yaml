@@ -1,0 +1,56 @@
+id: hollow_2
+name: The Hollow Directory
+label: /hollow/archive
+theme: cave
+music: dungeon
+respawn_map: rootholm
+layout: |
+  ########################
+  #..........#...........#
+  #..>.......#...##......#
+  #..........#...##......#
+  #....##....#...........#
+  #....##....#...........#
+  #..........#.......##..#
+  #.##.......#.......##..#
+  #.##.......#...........#
+  #......................#
+  #......##..#..##.......#
+  #......##..#..##.......#
+  #..........#...........#
+  #..........#...........#
+  #..........#......<....#
+  ########################
+start: {x: 18, y: 13, facing: up}
+encounters:
+  rate: 0.08
+  enemies: [burrow_mite, ink_leech, stray_pointer]
+  group: [1, 2]
+  concepts: [linux.fs.hierarchy, linux.fs.paths, linux.nav.pwd_cd, linux.nav.ls, linux.files.create,
+             linux.files.copy_move, linux.files.remove, linux.view.files, linux.help.man]
+objects:
+  - type: obstacle
+    id: rubble
+    x: 11
+    y: 9
+    name: Collapsed Passage
+    companion: maren
+    challenge: scn.rubble
+    requires: [linux.files.remove]
+    lines: ["Broken stone chokes the passage. Every rock is etched with a name, as if they were files."]
+    cleared_lines: ["Maren speaks. The rubble crumbles to nothing."]
+  - type: chest
+    id: h2_chest_a
+    x: 1
+    y: 13
+    item: potion
+    qty: 2
+  - type: chest
+    id: h2_chest_b
+    x: 22
+    y: 1
+    item: echo
+    qty: 2
+warps:
+  - {x: 18, y: 14, to: hollow_1, tx: 16, ty: 4, facing: down}
+  - {x: 3, y: 2, to: hollow_3, tx: 4, ty: 13, facing: up}

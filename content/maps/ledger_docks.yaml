@@ -1,0 +1,85 @@
+# The Ledger Docks (DevOps, Tier 1: version control): wharves, ferries, and two disagreeing ledgers.
+id: ledger_docks
+name: The Ledger Docks
+label: "where every change is written down"
+theme: docks
+region: ops
+music: dungeon
+respawn_map: port_tallow
+layout: |
+  ########################
+  #..........#.......>...#
+  #..~~~~~...#...........#
+  #..~~~~~...#..~~~~~~...#
+  #..........#...........#
+  #......................#
+  #..~~~~~...#...........#
+  #..........#...........#
+  ##########.#############
+  #......................#
+  #.~~~~~~........~~~~~~.#
+  #......................#
+  #.~~~~~~........~~~~~~.#
+  #...........<..........#
+  ########################
+start: {x: 12, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [merge_gull, detached_hulk, stash_crab, force_pusher]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [ops.git.model, ops.git.staging, ops.git.history, ops.git.branches, ops.git.merge, ops.git.rebase,
+             ops.git.undo, ops.git.ignore, ops.git.remotes, ops.git.flow]
+npcs:
+  - id: quill
+    name: Harbourmaster Quill
+    x: 2
+    y: 9
+    color: [210, 170, 140]
+    robe: [40, 60, 100]
+    action: quest
+    quest: quill_tides
+objects:
+  - type: obstacle
+    id: docks_ferry
+    x: 10
+    y: 8
+    name: Grounded Ferry
+    art: ferry
+    companion: bryn
+    requires: [ops.git.merge, ops.git.branches]
+    challenge: scn.docks_ferry
+    lines: ["A ferry sits sideways across the gangway, run aground. Two route cards are nailed to its mast, and they disagree.",
+            "Bryn: \"Two branches changed the same route. Git can't guess which is right. You'll have to tell it.\""]
+    cleared_lines: ["The ferry floats free on the tide and swings out of the way.", "Bryn: \"One route, written down once. That's all a ferry needs.\""]
+  - type: gate
+    id: ledger_gate
+    x: 11
+    y: 5
+    name: The Tally Gate
+    tiers: [ops.t1]
+    threshold: 0.8
+    lines: ["A gate of ledger-boards, each carved with a rule of record-keeping.", "A board lifts for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The boards swing up together. The road to the Assay Works is open."]
+  - type: savepoint
+    x: 9
+    y: 11
+  - type: sign
+    x: 13
+    y: 13
+    lines: ["\"Commit small. Write WHY. Never force-push the harbour's main ledger.\"", "(painted on a crate lid)"]
+  - type: chest
+    id: ld_chest_a
+    x: 1
+    y: 1
+    item: potion
+    qty: 2
+  - type: chest
+    id: ld_chest_b
+    x: 22
+    y: 9
+    item: scroll
+    qty: 1
+warps:
+  - {x: 12, y: 13, to: port_tallow, tx: 14, ty: 2, facing: down}
+  - {x: 19, y: 1, to: assay_works, tx: 12, ty: 12, facing: up}

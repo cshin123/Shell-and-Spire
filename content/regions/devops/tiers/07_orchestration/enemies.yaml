@@ -1,0 +1,35 @@
+- id: crashloop_moth
+  name: CrashLoop Moth
+  concepts: [ops.k8s.pods, ops.k8s.probes, ops.k8s.config]
+  hp: 68
+  atk: 19
+  xp: 38
+  gold: 30
+  color: [230, 200, 140]
+  shape: bird
+  riddle_chance: 0.5
+  flavor: It flies into the probe, dies, is born again, and flies into the probe. Back-off 5 minutes.
+
+- id: pending_drone
+  name: Pending Drone
+  concepts: [ops.k8s.resources, ops.k8s.scaling, ops.k8s.deployments]
+  hp: 72
+  atk: 19
+  xp: 39
+  gold: 31
+  color: [220, 180, 60]
+  shape: mite
+  riddle_chance: 0.5
+  flavor: It asked for three cores. Every cell in the Hive has two. It waits, and it waits.
+
+- id: orphan_service
+  name: Orphan Service
+  concepts: [ops.k8s.services, ops.k8s.namespaces, ops.k8s.deployments]
+  hp: 66
+  atk: 20
+  xp: 38
+  gold: 30
+  color: [160, 140, 220]
+  shape: wisp
+  riddle_chance: 0.5
+  flavor: "Its selector says app: scale. Every pod it was meant for says app: scales. It has never met them."

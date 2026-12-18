@@ -1,0 +1,151 @@
+- id: linux.store.devices
+  name: Disks, Partitions and Filesystems
+  summary: "A disk is split into partitions; each partition holds a filesystem (ext4, xfs). lsblk shows the tree."
+  lesson: |
+    Linux shows each disk as a file in /dev:
+      /dev/sda, /dev/sdb      SATA/SCSI/virtual disks (a, b, c...)
+      /dev/nvme0n1            an NVMe disk
+      /dev/sda1, /dev/sda2    PARTITIONS on sda (nvme0n1p1 on NVMe)
+
+    A PARTITION is a slice of a disk. A FILESYSTEM is the structure
+    written inside it that holds files and folders:
+      ext4   the usual Linux default     xfs   RHEL's default, big files
+      vfat   the EFI boot partition      btrfs snapshots, checksums
+
+      lsblk          the disk → partition tree, sizes, where each is mounted
+      lsblk -f       adds filesystem type, label and UUID
+      sudo blkid     every filesystem's UUID and TYPE
+
+    A new disk is empty: partition it (fdisk, parted), then make a
+    filesystem on the partition:
+      sudo mkfs.ext4 /dev/sdb1
+    mkfs ERASES whatever was there. Check the device name twice.
+
+    Every filesystem gets a UUID: a unique ID that never changes, unlike
+    names like sdb, which can swap when disks are added.
+
+- id: linux.store.mount
+  name: Mounting and /etc/fstab
+  summary: "mount attaches a filesystem at a folder. /etc/fstab lists what to mount at every boot."
+  lesson: |
+    Linux has ONE tree starting at /. A disk's files appear when you
+    MOUNT its filesystem on a folder (the MOUNT POINT):
+
+      sudo mkdir -p /mnt/archive
+      sudo mount /dev/sdb1 /mnt/archive
+      sudo umount /mnt/archive          (umount: no "n")
+      mount                             list what's mounted
+      findmnt                           the same, as a tree
+
+    Whatever was in /mnt/archive before is hidden while something is
+    mounted on top of it, and comes back after umount.
+
+    "target is busy": a process (or your own shell's current folder)
+    is still using it. cd out; lsof /mnt/archive shows who else.
+
+    /etc/fstab mounts things at boot. Six fields per line:
+      UUID=3e1c...  /mnt/archive  ext4  defaults,nofail  0  2
+      device        mount point   type  options          dump pass
+
+      UUID=...   safer than /dev/sdb1, which can change
+      nofail     boot anyway if this disk is missing
+      pass       fsck order: 1 for /, 2 for others, 0 = never check
+
+    TEST a new line before rebooting: sudo mount -a mounts everything
+    in fstab. If it errors now, it would have broken the boot.
+
+- id: linux.store.space
+  name: Disk Space
+  summary: "df: how full each filesystem is. du: what's using it. A deleted file still held open keeps its space."
+  lesson: |
+    Two questions, two tools:
+
+      df -h            free space per MOUNTED filesystem (human sizes)
+      df -h /var       just the filesystem /var lives on
+      du -sh /var/log  total size of one folder
+      du -h -d 1 /var | sort -h    each subfolder, biggest last
+
+    Hunting a full disk: df -h to see WHICH filesystem, then du down
+    the tree to find the big folder, then the big file.
+
+    THE CLASSIC TRAP: you delete a huge log but df doesn't change.
+    A running program still has the file OPEN. Its name is gone, but
+    the data stays until the last process closes it.
+      sudo lsof +L1      open files with no name left ("(deleted)")
+    Restart that service (or truncate the file instead of deleting it:
+      : > /var/log/huge.log   or   truncate -s 0 /var/log/huge.log).
+
+    Also: ext4 reserves 5% for root, so ordinary users see "full"
+    a little before df says 100%.
+
+- id: linux.store.inodes
+  name: Inodes
+  summary: "Every file uses one inode (its metadata). A disk can run out of inodes while df -h still shows free space."
+  lesson: |
+    An INODE is a file's record: its owner, permissions, size,
+    timestamps and where its data blocks live. It has a NUMBER.
+    The NAME isn't in the inode: a directory maps names to inode numbers.
+
+      ls -i           show inode numbers
+      stat file       inode, links, size, permissions, times
+      df -i           inodes used and free per filesystem
+
+    A filesystem is made with a fixed number of inodes. Millions of
+    tiny files (session files, cache tiles, mail queues) can use them
+    all: "No space left on device" while df -h shows gigabytes free.
+    df -i shows IUse% 100%.
+
+    The fix is to delete the swarm of small files (find the folder:
+    du --inodes, or count with find DIR -type f | wc -l), and stop
+    whatever creates them.
+
+- id: linux.store.links
+  name: Hard and Symbolic Links
+  summary: "A hard link is another name for the same inode. A symbolic link is a small file holding a path."
+  lesson: |
+    HARD LINK:  ln ledger.txt copy.txt
+      Both names point at the SAME inode: same data, same permissions.
+      Edit one and the other changes. The data lives until the LAST name
+      is removed (the link count in ls -l counts the names).
+      Can't cross filesystems, and can't point at directories.
+
+    SYMBOLIC (SOFT) LINK:  ln -s /srv/releases/v2 current
+      A tiny file whose content is a PATH. ls -l shows
+        lrwxrwxrwx ... current -> /srv/releases/v2
+      Works across filesystems and for directories.
+      If the target is deleted, the link DANGLES (broken).
+      A relative target is relative to the LINK's folder, not yours.
+
+      ln -sfn releases/v3 current    switch a link atomically (-f replace,
+                                     -n don't descend into the old target)
+      readlink current               where does it point?
+      readlink -f current            the final, fully resolved path
+
+    Deploys often use this: unpack a release into its own folder, then
+    swap the `current` symlink. Rolling back is swapping it back.
+
+- id: linux.store.lvm
+  name: LVM
+  summary: "LVM pools disks into volume groups and carves flexible logical volumes you can grow later."
+  lesson: |
+    Partitions are fixed slices. LVM (Logical Volume Manager) adds a
+    layer so storage can grow:
+
+      PV  physical volume   a disk or partition given to LVM (pvcreate)
+      VG  volume group      a pool made of PVs (vgcreate, vgextend)
+      LV  logical volume    a "virtual partition" cut from the pool
+                            (lvcreate), where you put a filesystem
+
+      /dev/sdb + /dev/sdc  →  VG "vault" (2 disks' worth)  →  LV "ledgers"
+      shows up as /dev/vault/ledgers (or /dev/mapper/vault-ledgers)
+
+    Out of space? Add a disk to the VG, then grow the LV AND its
+    filesystem:
+      sudo vgextend vault /dev/sdd
+      sudo lvextend -r -L +50G /dev/vault/ledgers   (-r resizes the fs too)
+
+    Growing ext4 or xfs works while mounted. Shrinking is risky (xfs
+    can't shrink at all). LVM also does SNAPSHOTS: a frozen view of an
+    LV for a consistent backup.
+
+    pvs, vgs, lvs list each layer.

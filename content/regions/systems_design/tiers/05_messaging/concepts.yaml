@@ -1,0 +1,166 @@
+- id: sd.queues
+  name: Message Queues
+  summary: "A queue lets a producer hand work to consumers later. It absorbs bursts, decouples services and survives a slow consumer."
+  lesson: |
+    Without a queue, the web server does slow work WHILE the user waits:
+      user → web → resize image (4 s) → send email (1 s) → "done"
+
+    With a queue, the web server just records the job and answers:
+      user → web → [queue] → "accepted"     (50 ms)
+                      ↓
+                   workers take jobs one by one, at their own pace
+
+    What a queue buys you:
+      DECOUPLING     web and workers deploy, scale and fail separately
+      BURSTS         10,000 orders in a minute wait in the queue instead
+                     of crushing the workers (load leveling)
+      RELIABILITY    a crashed worker's job goes back on the queue
+
+    ACKNOWLEDGEMENTS: a worker takes a message, does the work, THEN
+    acks it. No ack (it crashed)? After a visibility timeout the
+    message is delivered again. So delivery is AT LEAST ONCE.
+
+    A DEAD-LETTER QUEUE (DLQ) catches messages that fail again and
+    again (a "poison message"), so they don't block everything.
+
+    Watch QUEUE DEPTH. Growing for hours = consumers too slow: add
+    workers, or something downstream is broken.
+    Examples: RabbitMQ, Amazon SQS, Redis lists.
+
+- id: sd.pubsub
+  name: Publish/Subscribe
+  summary: "A queue gives each message to ONE consumer; pub/sub gives a copy to EVERY subscriber."
+  lesson: |
+    Two delivery models:
+
+      QUEUE (point-to-point)     each message goes to ONE of the workers
+        orders → [queue] → worker A  or  worker B  or  worker C
+        Use it to share out WORK.
+
+      PUB/SUB (fan-out)          each message goes to EVERY subscriber
+        "order placed" → [topic] → billing
+                                 → shipping
+                                 → email
+                                 → analytics
+        Use it to announce EVENTS.
+
+    Pub/sub decouples even further: the publisher doesn't know who's
+    listening. Adding a fraud check later = one more subscriber, with
+    no change to the order service.
+
+    Often combined: each subscribing SERVICE gets its own queue, and
+    that service's workers share it (SNS → SQS, RabbitMQ fanout
+    exchange → queues, Kafka consumer groups).
+
+    The cost: no one sees the whole flow in one place. Tracing and
+    good event names matter.
+
+- id: sd.kafka
+  name: Logs and Kafka
+  summary: "Kafka is an append-only log split into partitions. Order is kept within a partition; consumers track their own offsets."
+  lesson: |
+    Kafka (and Redpanda, Kinesis, Pulsar) store messages in a LOG:
+    an append-only list that's KEPT after reading (for days, or
+    forever). Readers don't delete messages; they remember an OFFSET.
+
+      topic "orders", partition 0:  [0][1][2][3][4][5][6] ← producers append
+                                          ↑ billing is at offset 2
+                                                   ↑ analytics is at 5
+
+    PARTITIONS split a topic so it scales. A message's KEY picks its
+    partition (hash(key) % partitions): every message for order 42
+    lands in the same partition, so they stay IN ORDER. There's no
+    order across different partitions.
+
+    A CONSUMER GROUP shares a topic's partitions among its members.
+    Each partition is read by only ONE member of a group, so
+      max useful consumers in a group = number of partitions.
+    A 6-partition topic with 10 consumers leaves 4 idle.
+
+    Because the log is kept, a new service can REPLAY history from
+    offset 0, and a buggy consumer can rewind and reprocess.
+
+    CONSUMER LAG = latest offset − committed offset: how far behind
+    a group is. The key health metric.
+
+- id: sd.idempotency
+  name: Idempotency
+  summary: "Doing it twice has the same effect as doing it once. Essential when messages and requests can be delivered again."
+  lesson: |
+    Networks and queues deliver AT LEAST ONCE: a timeout, a retry or a
+    worker crash before its ack can make the same message arrive twice.
+    "Exactly once" delivery isn't really on offer; exactly-once EFFECT
+    is, if handlers are IDEMPOTENT.
+
+      idempotent      set balance = 100       DELETE /orders/42
+                      PUT /profile (whole)     "mark invoice 7 paid"
+      NOT idempotent  balance = balance + 10   POST /orders
+                      "send a welcome email"   counter++
+
+    Making a handler idempotent:
+      IDEMPOTENCY KEY: the client sends a unique id with the request
+        (Idempotency-Key: 7f3a...). The server stores the keys it has
+        done; a repeat returns the stored result instead of acting again.
+      DEDUP TABLE: record each processed message id, in the SAME
+        database transaction as the work itself.
+      UPSERTS and natural keys: INSERT ... ON CONFLICT DO NOTHING.
+      CONDITIONAL WRITES: "set status=shipped WHERE status=packed".
+
+    Payments are the classic case: a retried "charge £20" must never
+    charge twice.
+
+- id: sd.retries
+  name: Retries, Backoff and Jitter
+  summary: "Retry only what may succeed, wait longer each time (exponential backoff), add randomness (jitter), and cap it."
+  lesson: |
+    Some failures are TRANSIENT (a timeout, 503, a dropped connection):
+    trying again may work. Others are PERMANENT (400 Bad Request, 404,
+    "card declined"): retrying just repeats the failure.
+
+    Retrying instantly, in a loop, turns a struggling server into a
+    dead one: every client hammers it harder.
+
+    EXPONENTIAL BACKOFF: wait longer after each failure.
+      attempt 1 fails → wait 1 s → 2 s → 4 s → 8 s ... up to a CAP (30 s)
+      delay = min(cap, base × 2^attempt)
+
+    JITTER: add randomness, so 10,000 clients that failed at the same
+    moment don't all retry at the same moment (a thundering herd).
+      full jitter: delay = random(0, min(cap, base × 2^attempt))
+
+    Also:
+      a MAXIMUM number of attempts, then give up (and dead-letter it)
+      a RETRY BUDGET: at most ~10% extra load from retries
+      retry at ONE layer only: if 3 layers each retry 3 times, one
+        failing request becomes 27
+      only retry IDEMPOTENT operations (or use idempotency keys)
+      honour Retry-After headers
+
+- id: sd.rate_limiting
+  name: Rate Limiting
+  summary: "Cap how many requests a client may make. Token bucket allows bursts; leaky bucket smooths; windows count per period."
+  lesson: |
+    Rate limiting protects a service from overload and abuse, and
+    shares capacity fairly. Over the limit → 429 Too Many Requests,
+    with a Retry-After header.
+
+    TOKEN BUCKET (the most common):
+      a bucket holds up to B tokens and refills at R tokens/second.
+      each request takes a token; no token → rejected.
+      Allows BURSTS up to B, then a steady R per second.
+
+    LEAKY BUCKET:
+      requests join a queue that drains at a fixed rate R.
+      Output is perfectly smooth; bursts wait (or overflow).
+
+    FIXED WINDOW COUNTER:
+      count requests per calendar minute; reset at :00.
+      Simple, but a client can send 2× the limit across the boundary
+      (100 at 12:00:59 and 100 at 12:01:00).
+
+    SLIDING WINDOW (log or counter):
+      count the requests in the LAST 60 seconds, from any moment.
+      Fixes the boundary burst; costs a bit more memory.
+
+    In a fleet of servers, keep the counters in a SHARED store (Redis),
+    or each server enforces only its own share of the limit.

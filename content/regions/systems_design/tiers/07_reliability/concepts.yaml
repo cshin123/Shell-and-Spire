@@ -1,0 +1,154 @@
+- id: sd.nines
+  name: Availability and the Nines
+  summary: "99.9% sounds high but allows 8.8 hours of downtime a year. Parts in series multiply their availability; redundant parts in parallel multiply their failure."
+  lesson: |
+    Availability = the share of time the system works.
+
+      99%       "two nines"     3.65 days down a year   7.2 h a month
+      99.9%     "three nines"   8.8 hours a year        43 min a month
+      99.99%    "four nines"    53 minutes a year       4.3 min a month
+      99.999%   "five nines"    5.3 minutes a year      26 s a month
+
+    Each extra nine is ten times harder (and costlier).
+
+    PARTS IN SERIES (all must work): multiply availabilities.
+      LB 99.99% × app 99.9% × DB 99.9% ≈ 99.79%
+      A chain is weaker than its weakest link.
+
+    REDUNDANT PARTS IN PARALLEL (any one is enough): multiply the
+    chances of FAILURE.
+      two independent app servers at 99%:
+        both down = 1% × 1% = 0.01%  →  99.99% available
+    That's why redundancy works, IF the failures are independent (not
+    the same rack, the same power, the same bad deploy).
+
+- id: sd.slos
+  name: SLIs, SLOs and Error Budgets
+  summary: "An SLI measures what users feel; an SLO is the target for it; an SLA is the contract. 100% minus the SLO is the error budget."
+  lesson: |
+    SLI  Service Level INDICATOR: a measurement users would care about.
+           good requests / all requests       (availability)
+           requests faster than 300 ms / all  (latency)
+    SLO  Service Level OBJECTIVE: your internal target.
+           "99.9% of requests succeed, over 28 days"
+    SLA  Service Level AGREEMENT: a contract with customers, with
+         penalties. Set it LOOSER than the SLO, so you notice first.
+
+    ERROR BUDGET = 100% − SLO.
+      99.9% over 30 days of 10 million requests →
+      0.1% × 10M = 10,000 failed requests allowed.
+    Budget left → ship features, take risks.
+    Budget spent → freeze risky releases, fix reliability.
+    It turns "is it reliable enough?" into a number both product and
+    engineering accept.
+
+    Measure where users are: at the load balancer or client, not
+    "the server process is running". Use PERCENTILES for latency
+    (p99), never the average: averages hide the slow tail.
+
+    100% is the wrong target: impossible, and it stops all change.
+
+- id: sd.failover
+  name: Redundancy and Failover
+  summary: "No single points of failure. Active-active spreads load over all copies; active-passive keeps a standby ready to take over."
+  lesson: |
+    A SINGLE POINT OF FAILURE (SPOF) is any part whose loss takes
+    everything down: one database, one load balancer, one region,
+    one engineer who knows the password.
+
+    Redundancy patterns:
+      ACTIVE-ACTIVE    every copy serves traffic; losing one just
+                       removes capacity. Keep spare (N+1) headroom.
+      ACTIVE-PASSIVE   a standby waits; on failure it's PROMOTED.
+                       Simpler for databases; the standby's capacity
+                       sits idle; failover takes time.
+
+    Failover needs:
+      HEALTH CHECKS that test real function (a query, not just a ping)
+      a way to MOVE traffic: LB pools, DNS (mind the TTL), floating IPs
+      FENCING so the old primary can't keep writing (split brain)
+      REPLICATION lag awareness: async standby = some writes lost
+
+    Redundancy at every level: N+1 servers → multiple availability
+    ZONES (separate buildings) → multiple REGIONS for disasters.
+
+    Failover you never test doesn't work. Practise it (game days,
+    chaos engineering).
+
+- id: sd.circuit_breakers
+  name: Circuit Breakers, Timeouts and Bulkheads
+  summary: "Timeouts stop waiting forever; a circuit breaker stops calling a failing service; bulkheads stop one failure from sinking everything."
+  lesson: |
+    A slow dependency is worse than a dead one: callers pile up waiting,
+    use all their threads, and fail too. A CASCADING failure.
+
+    TIMEOUTS: every remote call gets one. Without it, one hung call
+    holds a thread forever. Set it from the dependency's p99, not "30 s".
+
+    CIRCUIT BREAKER: wraps calls to a dependency.
+      CLOSED     calls go through; failures are counted
+      OPEN       too many failures → calls fail FAST without trying,
+                 for a cool-down. The dependency gets room to recover.
+      HALF-OPEN  after the cool-down, let a few trial calls through:
+                 success → CLOSED; failure → OPEN again
+    Pair it with a FALLBACK: cached data, a default, "try later".
+
+    BULKHEADS (from ship hulls): separate pools per dependency, so one
+    flooding compartment doesn't sink the ship.
+      10 threads for the payment API, 10 for search, 10 for maps:
+      payments hanging can use up only ITS 10.
+
+    LOAD SHEDDING: when overloaded, reject some work early (429/503)
+    so the rest succeeds, instead of everyone timing out.
+
+- id: sd.observability
+  name: Observability
+  summary: "Metrics say something's wrong, traces say where, logs say why. Watch the golden signals: latency, traffic, errors, saturation."
+  lesson: |
+    Three kinds of telemetry:
+      METRICS   numbers over time, cheap to keep: request rate, error
+                rate, p99 latency, queue depth. Good for dashboards and
+                ALERTS.
+      LOGS      one record per event, with detail. Structured (JSON with
+                fields) so you can search: request_id=7f3a status=500.
+      TRACES    one request's path through every service, each step a
+                SPAN with its timing. Shows WHERE time went.
+    Link them with a REQUEST (correlation) ID passed through every call.
+
+    THE FOUR GOLDEN SIGNALS for any service:
+      LATENCY      how long requests take (p50, p99; failed ones separately)
+      TRAFFIC      how many requests
+      ERRORS       how many fail
+      SATURATION   how full it is (CPU, queue depth, connections)
+    RED for services: Rate, Errors, Duration. USE for resources.
+
+    ALERT ON SYMPTOMS users feel (error rate, latency SLO burning), not
+    on every cause (CPU 80%). Every page should need a human NOW, and
+    come with a runbook.
+
+- id: sd.disaster_recovery
+  name: Disaster Recovery
+  summary: "RPO: how much data you may lose. RTO: how long you may be down. Backups, replicas and standby regions buy each."
+  lesson: |
+    Two numbers define a recovery plan:
+      RPO  Recovery POINT Objective: how much DATA you can lose, as time.
+           Backups every 24 h → RPO up to 24 h.
+      RTO  Recovery TIME Objective: how long until you're running again.
+
+    Strategies, cheapest and slowest first:
+      BACKUP & RESTORE   copies elsewhere; rebuild on demand.
+                         RPO hours, RTO hours to days.
+      PILOT LIGHT        data replicated; minimal core running in the
+                         other region, scaled up on disaster.
+      WARM STANDBY       a smaller full copy running, ready to grow.
+      MULTI-SITE ACTIVE  both regions serve traffic. RPO/RTO near zero,
+                         cost about double.
+
+    Backups:
+      3-2-1: 3 copies, on 2 kinds of storage, 1 off-site.
+      Keep some IMMUTABLE or offline: ransomware deletes backups too.
+      A replica is NOT a backup: it faithfully copies your DROP TABLE.
+      Point-in-time recovery: base backup + replayed write-ahead log.
+
+    A backup you've never restored is a hope, not a backup. Test
+    restores regularly and time them: that's your real RTO.

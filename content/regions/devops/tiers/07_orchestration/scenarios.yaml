@@ -1,0 +1,32 @@
+# ----- The Hive Docks -----
+- id: scn.hive_cell
+  concept: ops.k8s.probes
+  type: shell
+  difficulty: 2
+  prompt: |
+    The warden pods in k8s/warden.yaml run, but never become ready, so the warden service has no endpoints and
+    the cell stays sealed. Find out why (describe will tell you), fix the manifest, and apply it.
+  setup:
+    files:
+      /home/hero/k8s/warden.yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: warden}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: warden}}\n  template:\n    metadata: {labels: {app: warden}}\n    spec:\n      containers:\n        - name: warden\n          image: nginx:1.27\n          ports: [{containerPort: 80}]\n          readinessProbe: {httpGet: {path: /, port: 8080}}\n---\napiVersion: v1\nkind: Service\nmetadata: {name: warden}\nspec:\n  selector: {app: warden}\n  ports: [{port: 80, targetPort: 80}]\n"
+    k8s: {apply: [/home/hero/k8s/warden.yaml]}
+  check:
+    k8s: {deployment: {name: warden, ready: 2}, service: {name: warden, endpoints: 2}}
+  accepted_examples: ["kubectl describe pods\nsed -i 's/port: 8080/port: 80/' k8s/warden.yaml\nkubectl apply -f k8s/warden.yaml"]
+  explanation: "nginx listens on 80; the readiness probe asked 8080, so it was never ready. Ask on the port the app really uses."
+
+- id: scn.quest_isolde
+  concept: ops.k8s.scaling
+  type: shell
+  difficulty: 2
+  prompt: |
+    The swarm deployment drowns every market day, and its autoscaler can't measure anything. Give each swarm
+    container a CPU request of 200m, then autoscale it between 3 and 12 replicas at 70% CPU.
+  setup:
+    files:
+      /home/hero/k8s/swarm.yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: swarm}\nspec:\n  replicas: 3\n  selector: {matchLabels: {app: swarm}}\n  template:\n    metadata: {labels: {app: swarm}}\n    spec:\n      containers:\n        - name: swarm\n          image: tallow/scales:1.1\n"
+    k8s: {apply: [/home/hero/k8s/swarm.yaml]}
+  check:
+    k8s: {deployment: {name: swarm, ready: 3}, hpa: {name: swarm, min: 3, max: 12, cpu: 70, measurable: true}}
+  accepted_examples: ["kubectl set resources deploy/swarm --requests=cpu=200m\nkubectl autoscale deploy/swarm --min=3 --max=12 --cpu-percent=70"]
+  explanation: "An HPA measures CPU as a percentage of the request. No request, nothing to measure."

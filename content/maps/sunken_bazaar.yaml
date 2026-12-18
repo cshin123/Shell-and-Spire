@@ -1,0 +1,85 @@
+# The Sunken Bazaar (Algorithms, Tier 2): a market of procedures, half-buried in sand.
+id: sunken_bazaar
+name: The Sunken Bazaar
+label: "where procedures were bought by the step"
+theme: bazaar
+region: alg
+music: dungeon
+respawn_map: duneward
+layout: |
+  ########################
+  #..........#...........#
+  #..##..##..#..##..##...#
+  #..........#...........#
+  #......................#
+  #..........#....>......#
+  #..##..##..#..##..##...#
+  #..........#...........#
+  ######.#################
+  #......................#
+  #..##......##......##..#
+  #..##......##......##..#
+  #......................#
+  #..........<...........#
+  ########################
+start: {x: 11, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [hash_djinn, offbyone_imp, sand_scrivener, loop_scarab]
+  group: [1, 2]
+  area: [1, 1, 22, 12]
+  concepts: [alg.traversal, alg.prefix_sums, alg.hash_counting, alg.two_sum, alg.string_building,
+             alg.loop_counting, alg.big_o]
+npcs:
+  - id: lutfa
+    name: Spice-merchant Lutfa
+    x: 19
+    y: 12
+    color: [220, 180, 140]
+    robe: [170, 60, 90]
+    action: quest
+    quest: lutfa_jars
+objects:
+  - type: obstacle
+    id: bazaar_lock
+    x: 6
+    y: 8
+    name: Glyph-Lock
+    art: glyph_lock
+    companion: sefa
+    requires: [alg.hash_counting]
+    challenge: scn.glyph_bazaar
+    lines: ["A brass lock seals the passage north, covered in turning glyphs. A tiny procedure is carved around its rim.",
+            "Sefa: \"It opens for whoever can say what that procedure returns. Read it with me. Slowly.\""]
+    cleared_lines: ["The glyphs click into place one by one. The lock swings open.", "Sefa: \"Count first, then ask. The Cipherwrights loved a dictionary.\""]
+  - type: gate
+    id: bazaar_gate
+    x: 11
+    y: 4
+    name: The Bazaar Gate
+    tiers: [alg.t1, alg.t2]
+    threshold: 0.8
+    lines: ["An arch of ten glyph-wheels, one for each principle of the Runes and the Bazaar.", "A wheel turns gold for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The wheels spin and lock. The Bazaar Gate opens onto the stair to the Twin Colonnades."]
+  - type: savepoint
+    x: 20
+    y: 13
+  - type: sign
+    x: 12
+    y: 13
+    lines: ["\"Count once. Look up forever.\"", "(scratched over a spice stall)"]
+  - type: chest
+    id: sb_chest_a
+    x: 1
+    y: 1
+    item: scroll
+    qty: 2
+  - type: chest
+    id: sb_chest_b
+    x: 22
+    y: 1
+    item: potion
+    qty: 2
+warps:
+  - {x: 11, y: 13, to: duneward, tx: 14, ty: 2, facing: down}
+  - {x: 16, y: 5, to: twin_colonnades, tx: 11, ty: 12, facing: up}

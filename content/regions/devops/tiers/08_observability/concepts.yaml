@@ -1,0 +1,139 @@
+- id: ops.obs.signals
+  name: Metrics, Logs and Traces
+  summary: "Metrics say something is wrong, logs say what, traces say where. Watch latency, traffic, errors and saturation."
+  lesson: |
+    Three kinds of telemetry:
+
+      METRICS  numbers over time: requests/s, error %, p99 latency.
+               Cheap to keep; good for graphs and alerts.
+      LOGS     one line per event, with detail ("ERROR TypeError in
+               /weigh"). Where the WHY usually is.
+      TRACES   one request's path through every service, with the
+               time spent in each. Where the WHERE is.
+
+    The four golden signals for any service:
+
+      latency      how long requests take (watch p99, not the average)
+      traffic      how many requests
+      errors       how many fail
+      saturation   how full it is (CPU, memory, queue length)
+
+    p99 latency = 99% of requests were faster than this. An average
+    of 120 ms can hide 1 user in 100 waiting 8 seconds.
+
+- id: ops.obs.slo
+  name: SLOs and Error Budgets
+  summary: "Pick a measure of good (SLI), a target (SLO), and spend the leftover failures (error budget) wisely."
+  lesson: |
+    Three words, from the most concrete to the most useful:
+
+      SLI   a measure of good service: the % of requests that succeed
+            in under 300 ms
+      SLO   the target for it: 99.9% over 30 days
+      error budget   what the SLO allows to fail: 0.1%
+
+    99.9% of 30 days is 43 minutes of full outage a month.
+    (99% → 7.2 hours; 99.99% → 4.3 minutes.)
+
+    The budget turns arguments into arithmetic:
+      - budget left → ship features, take risks
+      - budget spent → slow down, fix reliability first
+
+    100% is the wrong target: it's impossible, and chasing it stops
+    all change. Users can't tell 99.99% from 100% anyway.
+
+- id: ops.obs.alerts
+  name: Alerting
+  summary: "Page a person for symptoms users feel, fast enough to matter, rarely enough to be believed."
+  lesson: |
+    An alert that pages someone at 3am must be URGENT, REAL and
+    ACTIONABLE. Every false page teaches people to ignore pages.
+
+    Alert on SYMPTOMS (what users feel), not causes:
+      good   "error rate above 2% for 5 minutes"
+      noisy  "CPU above 80%" (busy is not broken)
+
+    Burn rate: how fast you're spending the error budget. Burning
+    a month's budget in an hour → page now. Slowly over days → a
+    ticket for working hours.
+
+    Use a window ("for 5 minutes") so one blip doesn't page, and
+    send the alert with a link to the dashboard and a runbook: what
+    to check, what to do.
+
+- id: ops.obs.dashboards
+  name: Reading Dashboards
+  summary: "Line the graphs up with what changed: most incidents start right after a change."
+  lesson: |
+    A dashboard puts the golden signals side by side, on the same
+    time axis, with CHANGES marked (deploys, config, flags).
+
+    Reading one during an incident:
+
+      1. When did it start? Find the first minute a graph moved.
+      2. What changed just before? Deploys and config changes are
+         the cause of most incidents.
+      3. Which signal moved FIRST? Saturation rising before errors
+         points at capacity; errors jumping at a deploy points at
+         the code.
+      4. Is it everywhere, or one version, one region, one route?
+
+    Correlation is a lead, not a proof: check the logs for the
+    version or route the graphs point at.
+
+- id: ops.obs.logs
+  name: Searching Logs
+  summary: "Structured logs with request ids let you find, count and follow one problem through the noise."
+  lesson: |
+    Structured logs are one event per line, with fields:
+
+      2026-12-16T14:03:11Z level=error route=/weigh req=8f2c status=500
+      msg="TypeError: unsupported operand"
+
+    so you can search and count them with the shell:
+
+      grep 'level=error' app.log | wc -l          how many errors
+      grep 'status=500' app.log | grep -o 'route=[^ ]*' | sort | uniq -c
+                                                   which routes
+      grep 'req=8f2c' *.log                        one request, every service
+
+    A request id (correlation id) is made at the edge and passed to
+    every service, so one user's request can be followed everywhere.
+    Never log passwords, tokens or full card numbers.
+
+- id: ops.obs.incident
+  name: Incident Response
+  summary: "Declare it, give someone command, stop the bleeding first, and keep everyone informed."
+  lesson: |
+    When something is badly broken, run it as an incident:
+
+      DECLARE    say "this is an incident", open a channel
+      COMMAND    one incident commander decides and coordinates;
+                 others investigate. Not everyone typing at once.
+      MITIGATE   stop the harm FIRST: roll back, turn a flag off,
+                 fail over, add capacity. Understand it later.
+      COMMUNICATE  regular updates to users and the business,
+                 even "no news yet, next update in 30 minutes"
+      RESOLVE    when users are fine again; then the post-mortem
+
+    The urge is to debug. Resist it while users are hurting: a
+    rollback in 3 minutes beats a perfect diagnosis in 40.
+
+- id: ops.obs.postmortem
+  name: Blameless Post-Mortems
+  summary: "After an incident, learn what in the system let it happen, and fix that. Don't hunt for a culprit."
+  lesson: |
+    A post-mortem is written after every serious incident:
+
+      timeline       what happened, minute by minute
+      impact         who was affected, how badly, for how long
+      causes         why it happened AND why it wasn't caught sooner
+      what went well and what didn't
+      action items   specific, owned, with a date
+
+    BLAMELESS: people acted reasonably with what they knew. "Odo ran
+    the wrong command" stops at the person. "The tool let a command
+    delete production without confirmation" fixes the system.
+
+    Good actions make the next one impossible or caught sooner
+    (a guard, a test, an alert), not "be more careful".

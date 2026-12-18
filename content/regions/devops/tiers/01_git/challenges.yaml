@@ -1,0 +1,521 @@
+# ---------- ops.git.model ----------
+- id: ops.git.model.001
+  concept: ops.git.model
+  type: shell
+  difficulty: 1
+  prompt: "The harbourmaster's ledger folder isn't under version control yet. Make this folder a git repository."
+  setup:
+    cwd: /home/hero/ledger
+    files:
+      /home/hero/ledger/ledger.txt: "Tallow Rose: 12 crates\n"
+  check:
+    git: {repo: /home/hero/ledger}
+  accepted_examples: ["git init", "git init ."]
+  explanation: "git init creates the hidden .git folder where the whole history will live."
+
+- id: ops.git.model.002
+  concept: ops.git.model
+  type: mc
+  difficulty: 1
+  prompt: "What does a git commit store?"
+  options: ["A snapshot of every tracked file, a parent, an author and a message", "Only the lines that changed since yesterday", "A copy of the files on the server", "The list of files you have open"]
+  answer: 0
+  wrong_explanations:
+    "Only the lines that changed since yesterday": "git SHOWS diffs, but each commit is a full snapshot (stored efficiently)."
+    "A copy of the files on the server": "Commits live in your local .git first; pushing copies them to a server."
+  explanation: "A commit is a full snapshot plus metadata. Its id is a hash of all of it, so it can't change unnoticed."
+
+- id: ops.git.model.003
+  concept: ops.git.model
+  type: shell
+  difficulty: 1
+  prompt: "Show this repository's history, one line per commit."
+  setup:
+    git:
+      commits:
+        - {msg: "Start the ledger", files: {ledger.txt: "start\n"}}
+        - {msg: "Record the Tallow Rose", files: {ledger.txt: "start\nrose\n"}}
+  check:
+    output_contains: ["Record the Tallow Rose", "Start the ledger"]
+  accepted_examples: ["git log --oneline", "git log"]
+  explanation: "git log lists commits newest first; --oneline shows the short id and the message."
+
+- id: ops.git.model.004
+  concept: ops.git.model
+  type: mc
+  difficulty: 2
+  prompt: "What is a branch, inside git?"
+  options: ["A name that points at one commit, and moves on when you commit", "A separate copy of every file", "A folder inside .git holding its own snapshots", "A remote server"]
+  answer: 0
+  explanation: "Branches are cheap: a branch is just a pointer to a commit. That's why git makes and switches them so quickly."
+
+# ---------- ops.git.staging ----------
+- id: ops.git.staging.001
+  concept: ops.git.staging
+  type: shell
+  difficulty: 1
+  prompt: "You added manifest.txt. Record it in a commit with the message \"Add the manifest\"."
+  setup:
+    git:
+      commits: [{msg: "Start", files: {README: "Ledger\n"}}]
+      worktree: {manifest.txt: "12 crates of tallow\n"}
+  check:
+    git: {branch: {main: {tip: "Add the manifest", files: {manifest.txt: "12 crates of tallow\n"}}}, clean: true}
+  accepted_examples: ["git add manifest.txt && git commit -m \"Add the manifest\"", "git add -A && git commit -m 'Add the manifest'", "git add manifest.txt\ngit commit -m \"Add the manifest\""]
+  explanation: "git add stages the new file; git commit records what's staged. (commit -am wouldn't include it: it's untracked.)"
+
+- id: ops.git.staging.002
+  concept: ops.git.staging
+  type: shell
+  difficulty: 2
+  prompt: |
+    You changed both prices.txt and notes.txt, but only the prices are ready. Commit ONLY prices.txt,
+    with the message "Update prices". Leave the notes edit uncommitted.
+  setup:
+    git:
+      commits: [{msg: "Start", files: {prices.txt: "tallow 3\n", notes.txt: "todo\n"}}]
+      worktree: {prices.txt: "tallow 4\n", notes.txt: "todo: half done\n"}
+  check:
+    git:
+      branch: {main: {tip: "Update prices", files: {prices.txt: "tallow 4\n", notes.txt: "todo\n"}}}
+      unstaged: [notes.txt]
+  accepted_examples: ["git add prices.txt && git commit -m \"Update prices\"", "git commit prices.txt -m 'Update prices'"]
+  explanation: "Stage just the file that's ready. One idea per commit keeps history easy to read and to undo."
+
+- id: ops.git.staging.003
+  concept: ops.git.staging
+  type: mc
+  difficulty: 2
+  prompt: "You run `git commit -am \"Tidy\"`. Which change is NOT included?"
+  options: ["A brand-new file you haven't added yet", "An edit to a tracked file", "A tracked file you deleted", "A tracked file's changed permissions"]
+  answer: 0
+  explanation: "-a stages changes to files git already tracks. A new (untracked) file needs git add first."
+
+- id: ops.git.staging.004
+  concept: ops.git.staging
+  type: shell
+  difficulty: 2
+  prompt: "You staged secrets.txt by mistake. Unstage it, but keep the file and its contents."
+  setup:
+    git:
+      commits: [{msg: "Start", files: {README: "x\n"}}]
+      staged: {secrets.txt: "harbour key\n", route.txt: "north\n"}
+  check:
+    git: {staged: [route.txt], untracked: [secrets.txt]}
+  accepted_examples: ["git restore --staged secrets.txt", "git reset secrets.txt", "git rm --cached secrets.txt"]
+  explanation: "restore --staged takes it out of the index; the file on disk is untouched."
+
+- id: ops.git.staging.005
+  concept: ops.git.staging
+  type: order
+  difficulty: 1
+  prompt: "Put a change's journey in order."
+  items: ["Edit the file", "git add the file", "git commit -m \"why\"", "git push"]
+  explanation: "Working tree → index (add) → local history (commit) → the shared repository (push)."
+
+# ---------- ops.git.history ----------
+- id: ops.git.history.001
+  concept: ops.git.history
+  type: shell
+  difficulty: 2
+  prompt: "Who last changed the tariff line in tariffs.txt? Show each line with its author."
+  setup:
+    git:
+      commits:
+        - {msg: "Add tariffs", files: {tariffs.txt: "rope 2\ntallow 3\n"}}
+        - {msg: "Raise tallow", files: {tariffs.txt: "rope 2\ntallow 5\n"}}
+  check:
+    output_contains: ["tallow 5", "rope 2"]
+    must_use: ["blame"]
+  accepted_examples: ["git blame tariffs.txt"]
+  explanation: "git blame shows, for each line, the commit and author that last changed it."
+
+- id: ops.git.history.002
+  concept: ops.git.history
+  type: shell
+  difficulty: 2
+  prompt: "List only the commits whose message mentions \"fix\" (one per line)."
+  setup:
+    git:
+      commits:
+        - {msg: "Add the crane log", files: {crane.txt: "a\n"}}
+        - {msg: "fix the crane total", files: {crane.txt: "b\n"}}
+        - {msg: "Add the ferry log", files: {ferry.txt: "a\n"}}
+        - {msg: "fix ferry times", files: {ferry.txt: "b\n"}}
+  check:
+    output_contains: ["fix the crane total", "fix ferry times"]
+    output_excludes: ["Add the"]
+  accepted_examples: ["git log --oneline --grep=fix", "git log --grep fix --oneline", "git log --grep=fix"]
+  explanation: "--grep filters commits by their message."
+
+- id: ops.git.history.003
+  concept: ops.git.history
+  type: fill
+  difficulty: 2
+  prompt: "Show app.py as it was two commits before the current one:  git show ___:app.py"
+  answers: ["HEAD~2", "HEAD^^", "@~2"]
+  explanation: "HEAD~2 means: from HEAD, go back two parents."
+
+- id: ops.git.history.004
+  concept: ops.git.history
+  type: shell
+  difficulty: 2
+  prompt: "Which commits touched crane.txt? Show just those commits."
+  setup:
+    git:
+      commits:
+        - {msg: "Add the crane log", files: {crane.txt: "a\n"}}
+        - {msg: "Add the ferry log", files: {ferry.txt: "a\n"}}
+        - {msg: "Weigh the crane load", files: {crane.txt: "b\n"}}
+  check:
+    output_contains: ["Add the crane log", "Weigh the crane load"]
+    output_excludes: ["ferry"]
+  accepted_examples: ["git log --oneline -- crane.txt", "git log -- crane.txt"]
+  explanation: "git log -- PATH limits history to commits that changed that path."
+
+# ---------- ops.git.branches ----------
+- id: ops.git.branches.001
+  concept: ops.git.branches
+  type: shell
+  difficulty: 1
+  prompt: "Start work on the new ferry timetable: create a branch called ferry-times and move onto it."
+  setup:
+    git:
+      commits: [{msg: "Start", files: {README: "x\n"}}]
+  check:
+    git: {head: ferry-times}
+  accepted_examples: ["git switch -c ferry-times", "git checkout -b ferry-times", "git branch ferry-times\ngit switch ferry-times"]
+  explanation: "switch -c (or checkout -b) creates the branch at your current commit and moves HEAD onto it."
+
+- id: ops.git.branches.002
+  concept: ops.git.branches
+  type: shell
+  difficulty: 2
+  prompt: "The ferry-times branch was merged long ago. Delete it (safely: only if it's merged)."
+  setup:
+    git:
+      commits:
+        - {msg: "Start", files: {README: "x\n"}}
+        - {branch: ferry-times, from: main, msg: "Add times", files: {times.txt: "9am\n"}}
+        - {merge: ferry-times, into: main, msg: "Merge ferry-times"}
+      head: main
+  check:
+    git: {no_branches: [ferry-times], branch: {main: {has: ["Add times"]}}}
+  accepted_examples: ["git branch -d ferry-times"]
+  explanation: "-d refuses to delete unmerged work; -D forces it. Prefer -d."
+
+- id: ops.git.branches.003
+  concept: ops.git.branches
+  type: mc
+  difficulty: 2
+  prompt: "git switch main says \"Your local changes would be overwritten\". What's the safe fix?"
+  options: ["Commit or stash your edits, then switch", "git switch --force main", "Delete .git and clone again", "git reset --hard, then switch"]
+  answer: 0
+  wrong_explanations:
+    "git switch --force main": "That throws your edits away."
+    "git reset --hard, then switch": "Also throws your edits away."
+  explanation: "git protects uncommitted work. Commit it on this branch, or git stash it and pop it later."
+
+- id: ops.git.branches.004
+  concept: ops.git.branches
+  type: mc
+  difficulty: 3
+  prompt: "You checked out an old commit and made a fix there (\"detached HEAD\"). How do you keep it?"
+  options: ["git switch -c hotfix, to give it a branch", "git push, the server will name it", "Nothing: detached commits are kept forever", "git commit --amend"]
+  answer: 0
+  explanation: "Commits on a detached HEAD belong to no branch; once you switch away they're only in the reflog. A branch keeps them."
+
+# ---------- ops.git.merge ----------
+- id: ops.git.merge.001
+  concept: ops.git.merge
+  type: shell
+  difficulty: 2
+  prompt: "The cargo-weights branch is done. Bring it into main."
+  setup:
+    git:
+      commits:
+        - {msg: "Start", files: {README: "x\n"}}
+        - {branch: cargo-weights, from: main, msg: "Weigh cargo", files: {weights.txt: "40\n"}}
+      head: main
+  check:
+    git: {head: main, branch: {main: {has: ["Weigh cargo"]}}, clean: true}
+  accepted_examples: ["git merge cargo-weights"]
+  explanation: "main hadn't moved, so this was a fast-forward: main simply moved up to cargo-weights."
+
+- id: ops.git.merge.002
+  concept: ops.git.merge
+  type: shell
+  difficulty: 3
+  prompt: |
+    Merge the harbour-fees branch into main. It will conflict: both sides changed the fee.
+    The harbour master says the right fee is 7. Resolve it so fees.txt says exactly "fee 7", and finish the merge.
+  setup:
+    git:
+      commits:
+        - {msg: "Start fees", files: {fees.txt: "fee 5\n"}}
+        - {branch: harbour-fees, from: main, msg: "Fee to 6", files: {fees.txt: "fee 6\n"}}
+        - {branch: main, msg: "Fee to 8", files: {fees.txt: "fee 8\n"}}
+      head: main
+  check:
+    git: {head: main, branch: {main: {has: ["Fee to 6", "Fee to 8"], files: {fees.txt: "fee 7\n"}, parent_count: 2}}, clean: true}
+  accepted_examples: ["git merge harbour-fees\necho 'fee 7' > fees.txt\ngit add fees.txt\ngit commit -m 'Merge harbour-fees'"]
+  hint: "After the conflict, overwrite fees.txt (echo 'fee 7' > fees.txt), git add it, then git commit."
+  explanation: "A conflict stops the merge. You decide what the file should say, git add it to mark it resolved, then commit."
+
+- id: ops.git.merge.003
+  concept: ops.git.merge
+  type: mc
+  difficulty: 2
+  prompt: "When is a merge a fast-forward?"
+  options: ["When main has no commits the branch doesn't already have", "When both branches changed different files", "When there are no conflicts", "When you pass --no-ff"]
+  answer: 0
+  wrong_explanations:
+    "When both branches changed different files": "If both moved, git still needs a merge commit, even with no conflicts."
+    "When you pass --no-ff": "That forces a merge commit."
+  explanation: "If main is behind but hasn't diverged, git can just move main's pointer forward."
+
+- id: ops.git.merge.004
+  concept: ops.git.merge
+  type: fill
+  difficulty: 2
+  prompt: "Halfway through a conflicted merge you realise it's the wrong branch. Back out completely:  git merge ___"
+  answers: ["--abort"]
+  explanation: "git merge --abort puts everything back as it was before the merge started."
+
+# ---------- ops.git.rebase ----------
+- id: ops.git.rebase.001
+  concept: ops.git.rebase
+  type: shell
+  difficulty: 2
+  prompt: "Your tide-table branch is behind main. Replay its commits on top of main, for a straight history."
+  setup:
+    git:
+      commits:
+        - {msg: "Start", files: {README: "x\n"}}
+        - {branch: tide-table, from: main, msg: "Add tides", files: {tides.txt: "high 6am\n"}}
+        - {branch: main, msg: "Add moorings", files: {moorings.txt: "12\n"}}
+      head: tide-table
+  check:
+    git: {head: tide-table, branch: {tide-table: {has: ["Add tides", "Add moorings"], linear: true, contains: main}}}
+  accepted_examples: ["git rebase main"]
+  explanation: "rebase takes your commits and re-applies them after main's newest commit, so the history is one line."
+
+- id: ops.git.rebase.002
+  concept: ops.git.rebase
+  type: mc
+  difficulty: 2
+  prompt: "Why must you never rebase commits that teammates already pulled?"
+  options: ["Rebase makes new commits with new ids; their copies no longer match yours", "Rebase deletes the files", "The server refuses rebased commits forever", "It's slower than merge"]
+  answer: 0
+  explanation: "Rewritten commits look like different work. Teammates get duplicate commits and confusing conflicts."
+
+- id: ops.git.rebase.003
+  concept: ops.git.rebase
+  type: order
+  difficulty: 2
+  prompt: "A rebase stopped on a conflict. Put the steps in order."
+  items: ["Open the file and fix the conflict", "git add the fixed file", "git rebase --continue", "Run the tests on the result"]
+  explanation: "Each replayed commit may stop. Fix, stage, continue. Then check the rebased branch still works."
+
+# ---------- ops.git.undo ----------
+- id: ops.git.undo.001
+  concept: ops.git.undo
+  type: shell
+  difficulty: 2
+  prompt: "Your last commit, \"Add manifest\", forgot to include crates.txt (already sitting in the folder). Add it to that commit instead of making a new one."
+  setup:
+    git:
+      commits:
+        - {msg: "Start", files: {README: "x\n"}}
+        - {msg: "Add manifest", files: {manifest.txt: "m\n"}}
+      worktree: {crates.txt: "12\n"}
+  check:
+    git: {branch: {main: {tip: "Add manifest", count: 2, files: {crates.txt: "12\n", manifest.txt: "m\n"}}}, clean: true}
+  accepted_examples: ["git add crates.txt && git commit --amend --no-edit", "git add crates.txt\ngit commit --amend -m 'Add manifest'"]
+  explanation: "--amend replaces the last commit with a new one. Fine for local commits; avoid it once pushed."
+
+- id: ops.git.undo.002
+  concept: ops.git.undo
+  type: shell
+  difficulty: 2
+  prompt: |
+    The commit "Break the scales" is already pushed and teammates have it. It broke the weights.
+    Undo its changes WITHOUT rewriting history.
+  setup:
+    git:
+      commits:
+        - {msg: "Add scales", files: {scales.txt: "ok\n"}}
+        - {msg: "Break the scales", files: {scales.txt: "broken\n"}}
+        - {msg: "Add a ledger", files: {ledger.txt: "l\n"}}
+  check:
+    git: {branch: {main: {has: ["Break the scales", "Add a ledger"], count: 4, files: {scales.txt: "ok\n", ledger.txt: "l\n"}}}}
+  accepted_examples: ["git revert HEAD~1 --no-edit", "git revert HEAD~1"]
+  hint: "Find it with git log --oneline. git revert makes a NEW commit that undoes an old one."
+  explanation: "revert adds an undo commit. History stays true, and nobody else's copy breaks."
+
+- id: ops.git.undo.003
+  concept: ops.git.undo
+  type: mc
+  difficulty: 3
+  prompt: "You ran git reset --hard and lost a commit. Where can you still find it?"
+  options: ["git reflog", "git stash list", "It's gone for good", "git log --all"]
+  answer: 0
+  wrong_explanations:
+    "git log --all": "--all shows every branch and tag, but no branch points at the lost commit any more."
+    "It's gone for good": "Not yet: unreachable commits stay for weeks, and the reflog remembers them."
+  explanation: "The reflog records every move of HEAD. Find the id, then git reset --hard <id> or git branch rescue <id>."
+
+- id: ops.git.undo.004
+  concept: ops.git.undo
+  type: shell
+  difficulty: 2
+  prompt: "You're halfway through editing route.txt when an urgent fix comes in. Park your edit so the working tree is clean (you'll want it back later)."
+  setup:
+    git:
+      commits: [{msg: "Start", files: {route.txt: "north\n"}}]
+      worktree: {route.txt: "north then east\n"}
+  check:
+    git: {clean: true, stash: 1}
+  accepted_examples: ["git stash", "git stash push -m 'route edit'"]
+  explanation: "git stash parks uncommitted edits; git stash pop brings them back."
+
+# ---------- ops.git.ignore ----------
+- id: ops.git.ignore.001
+  concept: ops.git.ignore
+  type: config
+  difficulty: 2
+  prompt: |
+    Write the Assay Works' .gitignore. It must keep out: the node_modules folder, every .log file,
+    the build folder, and the .env file with the real passwords. But .env.example (dummy values) MUST be committed.
+  kind: gitignore
+  file: .gitignore
+  starter: "# one pattern per line\n"
+  solution: "node_modules/\n*.log\nbuild/\n.env\n"
+  rules:
+    - {rule: ignored, paths: [node_modules/, web/node_modules/, crane.log, logs/today.log, build/, .env]}
+    - {rule: not_ignored, paths: [.env.example, src/app.js, README.md]}
+  explanation: "Folders end with /, *.log matches anywhere. A plain .env doesn't match .env.example."
+
+- id: ops.git.ignore.002
+  concept: ops.git.ignore
+  type: shell
+  difficulty: 3
+  prompt: |
+    Someone committed app.log before the .gitignore existed. It's now listed in .gitignore, but git still tracks it.
+    Stop tracking app.log (keep the file on disk), and commit that with the message "Stop tracking the log".
+  setup:
+    git:
+      commits:
+        - {msg: "Start", files: {app.py: "print(1)\n", app.log: "noise\n"}}
+        - {msg: "Add gitignore", files: {.gitignore: "*.log\n"}}
+  check:
+    git: {branch: {main: {tip: "Stop tracking the log", no_files: [app.log]}}, not_tracked: [app.log], ignored: [app.log]}
+  accepted_examples: ["git rm --cached app.log && git commit -m 'Stop tracking the log'"]
+  explanation: ".gitignore only affects untracked files. git rm --cached untracks it but leaves your copy."
+
+- id: ops.git.ignore.003
+  concept: ops.git.ignore
+  type: multi
+  difficulty: 1
+  prompt: "Which of these belong in .gitignore?"
+  options: ["node_modules/", ".env (real passwords)", "*.o build output", "README.md", "src/", "requirements.txt"]
+  answers: ["node_modules/", ".env (real passwords)", "*.o build output"]
+  explanation: "Ignore what can be rebuilt or downloaded, and anything secret. Source and dependency LISTS must be committed."
+
+# ---------- ops.git.remotes ----------
+- id: ops.git.remotes.001
+  concept: ops.git.remotes
+  type: shell
+  difficulty: 2
+  prompt: |
+    Your push of main was rejected: Wren pushed to origin first. Bring in her work with a rebase,
+    so your commit sits on top of hers, then push.
+  setup:
+    git:
+      commits:
+        - {msg: "Start", files: {README: "x\n"}}
+      remote: true
+      upstream: true
+      remote_commits: [{msg: "Wren: add buoys", files: {buoys.txt: "4\n"}}]
+      after: [{msg: "Add lighthouse", files: {light.txt: "on\n"}}]
+  check:
+    git:
+      branch: {main: {has: ["Wren: add buoys", "Add lighthouse"], linear: true}}
+      remote: {main: {same_as_local: main}}
+  accepted_examples: ["git pull --rebase && git push", "git fetch\ngit rebase origin/main\ngit push"]
+  explanation: "pull --rebase fetches her commit and replays yours on top. Then the push is a fast-forward for the server."
+
+- id: ops.git.remotes.002
+  concept: ops.git.remotes
+  type: mc
+  difficulty: 2
+  prompt: "What's the difference between git fetch and git pull?"
+  options: ["fetch only downloads (origin/main moves); pull also merges or rebases into your branch", "They're the same", "fetch uploads, pull downloads", "pull only works on main"]
+  answer: 0
+  explanation: "fetch is always safe: it just updates your view of the remote. pull = fetch + integrate."
+
+- id: ops.git.remotes.003
+  concept: ops.git.remotes
+  type: shell
+  difficulty: 2
+  prompt: "Publish your new branch buoy-map to origin, and set it to track origin/buoy-map so future pushes need no arguments."
+  setup:
+    git:
+      commits:
+        - {msg: "Start", files: {README: "x\n"}}
+        - {branch: buoy-map, from: main, msg: "Map the buoys", files: {map.txt: "b\n"}}
+      head: buoy-map
+      remote: true
+      remote_branches: [main]
+  check:
+    git: {remote: {buoy-map: {has: ["Map the buoys"]}}, upstream: {buoy-map: origin/buoy-map}}
+  accepted_examples: ["git push -u origin buoy-map", "git push --set-upstream origin buoy-map"]
+  explanation: "-u (--set-upstream) remembers where this branch lives, so git push and git pull just work."
+
+- id: ops.git.remotes.004
+  concept: ops.git.remotes
+  type: mc
+  difficulty: 3
+  prompt: "Your push to the shared main is rejected (non-fast-forward). A teammate says \"just use push --force\". What happens if you do?"
+  options: ["The commits others pushed are removed from the server", "Nothing bad: force only skips the check", "Git merges for you", "Only your commits are uploaded"]
+  answer: 0
+  explanation: "--force makes the server's branch match yours exactly, erasing their commits. Pull first, then push."
+
+# ---------- ops.git.flow ----------
+- id: ops.git.flow.001
+  concept: ops.git.flow
+  type: order
+  difficulty: 2
+  prompt: "Put a change's path to main in order (trunk-based, with pull requests)."
+  items: ["git switch -c fix-tally", "Commit small, clear changes", "git push -u origin fix-tally", "Open a pull request; CI runs and a teammate reviews", "Merge into main and delete the branch"]
+  explanation: "Short-lived branches, review and automated checks keep main always releasable."
+
+- id: ops.git.flow.002
+  concept: ops.git.flow
+  type: mc
+  difficulty: 2
+  prompt: "A feature will take three weeks. What keeps it from becoming a painful three-week merge?"
+  options: ["Merge small pieces often, hiding the unfinished part behind a feature flag", "Keep it on a branch and merge it all at the end", "Commit straight to main without review", "Fork the repository"]
+  answer: 0
+  explanation: "Long-lived branches drift. Small merges plus a flag mean main always works and conflicts stay tiny."
+
+- id: ops.git.flow.003
+  concept: ops.git.flow
+  type: shell
+  difficulty: 2
+  prompt: "Mark this release: make an ANNOTATED tag v1.2.0 with the message \"Spring sailing\" on the current commit."
+  setup:
+    git:
+      commits: [{msg: "Start", files: {README: "x\n"}}, {msg: "Spring timetable", files: {t.txt: "s\n"}}]
+  check:
+    git: {tags: {v1.2.0: "Spring timetable"}, annotated: [v1.2.0]}
+  accepted_examples: ["git tag -a v1.2.0 -m 'Spring sailing'", "git tag -a v1.2.0 -m \"Spring sailing\" HEAD"]
+  explanation: "Annotated tags (-a) record who tagged, when and why; releases should use them."
+
+- id: ops.git.flow.004
+  concept: ops.git.flow
+  type: fill
+  difficulty: 2
+  prompt: "Tags don't travel with a plain git push. Send them too:  git push ___"
+  answers: ["--tags", "origin --tags", "--follow-tags"]
+  explanation: "git push --tags (or --follow-tags for annotated tags on pushed commits)."

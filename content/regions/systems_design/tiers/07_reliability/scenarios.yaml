@@ -1,0 +1,123 @@
+# ----- Obstacle: the Breach in the Rampart (Ilias) -----
+- id: scn.bulwark_breach
+  concept: sd.failover
+  type: multi
+  difficulty: 2
+  prompt: |
+    The rampart's design: travelers → one gatehouse (load balancer) → 6 guard posts (app servers) in two towers →
+    one well (database, nightly backup only) → one quartermaster who alone knows the vault code.
+    Which are single points of failure?
+  options: ["The gatehouse", "The well", "The quartermaster", "Any one guard post", "The travelers"]
+  answers: ["The gatehouse", "The well", "The quartermaster"]
+  wrong_explanations:
+    "Any one guard post": "Five others carry on without it."
+    "The travelers": "They're the users, not part of the system."
+  explanation: "Anything there's only one of, that everything needs, is a SPOF. People count too: share the vault code."
+
+# ----- Quest: Captain Sorrel's error budget -----
+- id: scn.quest_sorrel
+  concept: sd.slos
+  type: estimate
+  difficulty: 2
+  prompt: |
+    Captain Sorrel: "Our promise: 99.95% of gate passes succeed, over 30 days. We expect 4 million passes this month.
+    How many failed passes does that let us afford this month, all told?"
+  answer: 2000
+  tolerance: 0.02
+  unit: failures
+  explanation: "Budget = 0.05% × 4,000,000 = 2,000 failures. (Sorrel's ledger already shows 3,100: the budget is spent. Time to freeze risky changes.)"
+
+# ----- Boss: the Cascade -----
+- id: scn.cascade_1
+  concept: sd.nines
+  type: estimate
+  difficulty: 2
+  prompt: |
+    THE CHAIN: The Cascade laughs. "Your gate-pass runs through FOUR services, one after another, each up 99.9%
+    of the time. How available is the whole chain, Architect? (In percent.)"
+  answer: 99.6
+  tolerance: 0.0005
+  unit: "%"
+  explanation: "In series, multiply: 0.999⁴ ≈ 0.996, so 99.6%. Four 'three nines' parts make barely two and a half."
+
+- id: scn.cascade_2
+  concept: sd.circuit_breakers
+  type: mc
+  difficulty: 3
+  prompt: |
+    THE SLOW STONE: The Cascade slows the map service to 20 seconds per answer, without failing. Within a minute the
+    gate-pass service has no free threads, and every pass fails. What stops this from spreading?
+  options: ["A short timeout on map calls, a circuit breaker that opens, and a fallback without the map",
+            "More gate-pass threads", "Retrying map calls immediately", "Restarting the gate-pass service every minute"]
+  answer: 0
+  wrong_explanations:
+    "More gate-pass threads": "They'd all fill up too, just a little later."
+    "Retrying map calls immediately": "That doubles the load on a service that's already struggling."
+    "Restarting the gate-pass service every minute": "The threads would fill up again within seconds."
+  explanation: "Timeouts free the threads, the breaker stops calling a failing dependency, and the fallback keeps passes flowing."
+
+- id: scn.cascade_3
+  concept: sd.retries
+  type: multi
+  difficulty: 3
+  prompt: |
+    THE STORM: The ledger blinks out for three seconds. When it returns, a wall of retries knocks it straight down
+    again, and again. Choose every change that breaks the storm.
+  options: ["Exponential backoff with a cap", "Jitter on every retry delay", "Retry at one layer only, with a retry budget",
+            "Retry immediately, so users wait less", "Let every layer retry five times"]
+  answers: ["Exponential backoff with a cap", "Jitter on every retry delay", "Retry at one layer only, with a retry budget"]
+  wrong_explanations:
+    "Retry immediately, so users wait less": "That's what built the wall in the first place."
+    "Let every layer retry five times": "Retries multiply across layers: 5 × 5 × 5 calls per request."
+  explanation: "Back off, spread out with jitter, and cap the total extra load. Then a recovering service gets room to breathe."
+
+- id: scn.cascade_4
+  concept: sd.idempotency
+  type: mc
+  difficulty: 3
+  prompt: |
+    THE DOUBLE TOLL: In the chaos, the toll service charged some travelers twice: the payment queue redelivered
+    messages whose workers had crashed before acking. How do you make sure it can never happen again?
+  options: ["Make the charge idempotent: record each message's id in the same transaction and skip repeats",
+            "Switch the queue to at-most-once delivery", "Ack each message before charging", "Use fewer workers"]
+  answer: 0
+  wrong_explanations:
+    "Switch the queue to at-most-once delivery": "Then a crash loses a charge entirely: travelers pass for free."
+    "Ack each message before charging": "That IS at-most-once: a crash after the ack loses the charge."
+    "Use fewer workers": "Any worker can crash; numbers don't matter."
+  explanation: "Delivery will be at-least-once. Make the effect exactly-once: a dedup record committed with the charge itself."
+
+- id: scn.cascade_5
+  concept: sd.leader_election
+  type: mc
+  difficulty: 3
+  prompt: |
+    THE SPLIT: The Cascade cuts the ledger cluster's network: two nodes on one side, three on the other. The old leader
+    is with the two, and still believes it leads. What keeps the ledger whole?
+  options: ["Only the three-node side can elect a leader and commit; the old leader can't reach a majority, and fencing tokens reject its writes",
+            "Both sides keep writing and merge afterwards", "The side with the old leader wins, since it was first",
+            "The cluster shuts down entirely until the network heals"]
+  answer: 0
+  wrong_explanations:
+    "Both sides keep writing and merge afterwards": "Two leaders writing is split brain: the ledger would fork."
+    "The side with the old leader wins, since it was first": "It holds 2 of 5: no majority, no commits."
+    "The cluster shuts down entirely until the network heals": "Needlessly: the majority side can carry on safely."
+  explanation: "Majority quorums mean only one side can commit. A higher term (fencing token) stops the stale leader's writes."
+
+- id: scn.cascade_6
+  concept: sd.disaster_recovery
+  type: mc
+  difficulty: 3
+  prompt: |
+    THE LAST STONE: Wounded, the Cascade topples the whole eastern rampart: a region is gone. The council's rule: lose
+    at most one minute of ledger entries, and be serving again within fifteen minutes, without paying for two full
+    ramparts. Which strategy fits?
+  options: ["Warm standby: continuous replication to a smaller running copy, scaled up on failover",
+            "Nightly backups, restored to a new region", "Multi-site active-active at full size in both regions",
+            "A read replica in the same region"]
+  answer: 0
+  wrong_explanations:
+    "Nightly backups, restored to a new region": "An RPO of up to a day and an RTO of hours."
+    "Multi-site active-active at full size in both regions": "It meets the targets, but costs two full ramparts."
+    "A read replica in the same region": "It's lost along with the region."
+  explanation: "RPO 1 min needs continuous replication; RTO 15 min needs something already running. Warm standby does both for less."

@@ -1,0 +1,101 @@
+# ----- The Restless Barrows: the barrow seal, Corvin's quest, and the Hydra of Forks -----
+- id: scn.barrow_seal
+  concept: linux.proc.jobs
+  type: shell
+  difficulty: 2
+  prompt: |
+    A burial seal stands across the passage. Maren started her warding chant (./ward.sh) as job 1,
+    but it was stopped (Ctrl+Z) halfway. Let it carry on in the background, so you can keep working.
+  setup:
+    procs:
+      - {pid: 4410, cmd: ./ward.sh, user: hero, job: 1, state: T}
+  check:
+    proc_state: {./ward.sh: S}
+  accepted_examples: ["bg %1", "bg"]
+  explanation: "bg resumes a stopped job in the background. (fg would bring it to the front instead.)"
+
+- id: scn.quest_corvin
+  concept: linux.proc.jobs
+  type: shell
+  difficulty: 2
+  prompt: |
+    Gravekeeper Corvin: "Every night I start ./grave-lamp.sh, and every night, when I log off, it goes out.
+    Start it in the background so it keeps burning after I've gone home."
+  setup:
+    files:
+      /home/hero/grave-lamp.sh: {content: "#!/bin/bash\nwhile true; do sleep 60; done\n", mode: "755"}
+  check:
+    nohup: [grave-lamp.sh]
+    jobs: 1
+  accepted_examples: ["nohup ./grave-lamp.sh &"]
+  explanation: "Logging off sends HUP to your jobs. nohup makes the command ignore it; & puts it in the background."
+
+# ----- Boss: The Hydra of Forks -----
+- id: scn.hydra_1
+  concept: linux.text.pipes
+  type: shell
+  difficulty: 2
+  prompt: |
+    THE COUNTING OF HEADS: "How many of me are there, Warden? Count us, if you can!"
+    heads.log lists every head the Hydra has grown, one per line, with repeats.
+    Print how many DIFFERENT heads there are: just the number.
+  setup:
+    cwd: /barrows
+    files:
+      /barrows/heads.log: "fang\nspite\nfang\nhunger\nspite\nmalice\nfang\nhunger\n"
+  check:
+    output_equals: "4"
+  accepted_examples: ["sort heads.log | uniq | wc -l", "sort -u heads.log | wc -l", "sort heads.log | uniq -c | wc -l"]
+  explanation: "sort | uniq leaves one line per head; wc -l counts them."
+
+- id: scn.hydra_2
+  concept: linux.proc.ps
+  type: shell
+  difficulty: 2
+  prompt: |
+    THE TRUE HEART: "Many heads, one heart. Find it, if you can!"
+    Print the PID of the process named hydra-heart.
+  setup:
+    procs:
+      - {pid: 6601, cmd: hydra-head, user: hero, ppid: 6600, cpu: 30.0}
+      - {pid: 6602, cmd: hydra-head, user: hero, ppid: 6600, cpu: 31.5}
+      - {pid: 6600, cmd: hydra-heart, user: hero, cpu: 2.0}
+  check:
+    output_contains: ["6600"]
+  accepted_examples: ["pgrep hydra-heart", "ps aux | grep hydra-heart", "ps -ef | grep heart"]
+  explanation: "pgrep NAME prints the PIDs of matching processes."
+
+- id: scn.hydra_3
+  concept: linux.proc.signals
+  type: shell
+  difficulty: 3
+  prompt: |
+    THE HEADS THAT WON'T DIE: "Ask us nicely to leave? We ignore you!"
+    Every hydra-head process ignores TERM. End ALL of them at once, by name.
+  setup:
+    procs:
+      - {pid: 6611, cmd: hydra-head, user: hero, ignores: [TERM, INT, HUP]}
+      - {pid: 6612, cmd: hydra-head, user: hero, ignores: [TERM, INT, HUP]}
+      - {pid: 6613, cmd: hydra-head, user: hero, ignores: [TERM, INT, HUP]}
+  check:
+    proc_absent: [hydra-head]
+  accepted_examples: ["pkill -9 hydra-head", "killall -9 hydra-head", "pkill -KILL hydra-head", "kill -9 6611 6612 6613"]
+  explanation: "KILL (9) can't be caught or ignored. pkill -9 NAME sends it to every matching process."
+
+- id: scn.hydra_4
+  concept: linux.proc.states
+  type: shell
+  difficulty: 3
+  prompt: |
+    THE UNDYING: "My dead heads still stand. You cannot kill what is already dead!"
+    Two zombie heads (state Z) won't go, even with kill -9. Their parent is hydra-heart.
+    Get rid of the zombies.
+  setup:
+    procs:
+      - {pid: 6700, cmd: hydra-heart, user: hero}
+      - {pid: 6701, cmd: hydra-head, user: hero, ppid: 6700, state: Z}
+      - {pid: 6702, cmd: hydra-head, user: hero, ppid: 6700, state: Z}
+  check:
+    proc_absent: ["6701", "6702"]
+  accepted_examples: ["kill 6700", "pkill hydra-heart", "kill -9 6700"]
+  explanation: "Zombies are already dead: they're waiting for their parent to collect them. End the parent, and init adopts and reaps them."

@@ -1,0 +1,79 @@
+- id: linux.perm.rwx
+  name: Reading Permissions (rwx)
+  summary: Every file has read/write/execute bits for owner, group and others.
+  lesson: |
+    Every file and directory has an owner, a group, and three sets of
+    permission bits:
+
+      -rwxr-x---
+       ^^^        owner (u)  : rwx  read, write, execute
+          ^^^     group (g)  : r-x  read, execute, no write
+             ^^^  others (o) : ---  nothing
+
+    For FILES:
+      r  read the contents
+      w  change the contents
+      x  run it as a program or script
+
+    For DIRECTORIES the letters mean something slightly different:
+      r  list the names inside (ls)
+      w  create, delete or rename entries inside
+      x  enter it (cd) and reach things inside: the "search" bit
+
+    So a directory with r but no x is odd: you can see the names but can't
+    open anything. Deleting a file needs w on the DIRECTORY, not the file.
+
+    The system checks ONE set, in order: if you're the owner, only the
+    owner bits count. If not, but you're in the group, only the group bits.
+    Otherwise, the others bits.
+
+    root (the admin) bypasses these checks.
+
+- id: linux.perm.chmod_symbolic
+  name: chmod with Letters
+  summary: "chmod u+x, go-w, a=r: add, remove or set bits by letter."
+  lesson: |
+    chmod changes permissions. Symbolic form: WHO, OPERATION, WHAT.
+
+      WHO:        u (owner/user), g (group), o (others), a (all)
+      OPERATION:  + add   - remove   = set exactly
+      WHAT:       r, w, x
+
+    Examples:
+      chmod u+x deploy.sh     owner may now run the script
+      chmod go-w notes.txt    group and others lose write
+      chmod a+r map.txt       everyone may read
+      chmod o= secret.txt     others get nothing at all
+      chmod u+rw,g-x f        several changes, separated by commas
+
+    Symbolic mode is great when you want to change ONE thing and leave
+    the rest alone. Only the file's owner (or root) may chmod it.
+
+    The most common real-world use: you write a script and get
+    "Permission denied" when you run it. The fix is chmod u+x script.sh,
+    then ./script.sh
+
+- id: linux.perm.chmod_octal
+  name: chmod with Numbers (Octal)
+  summary: r=4, w=2, x=1; three digits for owner, group, others.
+  lesson: |
+    Each set of rwx can be written as one digit by adding:
+      r = 4    w = 2    x = 1
+
+      rwx = 4+2+1 = 7
+      rw- = 4+2   = 6
+      r-x = 4+1   = 5
+      r-- = 4     = 4
+      --- = 0
+
+    Three digits give owner, group, others:
+      chmod 755 run.sh     rwxr-xr-x  programs, scripts, directories
+      chmod 644 notes.txt  rw-r--r--  normal files
+      chmod 600 key.pem    rw-------  secrets: SSH keys MUST be like this
+      chmod 700 private/   rwx------  a private directory
+
+    Octal SETS all the bits at once, and symbolic CHANGES some. Use octal
+    when you know exactly what you want.
+
+    Watch out: chmod 777 (everyone can do everything) is almost never the
+    right fix. In an interview it's a red flag.

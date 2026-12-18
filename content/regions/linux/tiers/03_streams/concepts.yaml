@@ -1,0 +1,228 @@
+- id: linux.text.redirect
+  name: Streams and Redirection
+  summary: "stdin, stdout, stderr; > >> < 2> 2>&1 and /dev/null."
+  lesson: |
+    Every command has three streams:
+
+      0  stdin    what it reads (the keyboard, unless you redirect it)
+      1  stdout   its normal output
+      2  stderr   its error messages
+
+    Both outputs go to your terminal, so they LOOK the same. They aren't.
+
+      cmd > file       stdout into file (replaces what was there)
+      cmd >> file      stdout onto the END of file
+      cmd < file       stdin from file
+      cmd 2> file      stderr into file
+      cmd > f 2>&1     stdout into f, then stderr to wherever stdout goes
+      cmd &> f         both into f (bash shorthand)
+      cmd 2>/dev/null  throw the errors away
+
+    /dev/null is a bottomless pit: whatever you write there vanishes.
+
+    Order matters: in  cmd > f 2>&1  stderr follows stdout INTO f.
+    In  cmd 2>&1 > f  stderr was pointed at the terminal first, so only
+    stdout lands in f.
+
+    > happens BEFORE the command runs. That's why  sort f > f  leaves f
+    empty: the file was emptied before sort could read it.
+
+- id: linux.text.pipes
+  name: Pipes
+  summary: "a | b feeds a's stdout into b's stdin. tee copies the flow."
+  lesson: |
+    A pipe joins two commands: the stdout of the left becomes the stdin
+    of the right.
+
+      ls /etc | wc -l               how many entries in /etc?
+      grep ERROR app.log | head -3  the first three error lines
+      cat names | sort | uniq       each name once
+
+    Small tools, each doing one thing, chained into a pipeline: that's
+    the Unix way.
+
+    Only stdout flows down the pipe. Errors (stderr) still go to the
+    screen, unless you add 2>&1 before the |.
+
+    tee is a T-junction: it writes its input to a file AND passes it on.
+
+      ./build.sh | tee build.log | grep -c warning
+
+    Many tools read stdin when you give them no file: grep, sort, wc,
+    head, tail, cut, tr, sed, awk. tr ONLY reads stdin.
+
+- id: linux.text.grep
+  name: grep and Regex
+  summary: "grep PATTERN: print matching lines. -i -v -c -n -r -w -E."
+  lesson: |
+    grep prints the lines that match a pattern.
+
+      grep error app.log        lines containing "error"
+      grep -i error app.log     ignore case (Error, ERROR...)
+      grep -v debug app.log     lines that DON'T match
+      grep -c error app.log     just count the matching lines
+      grep -n error app.log     show line numbers
+      grep -r TODO src/         search every file under src/
+      grep -l TODO src/*        only the names of files that match
+      grep -w cat pets          "cat" as a whole word, not "catalog"
+
+    The pattern is a regular expression:
+
+      .       any one character        ^   start of line
+      *       0 or more of the last    $   end of line
+      [abc]   one of a, b, c           [0-9]  a digit
+      [^0-9]  anything but a digit
+
+    grep -E (extended) adds + (one or more), ? (optional), | (or) and
+    ( ) groups:  grep -E 'warn|error'.  Plain grep needs \| instead.
+
+    Quote your pattern: 'ERROR.*disk' keeps the shell's hands off * .
+
+    grep exits 0 if something matched, 1 if nothing did. Scripts use
+    that:  if grep -q root /etc/passwd; then ...
+
+- id: linux.text.find
+  name: find
+  summary: "find PATH TESTS: walk folders. -name -type -size -mtime -delete -exec."
+  lesson: |
+    find walks a folder tree and prints every path that passes ALL the
+    tests you give it.
+
+      find . -name '*.log'          names matching a glob (quote it!)
+      find . -iname '*.JPG'         ...ignoring case
+      find /var -type d             only directories (f = files)
+      find . -size +10M             bigger than 10 MB  (-10k: under 10 KB)
+      find . -mtime +30             modified MORE than 30 days ago
+      find . -mtime -1              modified within the last day
+      find . -user maren            owned by maren
+      find . -empty                 empty files and folders
+      find . -maxdepth 1 -type f    don't go into subfolders
+
+    Then act on what it found:
+
+      find . -name '*.tmp' -delete
+      find . -name '*.sh' -exec chmod +x {} \;      once per file
+      find . -name '*.log' -exec gzip {} +          all files at once
+
+    {} stands for each path. \; ends the -exec.
+
+    Searching places you can't read prints "Permission denied" lines on
+    stderr. Hide them with 2>/dev/null.
+
+- id: linux.text.sort_count
+  name: sort, uniq and wc
+  summary: "sort (-n -r -k -t -u), uniq (-c) after sort, wc (-l -w -c)."
+  lesson: |
+    sort orders lines.
+
+      sort names           alphabetical
+      sort -n sizes        by NUMBER (otherwise "10" sorts before "9")
+      sort -r              reversed
+      sort -t, -k3 -n f    split on commas, sort by field 3, numerically
+      sort -u              drop duplicates
+
+    uniq collapses ADJACENT repeated lines. That's why it almost always
+    comes after sort:
+
+      sort visitors | uniq          each visitor once
+      sort visitors | uniq -c       count each one
+      sort visitors | uniq -d       only the ones seen more than once
+
+    The classic "top 3" pipeline:
+
+      cut -d' ' -f1 access.log | sort | uniq -c | sort -rn | head -3
+
+    wc counts:  -l lines   -w words   -c bytes.
+      wc -l notes.txt      prints "12 notes.txt"
+      wc -l < notes.txt    prints just "12"
+
+- id: linux.text.cut_tr
+  name: cut and tr
+  summary: "cut -d SEP -f N picks fields; tr translates or deletes characters."
+  lesson: |
+    cut picks pieces out of each line.
+
+      cut -d: -f1 /etc/passwd      field 1, fields split by :
+      cut -d, -f2,4 data.csv       fields 2 and 4
+      cut -d, -f2- data.csv        field 2 to the end
+      cut -c1-3 codes              characters 1 to 3
+
+    -d is the delimiter (the default is a TAB, not a space). cut can't
+    handle "one or more spaces"; awk can.
+
+    tr translates characters. It only reads stdin.
+
+      echo hello | tr a-z A-Z      HELLO
+      tr -d '\r' < win.txt         delete carriage returns
+      tr -s ' '                    squeeze runs of spaces into one
+      tr ',' '\n'                  commas become newlines
+
+- id: linux.text.sed
+  name: sed
+  summary: "Stream editor: s/old/new/g, delete lines, print chosen lines, -i in place."
+  lesson: |
+    sed edits text as it flows past.
+
+      sed 's/cat/dog/' f        first "cat" on each line becomes "dog"
+      sed 's/cat/dog/g' f       EVERY cat on each line (g = global)
+      sed 's/cat/dog/gi' f      ...ignoring case
+      sed '3d' f                delete line 3
+      sed '/^#/d' f             delete comment lines
+      sed -n '5,8p' f           print only lines 5 to 8
+      sed -n '/ERROR/p' f       like grep ERROR
+      sed -i 's/80/8080/' conf  edit the FILE itself, in place
+
+    Without -i, sed only prints the result; the file is unchanged.
+    Without -n, sed prints every line (p would print some twice).
+
+    Any character can be the s delimiter, handy for paths:
+      sed 's|/var/www|/srv/www|' site.conf
+
+    & in the replacement means "what matched":  s/[0-9]*/(&)/
+
+- id: linux.text.awk
+  name: awk
+  summary: "Fields and patterns: awk '{print $1}', -F, NR, NF, sums in END."
+  lesson: |
+    awk splits each line into fields: $1, $2, ... $NF (the last).
+    $0 is the whole line. By default fields are split on any run of
+    spaces; -F sets the separator.
+
+      awk '{print $1}' log            first word of each line
+      awk -F: '{print $1, $7}' /etc/passwd
+      awk '{print $NF}' f             last field
+      awk 'NR == 2' f                 line 2 (NR = line number)
+      awk '$3 > 100' f                lines whose 3rd field is over 100
+      awk '/ERROR/ {print $2}' log    2nd field of error lines
+
+    A program is PATTERN { ACTION }. No pattern: every line. No action:
+    print the line.
+
+    BEGIN runs before any input, END after all of it:
+
+      awk '{sum += $2} END {print sum}' sales
+      awk '{n[$1]++} END {for (k in n) print k, n[k]}' visits
+
+    Single-quote the program, so the shell leaves $1 alone.
+
+- id: linux.text.xargs
+  name: xargs and -exec
+  summary: "Turn a list on stdin into command arguments: find ... | xargs rm."
+  lesson: |
+    Some commands read stdin (grep, sort). Others only take ARGUMENTS:
+    rm, cp, mkdir, chmod. A pipe can't feed those directly.
+
+      find . -name '*.tmp' | rm        WRONG: rm ignores stdin
+
+    xargs reads words from stdin and adds them as arguments:
+
+      find . -name '*.tmp' | xargs rm         rm ./a.tmp ./b/c.tmp
+      cat dirs.txt | xargs mkdir -p
+      ls *.log | xargs -n 1 gzip              one file per command
+      cat hosts | xargs -I {} ping -c1 {}     {} marks where each goes
+
+    find has its own way:  find . -name '*.tmp' -exec rm {} \;
+
+    Watch out: plain xargs splits on spaces, so a file named
+    "old notes.txt" becomes two arguments. Real systems use
+    find -print0 | xargs -0 for that.

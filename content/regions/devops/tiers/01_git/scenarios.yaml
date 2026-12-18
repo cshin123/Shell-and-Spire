@@ -1,0 +1,63 @@
+# ----- Port Tallow and the Ledger Docks -----
+- id: scn.quest_sabine
+  concept: ops.git.staging
+  type: shell
+  difficulty: 2
+  prompt: |
+    Clerk Sabine: "I've changed the manifest AND my private notes, but only the manifest goes in the ledger.
+    Commit manifest.txt alone, with the message \"Tallow Rose manifest\". My notes stay uncommitted, mind."
+  setup:
+    git:
+      path: /home/hero/ledger
+      commits: [{msg: "Open the ledger", files: {manifest.txt: "empty\n", notes.txt: "\n"}}]
+      worktree: {manifest.txt: "Tallow Rose: 12 crates of tallow\n", notes.txt: "Sabine owes Pell two fish\n"}
+  check:
+    git:
+      branch: {main: {tip: "Tallow Rose manifest", files: {manifest.txt: "Tallow Rose: 12 crates of tallow\n", notes.txt: "\n"}}}
+      unstaged: [notes.txt]
+  accepted_examples: ["git add manifest.txt && git commit -m 'Tallow Rose manifest'", "git commit manifest.txt -m \"Tallow Rose manifest\""]
+  explanation: "Stage only what belongs in this commit; everything else stays in the working tree for later."
+
+- id: scn.docks_ferry
+  concept: ops.git.merge
+  type: shell
+  difficulty: 3
+  prompt: |
+    The ferry is grounded: its route was changed on two branches at once. Merge the tide-route branch into main.
+    The conflict is in route.txt: the right route, Bryn says, is "north channel at high tide".
+    Make route.txt say exactly that, then finish the merge.
+  setup:
+    git:
+      path: /home/hero/ferry
+      commits:
+        - {msg: "Chart the route", files: {route.txt: "south channel\n", crew.txt: "4\n"}}
+        - {branch: tide-route, from: main, msg: "Wait for high tide", files: {route.txt: "north channel at high tide\n"}}
+        - {branch: main, msg: "Use the north channel", files: {route.txt: "north channel\n"}}
+      head: main
+  check:
+    git: {head: main, branch: {main: {has: ["Wait for high tide", "Use the north channel"], files: {route.txt: "north channel at high tide\n"}, parent_count: 2}}, clean: true}
+  accepted_examples: ["git merge tide-route\necho 'north channel at high tide' > route.txt\ngit add route.txt\ngit commit -m 'Merge tide-route'"]
+  hint: "git merge tide-route, then overwrite route.txt with the right line, git add it, git commit."
+  explanation: "Both branches changed the same line, so git asks you to decide. Write the right content, stage it, commit."
+
+- id: scn.quest_quill
+  concept: ops.git.remotes
+  type: shell
+  difficulty: 3
+  prompt: |
+    Harbourmaster Quill: "The tide tables are finished: tag the current commit as an annotated release v2.0.0
+    with the message \"Winter tides\", then send both the commits and the tag to origin. Wren's waiting on them."
+  setup:
+    git:
+      path: /home/hero/tides
+      commits: [{msg: "Start the tables", files: {tides.txt: "high 6am\n"}}]
+      remote: true
+      upstream: true
+      after: [{msg: "Winter tides done", files: {tides.txt: "high 6am\nhigh 7pm\n"}}]
+  check:
+    git:
+      annotated: [v2.0.0]
+      remote: {main: {has: ["Winter tides done"]}}
+      remote_tags: [v2.0.0]
+  accepted_examples: ["git tag -a v2.0.0 -m 'Winter tides' && git push && git push --tags", "git tag -a v2.0.0 -m 'Winter tides'\ngit push --follow-tags"]
+  explanation: "A plain push doesn't send tags. git push --tags (or --follow-tags) does."

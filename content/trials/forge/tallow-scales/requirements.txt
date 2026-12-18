@@ -1,0 +1,2 @@
+# Tallow Scales needs no third-party packages (yet).
+# When it does, list them here, pinned:  name==1.2.3

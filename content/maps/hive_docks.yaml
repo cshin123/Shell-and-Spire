@@ -1,0 +1,86 @@
+# The Hive Docks (DevOps, Tier 7: orchestration): a honeycomb of cells, each running something.
+id: hive_docks
+name: The Hive Docks
+label: "where a thousand cells keep each other running"
+theme: hive
+region: ops
+music: dungeon
+respawn_map: port_tallow
+layout: |
+  ########################
+  #.......#........>.....#
+  #.#.#.#.#..............#
+  #.......#..#.#.#.#.#...#
+  #.#.#.#.#..............#
+  #......................#
+  #.#.#.#.#..#.#.#.#.#...#
+  #.......#..............#
+  ###.####################
+  #......................#
+  #.#.#.#.#.#..#.#.#.#.#.#
+  #......................#
+  #.#.#.#.#.#..#.#.#.#.#.#
+  #...........<..........#
+  ########################
+start: {x: 12, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [crashloop_moth, pending_drone, orphan_service]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [ops.k8s.pods, ops.k8s.deployments, ops.k8s.services, ops.k8s.probes, ops.k8s.config,
+             ops.k8s.resources, ops.k8s.scaling, ops.k8s.namespaces]
+npcs:
+  - id: isolde
+    name: Keeper Isolde
+    x: 22
+    y: 9
+    color: [220, 200, 150]
+    robe: [200, 140, 40]
+    action: quest
+    quest: isolde_swarm
+objects:
+  - type: obstacle
+    id: hive_cell
+    x: 3
+    y: 8
+    name: Sealed Cell
+    art: hive_cell
+    companion: bryn
+    requires: [ops.k8s.probes, ops.k8s.services]
+    challenge: scn.hive_cell
+    lines: ["A sealed cell hums across the passage. Inside, the gate-keeper pods run, but the Hive won't send them anyone.",
+            "Bryn: \"They're alive, but the Hive asks them the wrong question, so it never thinks they're ready.\""]
+    cleared_lines: ["The cell's lamp turns green and its wax door folds open.",
+                    "Bryn: \"Ready means it can take traffic. Ask it on the port it actually listens on.\""]
+  - type: gate
+    id: hive_gate
+    x: 8
+    y: 5
+    name: The Hive Gate
+    tiers: [ops.t7]
+    threshold: 0.8
+    lines: ["Eight wax seals hold the inner gate, one for each art of the Hive.", "A seal melts for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The last seal runs, and the gate opens on the cliff path to the Lighthouse."]
+  - type: savepoint
+    x: 9
+    y: 11
+  - type: sign
+    x: 13
+    y: 13
+    lines: ["\"Describe first. Then logs. Then --previous.\"", "(scratched into the wax)"]
+  - type: chest
+    id: hd_chest_a
+    x: 1
+    y: 1
+    item: tonic
+    qty: 3
+  - type: chest
+    id: hd_chest_b
+    x: 22
+    y: 1
+    item: potion
+    qty: 2
+warps:
+  - {x: 12, y: 13, to: cartographers_isle, tx: 17, ty: 2, facing: down}
+  - {x: 17, y: 1, to: lighthouse_watch, tx: 12, ty: 12, facing: up}

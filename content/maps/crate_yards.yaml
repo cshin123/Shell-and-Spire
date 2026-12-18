@@ -1,0 +1,86 @@
+# The Crate Yards (DevOps, Tier 3: containers): stacks of crates, gantry cranes, and one too-big whale.
+id: crate_yards
+name: The Crate Yards
+label: "where everything ships in a crate"
+theme: yards
+region: ops
+music: dungeon
+respawn_map: port_tallow
+layout: |
+  ########################
+  #.....#.......#....>...#
+  #.##..#..###..#..##....#
+  #.##..#..###..#..##....#
+  #.....#.......#........#
+  #......................#
+  #.##.....###..#..##....#
+  #.##..#..###..#..##....#
+  ###.####################
+  #......................#
+  #..###..###..###..###..#
+  #......................#
+  #..###..###..###..###..#
+  #...........<..........#
+  ########################
+start: {x: 12, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [bloat_whale, root_rat, latest_mimic]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [ops.ctr.images, ops.ctr.dockerfile, ops.ctr.layers, ops.ctr.multistage, ops.ctr.secure,
+             ops.ctr.tags, ops.ctr.run, ops.ctr.compose]
+npcs:
+  - id: kesh
+    name: Yardmaster Kesh
+    x: 1
+    y: 11
+    color: [190, 140, 100]
+    robe: [210, 160, 60]
+    action: quest
+    quest: kesh_manifest
+objects:
+  - type: obstacle
+    id: yards_crane
+    x: 3
+    y: 8
+    name: Idle Crane
+    art: conveyor
+    companion: bryn
+    requires: [ops.ctr.run]
+    challenge: scn.yards_crane
+    lines: ["A gantry crane hangs motionless over the only gap in the stacks. Its controller was built, but nobody ever started it.",
+            "Bryn: \"The crate's ready. Run it, and give the yard a way in: the right port, on the right side.\""]
+    cleared_lines: ["The crane wakes, lifts the blocking crate, and sets it gently aside.",
+                    "Bryn: \"Outside port on the left, inside port on the right. Every time.\""]
+  - type: gate
+    id: crate_gate
+    x: 14
+    y: 5
+    name: The Crane Gate
+    tiers: [ops.t3]
+    threshold: 0.8
+    lines: ["A crate-wall, stacked eight high, hung from a crane with eight hooks.", "A hook lifts for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The crane lifts the whole wall. The Foundry's chimneys show beyond."]
+  - type: savepoint
+    x: 12
+    y: 9
+  - type: sign
+    x: 13
+    y: 13
+    lines: ["\"Every layer is forever. Think before you COPY.\"", "(stencilled on a crate)"]
+  - type: chest
+    id: cy_chest_a
+    x: 22
+    y: 9
+    item: potion
+    qty: 2
+  - type: chest
+    id: cy_chest_b
+    x: 1
+    y: 1
+    item: echo
+    qty: 1
+warps:
+  - {x: 12, y: 13, to: assay_works, tx: 4, ty: 2, facing: down}
+  - {x: 19, y: 1, to: conveyor_foundry, tx: 12, ty: 12, facing: up}

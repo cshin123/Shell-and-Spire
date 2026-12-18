@@ -1,0 +1,493 @@
+# Manifests used by several challenges (YAML anchors keep them in one place)
+# ---------- ops.k8s.pods ----------
+- id: ops.k8s.pods.001
+  concept: ops.k8s.pods
+  type: shell
+  difficulty: 2
+  prompt: |
+    One of the Hive's scales pods never starts. List the pods, then show the full details (with events) of
+    the stuck one to find out why.
+  setup:
+    files:
+      /home/hero/k8s/scales.yaml: &scales99 "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: scales}\nspec:\n  replicas: 1\n  selector: {matchLabels: {app: scales}}\n  template:\n    metadata: {labels: {app: scales}}\n    spec:\n      containers:\n        - name: scales\n          image: tallow/scales:9.9\n          ports: [{containerPort: 8000}]\n"
+    k8s: {apply: [/home/hero/k8s/scales.yaml]}
+  check:
+    output_contains: ["Failed to pull image"]
+  accepted_examples: ["kubectl describe $(kubectl get pods -o name)", "kubectl describe pods"]
+  hint: "kubectl describe pod NAME (copy the name from kubectl get pods). The events are at the bottom."
+  explanation: "describe ends with the events: the image tag 9.9 doesn't exist, so it can't be pulled (ImagePullBackOff)."
+
+- id: ops.k8s.pods.002
+  concept: ops.k8s.pods
+  type: shell
+  difficulty: 2
+  prompt: |
+    A scales pod is in CrashLoopBackOff. Show the output of the container from BEFORE its last crash, to see
+    what killed it.
+  setup:
+    files:
+      /home/hero/k8s/scales.yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: scales}\nspec:\n  replicas: 1\n  selector: {matchLabels: {app: scales}}\n  template:\n    metadata: {labels: {app: scales}}\n    spec:\n      containers:\n        - name: scales\n          image: tallow/scales:1.2\n          ports: [{containerPort: 8000}]\n"
+    k8s: {apply: [/home/hero/k8s/scales.yaml]}
+  check:
+    output_contains: ["ModuleNotFoundError"]
+  accepted_examples: ["kubectl logs deploy/scales --previous", "kubectl logs $(kubectl get pods -o name) --previous"]
+  explanation: "--previous shows the last crashed container's output: a missing Python module. The image was built without it."
+
+- id: ops.k8s.pods.003
+  concept: ops.k8s.pods
+  type: mc
+  difficulty: 1
+  prompt: "kubectl get pods shows a pod as Pending for ten minutes. What does Pending mean?"
+  options: ["It hasn't been scheduled onto a node yet", "It's running but not ready", "It crashed and is waiting to restart", "It's being deleted"]
+  answer: 0
+  explanation: "Pending = no node has taken it yet, usually because no node has room for its requests. describe says why."
+
+- id: ops.k8s.pods.004
+  concept: ops.k8s.pods
+  type: mc
+  difficulty: 2
+  prompt: "A pod shows OOMKilled, then CrashLoopBackOff. What happened?"
+  options: ["The container used more memory than its limit and was killed, again and again", "The node ran out of disk", "The image couldn't be pulled", "A probe failed"]
+  answer: 0
+  explanation: "OOM = out of memory. The kernel kills it at the limit; Kubernetes restarts it, with growing back-off."
+
+- id: ops.k8s.pods.005
+  concept: ops.k8s.pods
+  type: shell
+  difficulty: 1
+  prompt: "The ledger team's pods are in their own namespace somewhere. List the pods in EVERY namespace."
+  setup:
+    files:
+      /home/hero/k8s/ledger.yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: tally, namespace: ledger}\nspec:\n  replicas: 1\n  selector: {matchLabels: {app: tally}}\n  template:\n    metadata: {labels: {app: tally}}\n    spec:\n      containers:\n        - name: tally\n          image: nginx:1.27\n"
+    k8s: {namespaces: [ledger], apply: [/home/hero/k8s/ledger.yaml]}
+  check:
+    output_contains: ["ledger", "tally-"]
+  accepted_examples: ["kubectl get pods -A", "kubectl get pods --all-namespaces"]
+  explanation: "-A (--all-namespaces) adds a NAMESPACE column. Without it, kubectl shows only the current namespace."
+
+# ---------- ops.k8s.deployments ----------
+- id: ops.k8s.deployments.001
+  concept: ops.k8s.deployments
+  type: shell
+  difficulty: 1
+  prompt: "Create the scales deployment from k8s/scales.yaml, then scale it to 4 replicas for market day."
+  setup:
+    files:
+      /home/hero/k8s/scales.yaml: &scales10 "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: scales}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: scales}}\n  template:\n    metadata: {labels: {app: scales}}\n    spec:\n      containers:\n        - name: scales\n          image: tallow/scales:1.0\n          ports: [{containerPort: 8000}]\n          readinessProbe: {httpGet: {path: /health, port: 8000}}\n"
+    k8s: {}
+  check:
+    k8s: {deployment: {name: scales, ready: 4, replicas: 4}}
+  accepted_examples: ["kubectl apply -f k8s/scales.yaml\nkubectl scale deploy/scales --replicas=4", "kubectl apply -f k8s/scales.yaml\nkubectl scale deployment scales --replicas=4"]
+  explanation: "apply creates (or updates) from the file; scale changes the replica count. (Change the file too, or the next apply puts it back to 2.)"
+
+- id: ops.k8s.deployments.002
+  concept: ops.k8s.deployments
+  type: shell
+  difficulty: 2
+  prompt: |
+    Someone just rolled out scales 1.2 and it's crash-looping; the rollout is stuck. Roll back to the
+    previous revision, and make sure every pod is healthy.
+  setup:
+    files:
+      /home/hero/k8s/scales.yaml: *scales10
+    k8s: {apply: [/home/hero/k8s/scales.yaml], history: {scales: [tallow/scales:1.1, tallow/scales:1.2]}}
+  check:
+    k8s: {deployment: {name: scales, ready: 2, image: tallow/scales:1.1}, no_crashloop: true}
+  accepted_examples: ["kubectl rollout undo deploy/scales", "kubectl rollout undo deployment/scales"]
+  explanation: "undo goes back one revision (1.1). The old pods were still serving all along: the rollout had stalled, not finished."
+
+- id: ops.k8s.deployments.003
+  concept: ops.k8s.deployments
+  type: shell
+  difficulty: 2
+  prompt: "Release scales 1.1: set the scales container's image to tallow/scales:1.1, and wait for the rollout to finish."
+  setup:
+    files:
+      /home/hero/k8s/scales.yaml: *scales10
+    k8s: {apply: [/home/hero/k8s/scales.yaml]}
+  check:
+    k8s: {deployment: {name: scales, ready: 2, image: tallow/scales:1.1, revisions: 2}}
+  accepted_examples: ["kubectl set image deploy/scales scales=tallow/scales:1.1\nkubectl rollout status deploy/scales"]
+  explanation: "set image changes the template, which starts a rollout; rollout status waits and reports."
+
+- id: ops.k8s.deployments.004
+  concept: ops.k8s.deployments
+  type: shell
+  difficulty: 3
+  prompt: |
+    1.1 and 2.0 both turned out to have a pricing bug. Look at the rollout history, and go back to the
+    revision that ran tallow/scales:1.0.
+  setup:
+    files:
+      /home/hero/k8s/scales.yaml: *scales10
+    k8s: {apply: [/home/hero/k8s/scales.yaml], history: {scales: [tallow/scales:1.1, tallow/scales:2.0]}}
+  check:
+    k8s: {deployment: {name: scales, ready: 2, image: tallow/scales:1.0}}
+  accepted_examples: ["kubectl rollout history deploy/scales\nkubectl rollout undo deploy/scales --to-revision=1"]
+  explanation: "rollout undo --to-revision=N picks any revision; plain undo only goes back one (to 1.1 here)."
+
+- id: ops.k8s.deployments.005
+  concept: ops.k8s.deployments
+  type: mc
+  difficulty: 2
+  prompt: "A rollout of a broken version is stuck: 1 new pod crash-looping, 3 old pods Running. Who is serving users?"
+  options: ["The 3 old pods: the rollout won't remove them until new ones are ready", "Nobody: the deployment is down", "The crashing pod, between crashes", "All 4, taking turns"]
+  answer: 0
+  explanation: "maxUnavailable keeps enough old pods. That's why a bad image stalls a rollout instead of taking the site down."
+
+# ---------- ops.k8s.services ----------
+- id: ops.k8s.services.001
+  concept: ops.k8s.services
+  type: config
+  difficulty: 2
+  prompt: |
+    The scales service has no endpoints: nothing reaches the pods. The deployment is fine. Fix the Service so
+    traffic on port 80 reaches the pods' port 8000.
+  kind: k8s
+  file: k8s/service.yaml
+  context:
+    manifests:
+      deploy.yaml: *scales10
+  starter: "apiVersion: v1\nkind: Service\nmetadata: {name: scales}\nspec:\n  selector: {app: scale}\n  ports:\n    - port: 80\n      targetPort: 8080\n"
+  solution: "apiVersion: v1\nkind: Service\nmetadata: {name: scales}\nspec:\n  selector: {app: scales}\n  ports:\n    - port: 80\n      targetPort: 8000\n"
+  rules:
+    - {rule: endpoints, service: scales, min: 2}
+    - {rule: serves, service: scales, contains: ok}
+  explanation: "The selector must match the pods' labels exactly (app: scales), and targetPort must be the port the app listens on."
+
+- id: ops.k8s.services.002
+  concept: ops.k8s.services
+  type: shell
+  difficulty: 2
+  prompt: |
+    The scales deployment has no Service yet. Expose it inside the cluster on port 80 (the app listens on
+    8000), then forward local port 8080 to the service so you can try it.
+  setup:
+    files:
+      /home/hero/k8s/scales.yaml: *scales10
+    k8s: {apply: [/home/hero/k8s/scales.yaml]}
+  check:
+    k8s: {service: {name: scales, endpoints: 2}, forward: {port: 8080, contains: "1.0"}}
+  accepted_examples: ["kubectl expose deploy/scales --port=80 --target-port=8000\nkubectl port-forward svc/scales 8080:80"]
+  explanation: "expose makes a Service selecting the deployment's pods. port-forward tunnels a local port to it: curl localhost:8080/health."
+
+- id: ops.k8s.services.003
+  concept: ops.k8s.services
+  type: config
+  difficulty: 2
+  prompt: "Route outside traffic for scales.tallow.isles (every path) to the scales service on port 80."
+  kind: k8s
+  file: k8s/ingress.yaml
+  context:
+    manifests:
+      deploy.yaml: *scales10
+      svc.yaml: "apiVersion: v1\nkind: Service\nmetadata: {name: scales}\nspec:\n  selector: {app: scales}\n  ports: [{port: 80, targetPort: 8000}]\n"
+  starter: "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata: {name: scales}\nspec:\n  rules: []\n"
+  solution: "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata: {name: scales}\nspec:\n  rules:\n    - host: scales.tallow.isles\n      http:\n        paths:\n          - path: /\n            pathType: Prefix\n            backend:\n              service:\n                name: scales\n                port: {number: 80}\n"
+  rules:
+    - {rule: ingress, host: scales.tallow.isles, service: scales, path: /}
+  explanation: "An Ingress maps host and path to a Service. The ingress controller (a proxy at the edge) does the routing."
+
+- id: ops.k8s.services.004
+  concept: ops.k8s.services
+  type: multi
+  difficulty: 2
+  prompt: "kubectl get endpoints scales is empty. Which could be the cause?"
+  options: ["The Service's selector doesn't match the pods' labels", "None of the pods is ready", "The pods are in another namespace", "The Service's port is 80", "There are too many pods"]
+  answers: ["The Service's selector doesn't match the pods' labels", "None of the pods is ready", "The pods are in another namespace"]
+  explanation: "Endpoints are the READY pods matching the selector, in the Service's own namespace."
+
+# ---------- ops.k8s.probes ----------
+- id: ops.k8s.probes.001
+  concept: ops.k8s.probes
+  type: config
+  difficulty: 2
+  prompt: |
+    Give the scales container a readiness probe and a liveness probe, both checking GET /health on port 8000,
+    so traffic waits until it's ready and a stuck process gets restarted.
+  kind: k8s
+  file: k8s/scales.yaml
+  starter: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: scales}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: scales}}\n  template:\n    metadata: {labels: {app: scales}}\n    spec:\n      containers:\n        - name: scales\n          image: tallow/scales:1.0\n          ports: [{containerPort: 8000}]\n"
+  solution: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: scales}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: scales}}\n  template:\n    metadata: {labels: {app: scales}}\n    spec:\n      containers:\n        - name: scales\n          image: tallow/scales:1.0\n          ports: [{containerPort: 8000}]\n          readinessProbe:\n            httpGet: {path: /health, port: 8000}\n          livenessProbe:\n            httpGet: {path: /health, port: 8000}\n            initialDelaySeconds: 10\n"
+  rules:
+    - {rule: probe, deployment: scales, type: readiness, path: /health}
+    - {rule: probe, deployment: scales, type: liveness, path: /health}
+    - {rule: ready, deployment: scales}
+  explanation: "Both probes on /health. A small initialDelaySeconds on liveness avoids killing it while it starts."
+
+- id: ops.k8s.probes.002
+  concept: ops.k8s.probes
+  type: config
+  difficulty: 3
+  prompt: |
+    scales 2.0 takes about 40 seconds to start (it loads every tide table). Its pods crash-loop: the events
+    say "Liveness probe failed". The app is fine. Fix the probe so it stops killing the app while it boots.
+  kind: k8s
+  file: k8s/scales.yaml
+  starter: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: scales}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: scales}}\n  template:\n    metadata: {labels: {app: scales}}\n    spec:\n      containers:\n        - name: scales\n          image: tallow/scales:2.0\n          ports: [{containerPort: 8000}]\n          readinessProbe:\n            httpGet: {path: /health, port: 8000}\n          livenessProbe:\n            httpGet: {path: /health, port: 8000}\n            initialDelaySeconds: 5\n"
+  solution: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: scales}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: scales}}\n  template:\n    metadata: {labels: {app: scales}}\n    spec:\n      containers:\n        - name: scales\n          image: tallow/scales:2.0\n          ports: [{containerPort: 8000}]\n          readinessProbe:\n            httpGet: {path: /health, port: 8000}\n          livenessProbe:\n            httpGet: {path: /health, port: 8000}\n            initialDelaySeconds: 60\n"
+  rules:
+    - {rule: ready, deployment: scales}
+    - {rule: probe, deployment: scales, type: liveness, path: /health}
+  explanation: "Start liveness checks after the app can have started (initialDelaySeconds above 40), or use a startupProbe. Don't just delete the probe."
+
+- id: ops.k8s.probes.003
+  concept: ops.k8s.probes
+  type: shell
+  difficulty: 2
+  prompt: |
+    The scales pods run but never become ready, so the service has no endpoints. The readiness probe in
+    k8s/scales.yaml checks the wrong port (the app listens on 8000). Fix the file and apply it.
+  setup:
+    files:
+      /home/hero/k8s/scales.yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: scales}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: scales}}\n  template:\n    metadata: {labels: {app: scales}}\n    spec:\n      containers:\n        - name: scales\n          image: tallow/scales:1.0\n          ports: [{containerPort: 8000}]\n          readinessProbe: {httpGet: {path: /health, port: 8080}}\n---\napiVersion: v1\nkind: Service\nmetadata: {name: scales}\nspec:\n  selector: {app: scales}\n  ports: [{port: 80, targetPort: 8000}]\n"
+    k8s: {apply: [/home/hero/k8s/scales.yaml]}
+  check:
+    k8s: {deployment: {name: scales, ready: 2}, service: {name: scales, endpoints: 2}}
+  accepted_examples: ["sed -i 's/port: 8080/port: 8000/' k8s/scales.yaml\nkubectl apply -f k8s/scales.yaml"]
+  explanation: "Fix it in the file (the source of truth) and apply. The new pods pass readiness and join the endpoints."
+
+- id: ops.k8s.probes.004
+  concept: ops.k8s.probes
+  type: mc
+  difficulty: 1
+  prompt: "Which probe, when failing, takes a pod out of the Service without restarting it?"
+  options: ["Readiness", "Liveness", "Both", "Neither"]
+  answer: 0
+  explanation: "Readiness = traffic or not. Liveness = restart or not."
+
+# ---------- ops.k8s.config ----------
+- id: ops.k8s.config.001
+  concept: ops.k8s.config
+  type: shell
+  difficulty: 2
+  prompt: |
+    The ledger pods show CreateContainerConfigError: their env reads DB_URL from a ConfigMap called
+    ledger-config that doesn't exist. Create it with DB_URL=postgres://ledger-db:5432/ledger.
+  setup:
+    files:
+      /home/hero/k8s/ledger.yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: ledger}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: ledger}}\n  template:\n    metadata: {labels: {app: ledger}}\n    spec:\n      containers:\n        - name: ledger\n          image: tallow/ledger:3.1\n          ports: [{containerPort: 9000}]\n          env:\n            - name: DB_URL\n              valueFrom: {configMapKeyRef: {name: ledger-config, key: DB_URL}}\n"
+    k8s: {apply: [/home/hero/k8s/ledger.yaml]}
+  check:
+    k8s: {deployment: {name: ledger, ready: 2}, configmap: {name: ledger-config, data: {DB_URL: "postgres://ledger-db:5432/ledger"}}}
+  accepted_examples: ["kubectl create configmap ledger-config --from-literal=DB_URL=postgres://ledger-db:5432/ledger"]
+  explanation: "Once the ConfigMap exists, the kubelet retries and the containers start."
+
+- id: ops.k8s.config.002
+  concept: ops.k8s.config
+  type: shell
+  difficulty: 2
+  prompt: |
+    The tide database (postgres) won't start: it needs POSTGRES_PASSWORD, read from the key password of a
+    Secret named tidedb. Create that secret (any password).
+  setup:
+    files:
+      /home/hero/k8s/tidedb.yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: tidedb}\nspec:\n  replicas: 1\n  selector: {matchLabels: {app: tidedb}}\n  template:\n    metadata: {labels: {app: tidedb}}\n    spec:\n      containers:\n        - name: postgres\n          image: postgres:16\n          env:\n            - name: POSTGRES_PASSWORD\n              valueFrom: {secretKeyRef: {name: tidedb, key: password}}\n"
+    k8s: {apply: [/home/hero/k8s/tidedb.yaml]}
+  check:
+    k8s: {deployment: {name: tidedb, ready: 1}, secret: {name: tidedb, keys: [password]}}
+  accepted_examples: ["kubectl create secret generic tidedb --from-literal=password=salt-and-tides-77"]
+  explanation: "create secret generic NAME --from-literal=KEY=VALUE. Real teams fetch the value from a secret manager instead of typing it."
+
+- id: ops.k8s.config.003
+  concept: ops.k8s.config
+  type: config
+  difficulty: 2
+  prompt: |
+    The ledger's DB_PASSWORD is written straight into the manifest, which is in git. A Secret called
+    ledger-db (key password) already exists. Read the password from it instead.
+  kind: k8s
+  file: k8s/ledger.yaml
+  context:
+    manifests:
+      secret.yaml: "apiVersion: v1\nkind: Secret\nmetadata: {name: ledger-db}\nstringData: {password: from-the-vault}\n"
+  starter: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: ledger}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: ledger}}\n  template:\n    metadata: {labels: {app: ledger}}\n    spec:\n      containers:\n        - name: ledger\n          image: tallow/ledger:3.1\n          env:\n            - name: DB_URL\n              value: postgres://ledger-db:5432/ledger\n            - name: DB_PASSWORD\n              value: inkwell-4471\n"
+  solution: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: ledger}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: ledger}}\n  template:\n    metadata: {labels: {app: ledger}}\n    spec:\n      containers:\n        - name: ledger\n          image: tallow/ledger:3.1\n          env:\n            - name: DB_URL\n              value: postgres://ledger-db:5432/ledger\n            - name: DB_PASSWORD\n              valueFrom:\n                secretKeyRef: {name: ledger-db, key: password}\n"
+  rules:
+    - {rule: env, deployment: ledger, var: DB_PASSWORD, from: secret}
+    - {rule: no_plaintext_secrets}
+    - {rule: ready, deployment: ledger}
+  explanation: "valueFrom.secretKeyRef keeps the value out of the manifest. (The old password is in git history: rotate it.)"
+
+- id: ops.k8s.config.004
+  concept: ops.k8s.config
+  type: mc
+  difficulty: 2
+  prompt: "You changed LOG_LEVEL in the scales ConfigMap (used as an env var), but the pods still log at info. Why?"
+  options: ["Env vars are read when a container starts: restart the pods (kubectl rollout restart)", "ConfigMaps take an hour to spread", "You must delete the ConfigMap first", "Env vars can't come from ConfigMaps"]
+  answer: 0
+  explanation: "Running containers keep the env they started with. rollout restart replaces them gradually, with no downtime."
+
+- id: ops.k8s.config.005
+  concept: ops.k8s.config
+  type: mc
+  difficulty: 2
+  prompt: "Is a Kubernetes Secret encrypted?"
+  options: ["Not by default: it's base64-encoded, so control who can read it", "Yes, always, with a key only the pod has", "Yes, but only in git", "Secrets can't be read once made"]
+  answer: 0
+  explanation: "base64 is an encoding, not encryption. Restrict access, enable encryption at rest, and keep plain Secrets out of git."
+
+# ---------- ops.k8s.resources ----------
+- id: ops.k8s.resources.001
+  concept: ops.k8s.resources
+  type: shell
+  difficulty: 2
+  prompt: |
+    The beacon pods keep getting OOMKilled: the beacon needs about 600Mi of memory, and its limit is 512Mi.
+    Raise its memory limit to 1Gi.
+  setup:
+    files:
+      /home/hero/k8s/beacon.yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: beacon}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: beacon}}\n  template:\n    metadata: {labels: {app: beacon}}\n    spec:\n      containers:\n        - name: beacon\n          image: tallow/beacon:1.0\n          ports: [{containerPort: 8080}]\n          resources: {requests: {cpu: 250m, memory: 256Mi}, limits: {memory: 512Mi}}\n"
+    k8s: {apply: [/home/hero/k8s/beacon.yaml]}
+  check:
+    k8s: {deployment: {name: beacon, ready: 2}, no_crashloop: true}
+  accepted_examples: ["kubectl set resources deploy/beacon --limits=memory=1Gi"]
+  explanation: "The kernel kills a container at its memory limit. Give it headroom above its real peak (kubectl top pods shows use)."
+
+- id: ops.k8s.resources.002
+  concept: ops.k8s.resources
+  type: shell
+  difficulty: 2
+  prompt: |
+    The survey pods have been Pending all morning. Find out why, then fix it: the survey app really only needs
+    half a core (500m).
+  setup:
+    files:
+      /home/hero/k8s/survey.yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: survey}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: survey}}\n  template:\n    metadata: {labels: {app: survey}}\n    spec:\n      containers:\n        - name: survey\n          image: tallow/scales:1.0\n          resources: {requests: {cpu: 3000m, memory: 128Mi}}\n"
+    k8s: {apply: [/home/hero/k8s/survey.yaml]}
+  check:
+    k8s: {deployment: {name: survey, ready: 2}}
+  accepted_examples: ["kubectl describe pods\nkubectl set resources deploy/survey --requests=cpu=500m"]
+  explanation: "It asked for 3 cores and each node has 2: 'Insufficient cpu'. Requests must fit on a node."
+
+- id: ops.k8s.resources.003
+  concept: ops.k8s.resources
+  type: config
+  difficulty: 2
+  prompt: |
+    Give the scales container requests of 100m CPU and 128Mi memory, and a memory limit of 256Mi, so the
+    scheduler can place it and a leak can't starve its neighbours.
+  kind: k8s
+  file: k8s/scales.yaml
+  starter: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: scales}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: scales}}\n  template:\n    metadata: {labels: {app: scales}}\n    spec:\n      containers:\n        - name: scales\n          image: tallow/scales:1.0\n"
+  solution: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: scales}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: scales}}\n  template:\n    metadata: {labels: {app: scales}}\n    spec:\n      containers:\n        - name: scales\n          image: tallow/scales:1.0\n          resources:\n            requests: {cpu: 100m, memory: 128Mi}\n            limits: {memory: 256Mi}\n"
+  rules:
+    - {rule: resources, deployment: scales}
+    - {rule: ready, deployment: scales}
+  explanation: "Requests reserve room; the memory limit caps a runaway. Many teams skip CPU limits (they only throttle)."
+
+- id: ops.k8s.resources.004
+  concept: ops.k8s.resources
+  type: estimate
+  difficulty: 2
+  prompt: "The Hive has 3 nodes with 2000m of CPU each for pods. How many pods requesting 500m CPU fit?"
+  answer: 12
+  tolerance: 0
+  unit: pods
+  explanation: "Each node fits 2000 / 500 = 4; three nodes fit 12. The scheduler counts requests, not actual use."
+
+- id: ops.k8s.resources.005
+  concept: ops.k8s.resources
+  type: mc
+  difficulty: 2
+  prompt: "A container goes over its CPU LIMIT. What happens?"
+  options: ["It's slowed down (throttled), not killed", "It's OOMKilled", "The node reboots", "The pod is rescheduled"]
+  answer: 0
+  explanation: "CPU can be shared out over time, so it's throttled. Memory can't be taken back, so exceeding that limit kills."
+
+# ---------- ops.k8s.scaling ----------
+- id: ops.k8s.scaling.001
+  concept: ops.k8s.scaling
+  type: shell
+  difficulty: 2
+  prompt: "Market days swamp the scales service. Autoscale it between 2 and 8 replicas, aiming for 60% CPU."
+  setup:
+    files:
+      /home/hero/k8s/scales.yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: scales}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: scales}}\n  template:\n    metadata: {labels: {app: scales}}\n    spec:\n      containers:\n        - name: scales\n          image: tallow/scales:1.0\n          resources: {requests: {cpu: 100m, memory: 128Mi}}\n"
+    k8s: {apply: [/home/hero/k8s/scales.yaml]}
+  check:
+    k8s: {hpa: {name: scales, min: 2, max: 8}}
+  accepted_examples: ["kubectl autoscale deploy/scales --min=2 --max=8 --cpu-percent=60"]
+  explanation: "The HPA compares average CPU use with 60% of each pod's request, and adds or removes pods."
+
+- id: ops.k8s.scaling.002
+  concept: ops.k8s.scaling
+  type: estimate
+  difficulty: 2
+  prompt: "4 pods average 90% CPU; the HPA targets 60%. How many pods will it ask for?"
+  answer: 6
+  tolerance: 0
+  unit: pods
+  explanation: "ceil(4 × 90 / 60) = ceil(6) = 6."
+
+- id: ops.k8s.scaling.003
+  concept: ops.k8s.scaling
+  type: mc
+  difficulty: 2
+  prompt: "kubectl get hpa shows TARGETS cpu: <unknown>/60%. What's the likely cause?"
+  options: ["The pods have no CPU request, so there's nothing to take a percentage of", "Traffic is zero", "The HPA's max is too low", "The metrics are encrypted"]
+  answer: 0
+  explanation: "CPU% is measured against the request. No request, no percentage, no scaling."
+
+- id: ops.k8s.scaling.004
+  concept: ops.k8s.scaling
+  type: config
+  difficulty: 3
+  prompt: "Write a HorizontalPodAutoscaler for the scales deployment: 2 to 10 replicas, targeting 70% average CPU."
+  kind: k8s
+  file: k8s/hpa.yaml
+  context:
+    manifests:
+      deploy.yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: scales}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: scales}}\n  template:\n    metadata: {labels: {app: scales}}\n    spec:\n      containers:\n        - name: scales\n          image: tallow/scales:1.0\n          resources: {requests: {cpu: 100m, memory: 128Mi}}\n"
+  starter: "apiVersion: autoscaling/v2\nkind: HorizontalPodAutoscaler\nmetadata: {name: scales}\nspec:\n  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: scales}\n"
+  solution: "apiVersion: autoscaling/v2\nkind: HorizontalPodAutoscaler\nmetadata: {name: scales}\nspec:\n  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: scales}\n  minReplicas: 2\n  maxReplicas: 10\n  metrics:\n    - type: Resource\n      resource:\n        name: cpu\n        target: {type: Utilization, averageUtilization: 70}\n"
+  rules:
+    - {rule: hpa, target: scales, min: 2, max: 10, cpu: 70}
+  explanation: "minReplicas, maxReplicas, and a Resource metric for cpu with averageUtilization: 70."
+
+# ---------- ops.k8s.namespaces ----------
+- id: ops.k8s.namespaces.001
+  concept: ops.k8s.namespaces
+  type: shell
+  difficulty: 1
+  prompt: |
+    You're about to try a risky change. kubectl is pointed at the production cluster. Check which contexts
+    exist, then switch to hive-staging.
+  setup:
+    k8s: {contexts: [hive-prod, hive-staging]}
+  check:
+    k8s: {context: hive-staging}
+  accepted_examples: ["kubectl config get-contexts\nkubectl config use-context hive-staging"]
+  explanation: "get-contexts lists them, with * on the current one. Check it before every change."
+
+- id: ops.k8s.namespaces.002
+  concept: ops.k8s.namespaces
+  type: shell
+  difficulty: 2
+  prompt: "Make a namespace called harbour, and deploy k8s/scales.yaml into it."
+  setup:
+    files:
+      /home/hero/k8s/scales.yaml: *scales10
+    k8s: {}
+  check:
+    k8s: {namespace: harbour, deployment: {name: scales, ns: harbour, ready: 2}}
+  accepted_examples: ["kubectl create namespace harbour\nkubectl apply -f k8s/scales.yaml -n harbour"]
+  explanation: "-n NAMESPACE on apply puts the objects there (when the file doesn't name one)."
+
+- id: ops.k8s.namespaces.003
+  concept: ops.k8s.namespaces
+  type: mc
+  difficulty: 1
+  prompt: "Before running kubectl delete, what should you always check?"
+  options: ["The current context (which cluster) and namespace", "The node's temperature", "The Kubernetes version", "Your internet speed"]
+  answer: 0
+  explanation: "kubectl config current-context. Deleting the right thing in the wrong cluster is a classic outage."
+
+- id: ops.k8s.namespaces.004
+  concept: ops.k8s.namespaces
+  type: mc
+  difficulty: 2
+  prompt: "Two teams both want a Service called api in the same cluster. What lets them?"
+  options: ["Separate namespaces: names only need to be unique within one", "Different ports", "Nothing: names are cluster-wide", "Different nodes"]
+  answer: 0
+  explanation: "Namespaces scope names. api in harbour and api in ledger are different objects."

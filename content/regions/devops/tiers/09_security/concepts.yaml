@@ -1,0 +1,137 @@
+- id: ops.sec.least_priv
+  name: Least Privilege
+  summary: "Give every person and service only the permissions its job needs, on only the resources it needs."
+  lesson: |
+    Every identity (a person, a CI job, a service) should be able to
+    do exactly its job and nothing more. Then a leaked key, or a bug,
+    can only do a little damage.
+
+    Cloud permissions are often written as policies (this is the
+    style AWS IAM uses):
+
+      {"Statement": [{
+          "Effect":   "Allow",
+          "Action":   ["s3:GetObject"],              what it may do
+          "Resource": "arn:aws:s3:::tide-logs/*"     to what
+      }]}
+
+    Rules of evaluation: nothing is allowed unless a statement
+    allows it, and an explicit Deny beats any Allow.
+
+    Danger signs:  "Action": "*"   or   "s3:*"   or   "Resource": "*".
+    Start with nothing and add what the logs show is needed.
+
+- id: ops.sec.secrets
+  name: Secrets Management
+  summary: "Keep secrets in a secret manager, inject them at runtime, rotate them, and never commit them."
+  lesson: |
+    A secret (password, API key, token) must never be:
+      - in git (history keeps it forever, even after a delete)
+      - baked into an image (anyone who can pull it can read it)
+      - printed in logs or CI output
+
+    Instead: keep it in a secret manager (a vault), give each service
+    its own, inject it at runtime as an env var or file, and control
+    and log who reads it.
+
+    ROTATE: change secrets regularly, and immediately if one leaks.
+    A leaked secret is fixed by rotating it, not by deleting the
+    commit. Short-lived credentials (tokens that expire in an hour)
+    are better still: a leak goes stale on its own.
+
+- id: ops.sec.supply
+  name: Supply Chain Security
+  summary: "You run everything you depend on: pin it, scan it, and know where it came from."
+  lesson: |
+    Your app is mostly other people's code: base images, libraries,
+    CI actions. Each is a way in.
+
+      PIN       exact versions (flask==3.0.3, python:3.12-slim with a
+                digest, actions/checkout@v4 or a commit SHA)
+      LOCK      lockfiles with hashes, so a changed package fails
+      SCAN      images and dependencies for known vulnerabilities
+                (CVEs) in CI, and again later: new CVEs are found
+                in old code every day
+      SBOM      a bill of materials: the list of everything inside
+                an artifact, so "are we affected?" is a search
+      SIGN      sign artifacts, and only deploy signed ones
+
+    Watch for typosquats: reqeusts is not requests.
+
+- id: ops.sec.network
+  name: Network Exposure
+  summary: "Expose as little as possible: private networks, narrow firewall rules, nothing open to 0.0.0.0/0 that needn't be."
+  lesson: |
+    Every open port is a door. Decide who needs each one.
+
+      0.0.0.0/0        the whole internet
+      10.4.0.0/16      the private harbour network only
+      203.0.113.7/32   one address (the office)
+
+    Only the edge (a load balancer on 443) should face the internet.
+    Databases, caches and admin panels belong on private networks,
+    reachable only from the services that use them. SSH should be
+    closed, or open only to a known address (or replaced by a
+    bastion host or session manager).
+
+    Storage buckets are private unless something is truly public
+    (a website's images). A public bucket of backups is one of the
+    most common ways data leaks.
+
+- id: ops.sec.pods
+  name: Hardening Workloads
+  summary: "Run containers as non-root, read-only where possible, with limits, and only the privileges they need."
+  lesson: |
+    If an attacker gets into a container, hardening decides how far
+    they get:
+
+      securityContext:
+        runAsNonRoot: true             refuse to start as root
+        runAsUser: 10001
+        readOnlyRootFilesystem: true   nothing can be written to the image
+        allowPrivilegeEscalation: false
+        capabilities: {drop: [ALL]}
+
+    Plus: resource limits (a runaway can't starve the node), images
+    pinned and scanned, and network policies so a pod can only talk
+    to what it needs. Never mount the host's Docker socket into a
+    container: that's root on the whole machine.
+
+- id: ops.cost.rightsize
+  name: Rightsizing and Waste
+  summary: "Find what you pay for but don't use: oversized machines, idle servers, forgotten storage."
+  lesson: |
+    Cloud bills grow quietly. The usual waste:
+
+      OVERSIZED    an xlarge server averaging 6% CPU
+      IDLE         a test server nobody has used since spring
+      ORPHANED     disks and snapshots of servers long deleted
+      FORGOTTEN    logs kept forever, at full price
+
+    Find it: a cost report by resource (isles cost here), usage
+    metrics, and TAGS (team, env, owner) so every line has an owner
+    to ask. Fix it in the code (Terraform), not by hand, or the next
+    apply puts it back.
+
+    Rightsize from measurements: aim for normal use around half to
+    two-thirds of capacity, and let autoscaling cover the peaks.
+
+- id: ops.cost.tradeoffs
+  name: Cost Trade-Offs
+  summary: "Pay for flexibility only where you need it: reserved for the steady base, on-demand and spot for the rest."
+  lesson: |
+    The same server can be bought different ways:
+
+      ON-DEMAND   full price, by the hour, no commitment
+      RESERVED    commit for 1-3 years, pay much less (often 40-60%)
+      SPOT        spare capacity, very cheap, but can be taken back
+                  with a minute's notice
+
+    Cover the steady base load (always running) with reserved,
+    the daily swings with on-demand plus autoscaling, and
+    interruptible work (batch jobs, CI runners) with spot.
+
+    Storage tiers too: hot data on fast disks, old logs moved to
+    cheap archive storage by a lifecycle rule, and deleted when no
+    longer needed. And remember the hidden costs: data transfer
+    between regions, and engineers' time.

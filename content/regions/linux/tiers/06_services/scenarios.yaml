@@ -1,0 +1,117 @@
+# ----- The Keep of Daemons: the portcullis, Brune's quest, and the Unwaking Daemon -----
+- id: scn.keep_portcullis
+  concept: linux.sys.systemctl
+  type: shell
+  difficulty: 2
+  prompt: |
+    The Keep's portcullis is run by a service called portcullis. It's down, and it never comes back
+    after the Keep restarts. Raise it now, AND make it start at every boot.
+  setup:
+    services:
+      portcullis: {description: "Portcullis winch", active: inactive, enabled: false}
+  check:
+    service: {portcullis: {active: true, enabled: true}}
+  accepted_examples: ["sudo systemctl enable --now portcullis", "sudo systemctl start portcullis && sudo systemctl enable portcullis"]
+  explanation: "start = now, enable = at boot. enable --now does both at once."
+
+- id: scn.quest_brune
+  concept: linux.sys.packages
+  type: shell
+  difficulty: 2
+  prompt: |
+    Castellan Brune: "The night watch wants the bellwright package: it rings the hours. This keep runs Debian.
+    Install it, and make sure its service, bellwright, ends up running."
+  setup:
+    repo:
+      bellwright:
+        version: "2.4"
+        summary: "rings the hours"
+        service: bellwright
+        service_spec: {description: "Hour bells"}
+  check:
+    installed: [bellwright]
+    service: {bellwright: {active: true}}
+  accepted_examples: ["sudo apt install bellwright", "sudo apt install -y bellwright",
+                      "sudo apt install bellwright && sudo systemctl start bellwright"]
+  explanation: "apt install needs sudo. On Debian, installing a service's package also enables and starts it."
+
+# ----- Boss: The Unwaking Daemon -----
+- id: scn.daemon_1
+  concept: linux.sys.journal
+  type: shell
+  difficulty: 2
+  prompt: |
+    THE SILENT BELL: The great beacon service has failed, and the Keep is dark.
+    Find out WHY: show the beacon unit's log.
+  setup:
+    services:
+      beacon: {description: "The Keep's beacon", active: failed, enabled: true}
+      bellringer: {description: "Hour bells", active: active, enabled: true}
+    journal:
+      - [bellringer, info, "Rang the ninth hour."]
+      - [beacon, info, "Starting the Keep's beacon..."]
+      - [beacon, err, "bind to port 80 failed: permission denied (beacon must use port 8080)"]
+      - [beacon, err, "beacon.service: Failed with result 'exit-code'."]
+  check:
+    output_contains: ["port 8080"]
+    output_excludes: ["ninth hour"]
+  accepted_examples: ["journalctl -u beacon", "journalctl -xeu beacon", "journalctl -u beacon.service"]
+  explanation: "journalctl -u beacon shows only that unit's messages. The cause is just above \"Failed with result\"."
+
+- id: scn.daemon_2
+  concept: linux.text.sed
+  type: shell
+  difficulty: 2
+  prompt: |
+    THE WRONG WORD: The beacon's config says port=80, but it must use 8080.
+    Fix /etc/beacon/beacon.conf in place, changing only the port line.
+  setup:
+    cwd: /etc/beacon
+    files:
+      /etc/beacon/beacon.conf: "name=keep-beacon\nport=80\ncolor=amber\nbrightness=80\n"
+  check:
+    content_equals:
+      /etc/beacon/beacon.conf: "name=keep-beacon\nport=8080\ncolor=amber\nbrightness=80\n"
+  accepted_examples: ["sed -i 's/port=80/port=8080/' beacon.conf", "sed -i 's/^port=80$/port=8080/' /etc/beacon/beacon.conf",
+                      "sed -i 's/port=.*/port=8080/' beacon.conf"]
+  explanation: "sed -i edits the file itself. Match port=80 (not just 80, or brightness=80 changes too)."
+  hint: "Careful: there's another 80 in the file."
+
+- id: scn.daemon_3
+  concept: linux.proc.signals
+  type: shell
+  difficulty: 2
+  prompt: |
+    THE SQUATTER: Something is already holding port 8080, so the beacon still can't start.
+    Find the process with :8080 in its command, and end it.
+  setup:
+    procs:
+      - {pid: 7310, cmd: "rogue-lantern --listen :8080", user: hero, cpu: 12.5}
+      - {pid: 7320, cmd: "bellringer", user: hero, cpu: 0.4}
+  check:
+    proc_absent: [rogue-lantern]
+    proc_present: [bellringer]
+  accepted_examples: ["kill 7310", "pkill rogue-lantern", "kill -9 7310", "pkill -f 8080"]
+  explanation: "ps aux shows every process with its command; kill PID (or pkill NAME) ends the one holding the port."
+
+- id: scn.daemon_4
+  concept: linux.sys.systemctl
+  type: shell
+  difficulty: 3
+  prompt: |
+    THE WAKING: The config is fixed and the port is free. Wake the beacon service now,
+    and make sure it comes back after every reboot. (Check it with systemctl status beacon, if you like.)
+  setup:
+    files:
+      /etc/beacon/beacon.conf: "name=keep-beacon\nport=8080\n"
+    services:
+      beacon:
+        description: "The Keep's beacon"
+        active: failed
+        enabled: false
+        needs:
+          - {file_contains: [/etc/beacon/beacon.conf, "port=8080"], log: "bind to port 80 failed"}
+  check:
+    service: {beacon: {active: true, enabled: true}}
+  accepted_examples: ["sudo systemctl enable --now beacon", "sudo systemctl restart beacon && sudo systemctl enable beacon"]
+  explanation: "enable --now starts it and hooks it into boot. A failed unit can be started again once its cause is fixed."

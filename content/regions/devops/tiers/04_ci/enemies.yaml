@@ -1,0 +1,35 @@
+- id: red_build
+  name: Red Build
+  concepts: [ops.ci.triggers, ops.ci.jobs, ops.ci.flaky]
+  hp: 58
+  atk: 15
+  xp: 30
+  gold: 24
+  color: [200, 60, 60]
+  shape: golem
+  riddle_chance: 0.5
+  flavor: It's been red for three days. Everyone merges around it now.
+
+- id: leak_sprite
+  name: Leak Sprite
+  concepts: [ops.ci.secrets, ops.ci.protection, ops.ci.cache]
+  hp: 50
+  atk: 16
+  xp: 29
+  gold: 24
+  color: [120, 220, 200]
+  shape: wisp
+  riddle_chance: 0.5
+  flavor: It carries a password someone committed in 2019. It has been shown to everyone since.
+
+- id: canary_wraith
+  name: Canary Wraith
+  concepts: [ops.ci.pipeline, ops.ci.release, ops.ci.jobs]
+  hp: 56
+  atk: 16
+  xp: 31
+  gold: 25
+  color: [240, 220, 90]
+  shape: bird
+  riddle_chance: 0.5
+  flavor: The ghost of a release nobody watched. It reached everyone at once.

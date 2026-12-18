@@ -1,0 +1,448 @@
+# ---------- ops.iac.why ----------
+- id: ops.iac.why.001
+  concept: ops.iac.why
+  type: mc
+  difficulty: 1
+  prompt: "What makes Terraform code DECLARATIVE?"
+  options: ["You describe what should exist; the tool works out the steps", "You list the commands to run, in order", "It only runs on Tuesdays", "It can't delete anything"]
+  answer: 0
+  explanation: "You write the end state. Terraform compares it with reality and decides to create, change or delete."
+
+- id: ops.iac.why.002
+  concept: ops.iac.why
+  type: mc
+  difficulty: 1
+  prompt: "You run terraform apply, it creates three servers. You run it again straight away. What happens?"
+  options: ["Nothing: everything already matches", "Three more servers are made", "The three servers are rebuilt", "It fails: they already exist"]
+  answer: 0
+  explanation: "That's idempotence: the second run sees no difference, so it makes no changes."
+
+- id: ops.iac.why.003
+  concept: ops.iac.why
+  type: multi
+  difficulty: 2
+  prompt: "What do you get from keeping infrastructure as code in git?"
+  options: ["Changes can be reviewed in pull requests", "A history of who changed what and why", "The same files can build staging and production", "Servers never fail", "No need to understand the cloud"]
+  answers: ["Changes can be reviewed in pull requests", "A history of who changed what and why", "The same files can build staging and production"]
+  explanation: "Review, history and repeatability: the same reasons code lives in git."
+
+# ---------- ops.iac.plan ----------
+- id: ops.iac.plan.001
+  concept: ops.iac.plan
+  type: shell
+  difficulty: 1
+  prompt: |
+    The Cartographers wrote main.tf for their survey server but never ran it. Prepare the directory, then
+    create what it describes. (This terminal can't answer "yes" prompts.)
+  setup:
+    cwd: /home/hero/infra
+    files:
+      /home/hero/infra/main.tf: "resource \"isles_server\" \"survey\" {\n  name  = \"survey-1\"\n  size  = \"small\"\n  image = \"tallow-os-2\"\n}\n"
+    tf: {init: false}
+  check:
+    tf: {inited: true, clean: true, state: [isles_server.survey], cloud: {isles_server: {survey-1: {size: small}}}}
+  accepted_examples: ["terraform init\nterraform apply -auto-approve"]
+  hint: "terraform init first, then terraform apply -auto-approve."
+  explanation: "init downloads the provider once; apply makes the plan real. -auto-approve answers the prompt in scripts."
+
+- id: ops.iac.plan.002
+  concept: ops.iac.plan
+  type: mc
+  difficulty: 2
+  prompt: "This plan is about to be applied. What will happen to the ledger database?"
+  code: |
+    # isles_db.ledger must be replaced
+    -/+ resource "isles_db" "ledger" {
+          ~ engine = "pg15" -> "pg16"  # forces replacement
+          ~ id     = "db-7c1e" -> (known after apply)
+        }
+    Plan: 1 to add, 0 to change, 1 to destroy.
+  options: ["It's deleted and a new, empty database is made", "It's upgraded in place, data kept", "Nothing: plans never change databases", "It's copied to a new server"]
+  answer: 0
+  explanation: "-/+ means destroy, then create. A new database starts empty. Stop and find another way (an in-place upgrade, a migration)."
+
+- id: ops.iac.plan.003
+  concept: ops.iac.plan
+  type: shell
+  difficulty: 2
+  prompt: |
+    The survey server's size was changed in main.tf. Save the plan to a file called tfplan (so the reviewed
+    plan is exactly what runs), then apply that saved plan.
+  setup:
+    cwd: /home/hero/infra
+    files:
+      /home/hero/infra/main.tf: "resource \"isles_server\" \"survey\" {\n  name  = \"survey-1\"\n  size  = \"small\"\n  image = \"tallow-os-2\"\n}\n"
+    tf:
+      apply: true
+      after_files:
+        /home/hero/infra/main.tf: "resource \"isles_server\" \"survey\" {\n  name  = \"survey-1\"\n  size  = \"medium\"\n  image = \"tallow-os-2\"\n}\n"
+  check:
+    tf: {clean: true, file: {path: tfplan, saved_plan: true}, cloud: {isles_server: {survey-1: {size: medium}}}, kept: [{isles_server: survey-1}]}
+  accepted_examples: ["terraform plan -out=tfplan\nterraform apply tfplan"]
+  explanation: "plan -out saves the exact changes; apply FILE runs those and nothing else, with no prompt. If anything changed since, it refuses."
+
+- id: ops.iac.plan.004
+  concept: ops.iac.plan
+  type: fill
+  difficulty: 1
+  prompt: "In a Terraform plan, the symbol for 'update in place' is ___"
+  answers: ["~"]
+  explanation: "+ create, ~ update in place, - destroy, -/+ replace."
+
+- id: ops.iac.plan.005
+  concept: ops.iac.plan
+  type: shell
+  difficulty: 2
+  prompt: |
+    You're in your home directory. Without cd'ing anywhere, show the plan for the staging configuration in
+    infra/staging.
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/infra/staging/main.tf: "resource \"isles_network\" \"main\" {\n  name = \"harbour-staging\"\n  cidr = \"10.8.0.0/16\"\n}\nresource \"isles_bucket\" \"maps\" {\n  name = \"staging-maps\"\n}\n"
+    tf: {dir: /home/hero/infra/staging}
+  check:
+    output_contains: ["Plan: 2 to add, 0 to change, 0 to destroy."]
+  accepted_examples: ["terraform -chdir=infra/staging plan", "terraform -chdir=/home/hero/infra/staging plan"]
+  hint: "Terraform's global option -chdir=DIR goes before the subcommand."
+  explanation: "terraform -chdir=DIR plan runs as if you were in DIR. Handy in scripts and CI."
+
+# ---------- ops.iac.state ----------
+- id: ops.iac.state.001
+  concept: ops.iac.state
+  type: shell
+  difficulty: 2
+  prompt: |
+    Someone resized the chart server by hand in the console last night. Look at what Terraform sees, then put
+    the server back to what the code says.
+  setup:
+    cwd: /home/hero/infra
+    files:
+      /home/hero/infra/main.tf: "resource \"isles_server\" \"chart\" {\n  name  = \"chart-1\"\n  size  = \"small\"\n  image = \"tallow-os-2\"\n}\n"
+    tf:
+      apply: true
+      set: {isles_server: {chart-1: {size: xlarge}}}
+  check:
+    tf: {clean: true, cloud: {isles_server: {chart-1: {size: small}}}, kept: [{isles_server: chart-1}]}
+  accepted_examples: ["terraform plan\nterraform apply -auto-approve", "terraform apply -auto-approve"]
+  explanation: "The plan shows the drift ('changed outside of Terraform') and plans an in-place update back to small."
+
+- id: ops.iac.state.002
+  concept: ops.iac.state
+  type: shell
+  difficulty: 3
+  prompt: |
+    The old-logs bucket was made by hand years ago. buckets.tf now describes it as isles_bucket.logs, but
+    Terraform doesn't know they're the same thing, so it would try to create a second one. Adopt the real
+    bucket into the state. (isles bucket list shows its id.)
+  setup:
+    cwd: /home/hero/infra
+    files:
+      /home/hero/infra/buckets.tf: "resource \"isles_bucket\" \"logs\" {\n  name = \"old-logs\"\n}\n"
+    tf:
+      cloud: {isles_bucket: {old-logs: {}}}
+  check:
+    tf: {clean: true, state: [isles_bucket.logs], cloud_count: {isles_bucket: 1}}
+  accepted_examples: ["isles bucket list\nterraform import isles_bucket.logs $(isles bucket list | cut -d' ' -f1)"]
+  hint: "terraform import ADDRESS ID: the address from the code, the id from isles bucket list."
+  explanation: "import records an existing object in the state under an address in your code. Now plan shows no changes."
+
+- id: ops.iac.state.003
+  concept: ops.iac.state
+  type: shell
+  difficulty: 3
+  prompt: |
+    The data team is taking over the scratch bucket and will manage it themselves. Make Terraform stop
+    managing it WITHOUT deleting it: take it out of the state, and delete scratch.tf. A plan should then be
+    clean, and the bucket must still exist.
+  setup:
+    cwd: /home/hero/infra
+    files:
+      /home/hero/infra/main.tf: "resource \"isles_bucket\" \"maps\" {\n  name = \"chart-maps\"\n}\n"
+      /home/hero/infra/scratch.tf: "resource \"isles_bucket\" \"scratch\" {\n  name = \"scratch-data\"\n}\n"
+    tf: {apply: true}
+  check:
+    tf: {clean: true, not_state: [isles_bucket.scratch], state: [isles_bucket.maps], cloud: {isles_bucket: {scratch-data: {}}}}
+  accepted_examples: ["terraform state rm isles_bucket.scratch\nrm scratch.tf"]
+  explanation: "Deleting the block alone would plan a DESTROY. state rm makes Terraform forget it first; the bucket lives on, unmanaged."
+
+- id: ops.iac.state.004
+  concept: ops.iac.state
+  type: mc
+  difficulty: 2
+  prompt: "Why must terraform.tfstate never be committed to git?"
+  options: ["It can hold secrets in plain text, and copies of it go stale and conflict", "It's too large for git", "Terraform deletes it after apply", "It contains the provider binaries"]
+  answer: 0
+  explanation: "State records every attribute, passwords included. Keep it in a shared, locked, encrypted backend."
+
+- id: ops.iac.state.005
+  concept: ops.iac.state
+  type: shell
+  difficulty: 2
+  prompt: |
+    Every plan fails with a state lock error. Odo's laptop died mid-apply an hour ago, and Odo has confirmed
+    nothing is running. Release the stuck lock (the error shows its ID), then check that a plan works.
+  setup:
+    cwd: /home/hero/infra
+    files:
+      /home/hero/infra/main.tf: "resource \"isles_bucket\" \"maps\" {\n  name = \"chart-maps\"\n}\n"
+    tf: {apply: true, lock: odo}
+  check:
+    tf: {unlocked: true, clean: true}
+  accepted_examples: ["terraform plan\nterraform force-unlock 8f2c-41d7\nterraform plan"]
+  explanation: "force-unlock releases a lock left by a crashed run. Only ever after confirming nobody is applying: the lock is what stops two applies racing."
+
+- id: ops.iac.state.006
+  concept: ops.iac.state
+  type: shell
+  difficulty: 3
+  prompt: |
+    Someone renamed the resource in main.tf from "web" to "front" (same server, better name). Now the plan
+    wants to DESTROY web and create front. Tell Terraform it's a rename, so nothing is rebuilt.
+  setup:
+    cwd: /home/hero/infra
+    files:
+      /home/hero/infra/main.tf: "resource \"isles_server\" \"web\" {\n  name  = \"web-1\"\n  size  = \"small\"\n  image = \"tallow-os-2\"\n}\n"
+    tf:
+      apply: true
+      after_files:
+        /home/hero/infra/main.tf: "resource \"isles_server\" \"front\" {\n  name  = \"web-1\"\n  size  = \"small\"\n  image = \"tallow-os-2\"\n}\n"
+  check:
+    tf: {clean: true, state: [isles_server.front], not_state: [isles_server.web], kept: [{isles_server: web-1}]}
+  accepted_examples: ["terraform state mv isles_server.web isles_server.front"]
+  explanation: "state mv renames the address in the state. (Newer Terraform can also do it in code with a moved block.)"
+
+# ---------- ops.iac.replace ----------
+- id: ops.iac.replace.001
+  concept: ops.iac.replace
+  type: config
+  difficulty: 2
+  prompt: |
+    The ledger database needs more power: change it to size medium. Size changes in place, so make sure the
+    plan does NOT replace it, and protect it with a lifecycle rule so no plan can ever destroy it.
+  kind: terraform
+  file: main.tf
+  context:
+    applied: "variable \"db_password\" {\n  type      = string\n  sensitive = true\n}\n\nresource \"isles_db\" \"ledger\" {\n  name     = \"ledger\"\n  engine   = \"pg15\"\n  size     = \"small\"\n  password = var.db_password\n}\n"
+    vars: {db_password: "survey-office-1"}
+  starter: "variable \"db_password\" {\n  type      = string\n  sensitive = true\n}\n\nresource \"isles_db\" \"ledger\" {\n  name     = \"ledger\"\n  engine   = \"pg15\"\n  size     = \"small\"\n  password = var.db_password\n}\n"
+  solution: "variable \"db_password\" {\n  type      = string\n  sensitive = true\n}\n\nresource \"isles_db\" \"ledger\" {\n  name     = \"ledger\"\n  engine   = \"pg15\"\n  size     = \"medium\"\n  password = var.db_password\n\n  lifecycle {\n    prevent_destroy = true\n  }\n}\n"
+  rules:
+    - {rule: resource, address: isles_db.ledger, attrs: {size: medium}}
+    - {rule: no_replace, address: isles_db.ledger}
+    - {rule: plan, add: 0, change: 1, destroy: 0}
+    - {rule: prevent_destroy, address: isles_db.ledger}
+  explanation: "size updates in place (~). prevent_destroy makes any plan that would destroy it fail instead."
+
+- id: ops.iac.replace.002
+  concept: ops.iac.replace
+  type: mc
+  difficulty: 2
+  prompt: "Which change to an isles_server forces it to be destroyed and remade?"
+  options: ["Changing its image", "Changing its size", "Changing its tags", "Changing its name"]
+  answer: 0
+  explanation: "A new boot image means a new machine. Size, tags and name can change in place. The plan marks it: # forces replacement."
+
+- id: ops.iac.replace.003
+  concept: ops.iac.replace
+  type: shell
+  difficulty: 2
+  prompt: |
+    The chart-1 server is misbehaving and the fix is a fresh machine. Nothing in the code needs to change:
+    make Terraform rebuild it anyway.
+  setup:
+    cwd: /home/hero/infra
+    files:
+      /home/hero/infra/main.tf: "resource \"isles_server\" \"chart\" {\n  name  = \"chart-1\"\n  size  = \"small\"\n  image = \"tallow-os-2\"\n}\n"
+    tf: {apply: true}
+  check:
+    tf: {clean: true, replaced: [{isles_server: chart-1}]}
+  accepted_examples: ["terraform apply -replace=isles_server.chart -auto-approve"]
+  hint: "terraform apply -replace=ADDRESS"
+  explanation: "-replace plans a destroy-and-create for one resource. (It replaced the old terraform taint.)"
+
+- id: ops.iac.replace.004
+  concept: ops.iac.replace
+  type: mc
+  difficulty: 2
+  prompt: "A plan fails with 'Instance cannot be destroyed ... lifecycle.prevent_destroy'. What does it tell you?"
+  options: ["Your change would destroy a protected resource: find a change that doesn't", "Terraform is broken", "The cloud is down", "You need terraform init"]
+  answer: 0
+  explanation: "That's the guard working. Look for the argument forcing replacement, and change approach."
+
+- id: ops.iac.replace.005
+  concept: ops.iac.replace
+  type: mc
+  difficulty: 3
+  prompt: "A tagging robot adds cost tags to every server, and each plan tries to remove them. Best fix?"
+  options: ["lifecycle { ignore_changes = [tags] } on those servers", "prevent_destroy = true", "Turn off the tagging robot", "Run terraform apply more often"]
+  answer: 0
+  explanation: "ignore_changes tells Terraform not to fight over attributes something else owns."
+
+# ---------- ops.iac.vars ----------
+- id: ops.iac.vars.001
+  concept: ops.iac.vars
+  type: config
+  difficulty: 2
+  prompt: |
+    The database password is written into main.tf, so it's in git forever. Replace it with a variable called
+    db_password that's marked sensitive and has NO default (it must be given every time).
+  kind: terraform
+  file: main.tf
+  context:
+    vars: {db_password: "given-at-apply"}
+  starter: "resource \"isles_db\" \"ledger\" {\n  name     = \"ledger\"\n  engine   = \"pg16\"\n  size     = \"small\"\n  password = \"tide-chart-2291\"\n}\n"
+  solution: "variable \"db_password\" {\n  type      = string\n  sensitive = true\n}\n\nresource \"isles_db\" \"ledger\" {\n  name     = \"ledger\"\n  engine   = \"pg16\"\n  size     = \"small\"\n  password = var.db_password\n}\n"
+  rules:
+    - {rule: no_secrets}
+    - {rule: variable, name: db_password, sensitive: true, no_default: true}
+    - {rule: uses_var, address: isles_db.ledger, attr: password, var: db_password}
+    - {rule: valid}
+  explanation: "A sensitive variable keeps it out of the code and hides it in plans. (The state still holds it: keep state private.) The old password is still in git history, so change it too."
+
+- id: ops.iac.vars.002
+  concept: ops.iac.vars
+  type: shell
+  difficulty: 2
+  prompt: "The harbour network config defaults to staging. Apply it for production: set the variable env to prod."
+  setup:
+    cwd: /home/hero/infra
+    files:
+      /home/hero/infra/main.tf: "variable \"env\" {\n  type    = string\n  default = \"staging\"\n  validation {\n    condition     = contains([\"staging\", \"prod\"], var.env)\n    error_message = \"env must be staging or prod.\"\n  }\n}\n\nresource \"isles_network\" \"main\" {\n  name = \"harbour-${var.env}\"\n  cidr = \"10.4.0.0/16\"\n}\n"
+    tf: {init: true}
+  check:
+    tf: {clean: false, cloud: {isles_network: {harbour-prod: {cidr: 10.4.0.0/16}}}, cloud_absent: {isles_network: [harbour-staging]}}
+  accepted_examples: ["terraform apply -auto-approve -var=env=prod", "terraform apply -auto-approve -var 'env=prod'", "TF_VAR_env=prod terraform apply -auto-approve"]
+  explanation: "-var=\"env=prod\" (or TF_VAR_env=prod) sets it for this run. The validation block rejects anything else, like prd."
+
+- id: ops.iac.vars.003
+  concept: ops.iac.vars
+  type: config
+  difficulty: 2
+  prompt: |
+    Other teams need the survey server's IP. Add an output called survey_ip with the server's ip, and tag the
+    server with the team name from a local value: locals { team = "cartographers" }, used as tags = { team = local.team }.
+  kind: terraform
+  file: main.tf
+  starter: "resource \"isles_server\" \"survey\" {\n  name  = \"survey-1\"\n  size  = \"small\"\n  image = \"tallow-os-2\"\n}\n"
+  solution: "locals {\n  team = \"cartographers\"\n}\n\nresource \"isles_server\" \"survey\" {\n  name  = \"survey-1\"\n  size  = \"small\"\n  image = \"tallow-os-2\"\n  tags  = { team = local.team }\n}\n\noutput \"survey_ip\" {\n  value = isles_server.survey.ip\n}\n"
+  rules:
+    - {rule: output, name: survey_ip}
+    - {rule: tags, type: isles_server, keys: [team]}
+    - {rule: resource, address: isles_server.survey, attrs: {tags: {team: cartographers}}}
+    - {rule: valid}
+  explanation: "Outputs publish values after apply (terraform output survey_ip). Locals name a value once and reuse it."
+
+- id: ops.iac.vars.004
+  concept: ops.iac.vars
+  type: mc
+  difficulty: 1
+  prompt: "variable \"region\" has no default, and you run terraform plan without giving it. What happens?"
+  options: ["Terraform stops: a required variable has no value", "It uses an empty string", "It picks the nearest region", "It skips resources that use it"]
+  answer: 0
+  explanation: "No default means required. Give it with -var, a .tfvars file, or TF_VAR_region."
+
+- id: ops.iac.vars.005
+  concept: ops.iac.vars
+  type: fill
+  difficulty: 2
+  prompt: "Set var.region from the environment instead of a flag:  export ___=tallow-a"
+  answers: ["TF_VAR_region"]
+  explanation: "Terraform reads TF_VAR_<name> for any variable. Handy in CI, where secrets arrive as environment variables."
+
+# ---------- ops.iac.modules ----------
+- id: ops.iac.modules.001
+  concept: ops.iac.modules
+  type: config
+  difficulty: 2
+  prompt: |
+    The Cartographers need THREE identical survey servers, named survey-0, survey-1 and survey-2. Use count
+    instead of copying the block.
+  kind: terraform
+  file: main.tf
+  starter: "resource \"isles_server\" \"survey\" {\n  name  = \"survey-0\"\n  size  = \"small\"\n  image = \"tallow-os-2\"\n}\n"
+  solution: "resource \"isles_server\" \"survey\" {\n  count = 3\n  name  = \"survey-${count.index}\"\n  size  = \"small\"\n  image = \"tallow-os-2\"\n}\n"
+  rules:
+    - {rule: count, type: isles_server, n: 3}
+    - {rule: resource, address: "isles_server.survey[0]", attrs: {name: survey-0}}
+    - {rule: resource, address: "isles_server.survey[2]", attrs: {name: survey-2}}
+  explanation: "count = 3 makes survey[0..2]; count.index numbers them."
+
+- id: ops.iac.modules.002
+  concept: ops.iac.modules
+  type: config
+  difficulty: 3
+  prompt: |
+    Make one log bucket per service in var.services, named "<service>-logs" (ledger-logs, scales-logs,
+    tides-logs). Use for_each so removing a service later doesn't disturb the others.
+  kind: terraform
+  file: main.tf
+  starter: "variable \"services\" {\n  type    = list(string)\n  default = [\"ledger\", \"scales\", \"tides\"]\n}\n\nresource \"isles_bucket\" \"logs\" {\n  name = \"ledger-logs\"\n}\n"
+  solution: "variable \"services\" {\n  type    = list(string)\n  default = [\"ledger\", \"scales\", \"tides\"]\n}\n\nresource \"isles_bucket\" \"logs\" {\n  for_each = toset(var.services)\n  name     = \"${each.key}-logs\"\n}\n"
+  rules:
+    - {rule: count, type: isles_bucket, n: 3}
+    - {rule: resource, address: "isles_bucket.logs[\"scales\"]", attrs: {name: scales-logs}}
+    - {rule: resource, address: "isles_bucket.logs[\"tides\"]", attrs: {name: tides-logs}}
+  explanation: "for_each = toset(list) makes one per item, keyed by name: logs[\"scales\"]. Remove one and only that one goes."
+
+- id: ops.iac.modules.003
+  concept: ops.iac.modules
+  type: mc
+  difficulty: 2
+  prompt: "Servers are made with count from the list [a, b, c]. You remove a. What does the plan do?"
+  options: ["Changes or replaces b and c, because they shift to index 0 and 1", "Deletes only a", "Nothing", "Refuses: lists are fixed"]
+  answer: 0
+  explanation: "count addresses by position. Remove the first and everything shifts. for_each addresses by key, so only a would go."
+
+- id: ops.iac.modules.004
+  concept: ops.iac.modules
+  type: shell
+  difficulty: 2
+  prompt: |
+    main.tf now uses a harbour module from ./modules/harbour, but plan fails. Get it working, and apply it.
+  setup:
+    cwd: /home/hero/infra
+    files:
+      /home/hero/infra/main.tf: "module \"harbour\" {\n  source = \"./modules/harbour\"\n  env    = \"prod\"\n}\n\noutput \"network_id\" {\n  value = module.harbour.network_id\n}\n"
+      /home/hero/infra/modules/harbour/main.tf: "variable \"env\" {\n  type = string\n}\n\nresource \"isles_network\" \"main\" {\n  name = \"harbour-${var.env}\"\n  cidr = \"10.4.0.0/16\"\n}\n\noutput \"network_id\" {\n  value = isles_network.main.id\n}\n"
+    tf: {init: false}
+  check:
+    tf: {inited: true, clean: true, state: [module.harbour.isles_network.main], outputs: {network_id: null}}
+  accepted_examples: ["terraform init\nterraform apply -auto-approve"]
+  explanation: "A new module needs terraform init to install it, just like a new provider."
+
+# ---------- ops.iac.review ----------
+- id: ops.iac.review.001
+  concept: ops.iac.review
+  type: order
+  difficulty: 2
+  prompt: "Put an infrastructure change's journey in order."
+  items: ["Edit the .tf files on a branch", "CI runs fmt, validate and plan", "Reviewers read the plan on the pull request", "Merge", "The pipeline applies the reviewed plan"]
+  explanation: "Plans are reviewed like code; one place applies them."
+
+- id: ops.iac.review.002
+  concept: ops.iac.review
+  type: mc
+  difficulty: 2
+  prompt: "Two engineers run terraform apply on the same state at the same moment. What should stop them clobbering each other?"
+  options: ["A state lock in the shared backend", "git", "The provider", "Nothing can"]
+  answer: 0
+  explanation: "The backend locks the state for the length of an apply. The second run waits or fails."
+
+- id: ops.iac.review.003
+  concept: ops.iac.review
+  type: mc
+  difficulty: 2
+  prompt: "During an incident, someone opened port 9000 on the firewall by hand. Nobody updated the code. What happens at the next apply?"
+  options: ["Terraform closes it again (drift is put back to match the code)", "Terraform adds it to the code", "Nothing", "Terraform refuses to run"]
+  answer: 0
+  explanation: "The code is the truth. Hand changes are drift and get undone, unless the code is updated to match."
+
+- id: ops.iac.review.004
+  concept: ops.iac.review
+  type: multi
+  difficulty: 2
+  prompt: "What should CI run on a pull request that changes .tf files?"
+  options: ["terraform fmt -check", "terraform validate", "terraform plan, posted for review", "terraform apply -auto-approve", "terraform destroy"]
+  answers: ["terraform fmt -check", "terraform validate", "terraform plan, posted for review"]
+  explanation: "Check and plan on the PR. Apply only after merge, from one place."

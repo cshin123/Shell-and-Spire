@@ -1,0 +1,108 @@
+# ---------- linux.perm.rwx (3) ----------
+- id: linux.perm.rwx.001
+  concept: linux.perm.rwx
+  type: mc
+  difficulty: 1
+  prompt: "A file shows `-rwxr-x---`. What may members of its GROUP do?"
+  options: ["Read and execute", "Read, write and execute", "Nothing", "Only read"]
+  answer: 0
+  wrong_explanations:
+    "Read, write and execute": rwx is the OWNER's set (first three). The group's set is the next three, r-x.
+    Nothing: "--- is the OTHERS' set (the last three)."
+    Only read: "The group's set is r-x, which includes x (execute)."
+  explanation: "Split the nine bits into three sets: owner rwx | group r-x | others ---. The group can read and execute but not write."
+  hint: Skip the first character (the file type), then read three letters at a time.
+
+- id: linux.perm.rwx.002
+  concept: linux.perm.rwx
+  type: mc
+  difficulty: 2
+  prompt: Which permission do you need on a DIRECTORY to cd into it?
+  options: ["x (execute / search)", "r (read)", "w (write)", "None: anyone can enter any directory"]
+  answer: 0
+  wrong_explanations:
+    r (read): r on a directory lets you LIST names (ls). Entering it needs x.
+    w (write): w lets you create or delete entries inside. It doesn't let you enter.
+    "None: anyone can enter any directory": Try cd /root as a normal user and you'll get Permission denied.
+  explanation: On directories, x is the "search" bit. It lets you enter the directory and reach the things inside it.
+
+- id: linux.perm.rwx.003
+  concept: linux.perm.rwx
+  type: order
+  difficulty: 1
+  prompt: Put the three permission sets in the order they appear in `ls -l`.
+  items: ["owner (u)", "group (g)", "others (o)"]
+  explanation: "Always owner, then group, then others. For example rw-r--r-- is owner rw-, group r--, others r--."
+
+# ---------- linux.perm.chmod_symbolic (2) ----------
+- id: linux.perm.chmod_symbolic.001
+  concept: linux.perm.chmod_symbolic
+  type: shell
+  difficulty: 2
+  prompt: "Your script ward.sh fails with \"Permission denied\" when you run it. Give its OWNER execute permission, and change nothing else."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/ward.sh: {content: "#!/bin/bash\necho 'The ward holds.'\n", mode: "644"}
+  check:
+    mode:
+      /home/hero/ward.sh: "744"
+  accepted_examples: ["chmod u+x ward.sh", "chmod 744 ward.sh"]
+  explanation: "chmod u+x adds execute for the owner (u) only: rw-r--r-- becomes rwxr--r--"
+  hint: "WHO is the owner (u), the OPERATION is add (+), WHAT is execute (x)."
+
+- id: linux.perm.chmod_symbolic.002
+  concept: linux.perm.chmod_symbolic
+  type: fill
+  difficulty: 2
+  prompt: "Remove WRITE permission for group AND others on ledger.txt:  chmod ___ ledger.txt"
+  answers: ["go-w", "og-w"]
+  wrong_explanations:
+    "o-w": That only removes it for others. The group keeps write.
+    "g-w": That only removes it for the group. Others keep write.
+    "a-w": a means all, so that also removes the OWNER's write.
+    "-w": With no WHO, the change applies to everyone, including the owner.
+  explanation: "go-w: WHO is group and others (g, o), OPERATION is remove (-), WHAT is write (w)."
+
+# ---------- linux.perm.chmod_octal (3) ----------
+- id: linux.perm.chmod_octal.001
+  concept: linux.perm.chmod_octal
+  type: fill
+  difficulty: 2
+  prompt: "The owner may read and write. NOBODY else may do anything.  chmod ___ secret.txt"
+  answers: ["600", "0600"]
+  wrong_explanations:
+    "644": 644 still lets group and others READ the file.
+    "700": 700 also gives the owner execute, which a text file doesn't need.
+    "400": 400 is read-only, even for the owner.
+    "660": 660 gives the group read and write.
+  explanation: "r=4, w=2, x=1. Owner rw = 4+2 = 6. Group and others = 0. So 600. SSH private keys must be 600."
+  hint: Add the values for owner (r=4, w=2), then write 0 for group and others.
+
+- id: linux.perm.chmod_octal.002
+  concept: linux.perm.chmod_octal
+  type: mc
+  difficulty: 1
+  prompt: What permissions does `chmod 755 run.sh` give?
+  options: [rwxr-xr-x, rwxrwxrwx, rw-r--r--, rwxr-----]
+  answer: 0
+  wrong_explanations:
+    rwxrwxrwx: That's 777, where everyone can write. Almost never the right answer.
+    rw-r--r--: That's 644, normal for text files. No one can execute.
+    rwxr-----: That's 740.
+  explanation: "7 = 4+2+1 = rwx for the owner. 5 = 4+1 = r-x for group and for others. 755 is the standard for scripts and directories."
+
+- id: linux.perm.chmod_octal.003
+  concept: linux.perm.chmod_octal
+  type: shell
+  difficulty: 2
+  prompt: "Set map.txt to exactly rw-r--r-- (owner read/write, everyone else read-only) using OCTAL."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/map.txt: {content: "X marks the vault.\n", mode: "600"}
+  check:
+    mode:
+      /home/hero/map.txt: "644"
+  accepted_examples: ["chmod 644 map.txt"]
+  explanation: "rw- = 6, r-- = 4, r-- = 4, so chmod 644 map.txt. This is the usual mode for files that aren't secret."

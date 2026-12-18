@@ -1,0 +1,35 @@
+- id: mirror_wraith
+  name: Mirror Wraith
+  concepts: [sd.cache_patterns, sd.ttl_invalidation, sd.redis]
+  hp: 34
+  atk: 10
+  xp: 18
+  gold: 15
+  color: [190, 220, 240]
+  shape: mirror
+  riddle_chance: 0.45
+  flavor: It shows you the world as it was five minutes ago.
+
+- id: stampede_beast
+  name: Stampede Beast
+  concepts: [sd.ttl_invalidation, sd.hot_keys, sd.cache_patterns]
+  hp: 38
+  atk: 11
+  xp: 19
+  gold: 16
+  color: [170, 110, 80]
+  shape: golem
+  riddle_chance: 0.35
+  flavor: Two thousand requests, all at once, all for the same thing.
+
+- id: evictor_shade
+  name: Evictor Shade
+  concepts: [sd.eviction, sd.redis, sd.hot_keys]
+  hp: 32
+  atk: 10
+  xp: 17
+  gold: 15
+  color: [90, 70, 130]
+  shape: shade
+  riddle_chance: 0.5
+  flavor: Whatever you haven't touched lately, it takes.

@@ -1,0 +1,86 @@
+# The Lighthouse Watch (DevOps, Tier 8: observability and on-call): the lamp that watches the whole sea.
+id: lighthouse_watch
+name: The Lighthouse Watch
+label: "where someone is always awake"
+theme: lighthouse
+region: ops
+music: dungeon
+respawn_map: port_tallow
+layout: |
+  ########################
+  #.........#......>.....#
+  #.###.###.#............#
+  #.........#..###..###..#
+  #.###.###.#............#
+  #......................#
+  #.###.###.#..###..###..#
+  #.........#............#
+  ########.###############
+  #......................#
+  #.###..###....###..###.#
+  #......................#
+  #.###..###....###..###.#
+  #...........<..........#
+  ########################
+start: {x: 12, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [alert_banshee, average_ghost, blame_imp]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [ops.obs.signals, ops.obs.slo, ops.obs.alerts, ops.obs.dashboards, ops.obs.logs, ops.obs.incident,
+             ops.obs.postmortem]
+npcs:
+  - id: brannock
+    name: Keeper Brannock
+    x: 22
+    y: 11
+    color: [200, 180, 160]
+    robe: [40, 60, 110]
+    action: quest
+    quest: brannock_logbook
+objects:
+  - type: obstacle
+    id: watch_lamp
+    x: 8
+    y: 8
+    name: The Dark Lens
+    art: dark_lamp
+    companion: bryn
+    requires: [ops.obs.dashboards, ops.obs.signals]
+    challenge: scn.watch_lamp
+    lines: ["The great lens on the stair has gone dark, and its keeper's charts are scattered. Something went wrong at sea last night.",
+            "Bryn: \"Line the graphs up with what changed. Most nights, that's the whole mystery.\""]
+    cleared_lines: ["The lens catches the light again, and sweeps the stairway clear.",
+                    "Bryn: \"When it started, what changed just before, and what the logs say. Then you know.\""]
+  - type: gate
+    id: watch_gate
+    x: 10
+    y: 5
+    name: The Lamp Gate
+    tiers: [ops.t8]
+    threshold: 0.8
+    lines: ["Seven small lamps ring the stair to the lantern room, one for each art of watching.", "A lamp lights for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The lamps blaze together. Far out on the reef, something is burning."]
+  - type: savepoint
+    x: 9
+    y: 11
+  - type: sign
+    x: 13
+    y: 13
+    lines: ["\"Page for what users feel. Everything else can wait for morning.\"", "(the watch rota's first line)"]
+  - type: chest
+    id: lw_chest_a
+    x: 1
+    y: 1
+    item: scroll
+    qty: 2
+  - type: chest
+    id: lw_chest_b
+    x: 22
+    y: 13
+    item: tonic
+    qty: 3
+warps:
+  - {x: 12, y: 13, to: hive_docks, tx: 17, ty: 2, facing: down}
+  - {x: 17, y: 1, to: bastion_reef, tx: 12, ty: 12, facing: up}

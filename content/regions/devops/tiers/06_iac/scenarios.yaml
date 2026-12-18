@@ -1,0 +1,36 @@
+# ----- The Cartographers' Isle -----
+- id: scn.chart_table
+  concept: ops.iac.state
+  type: shell
+  difficulty: 2
+  prompt: |
+    The chart says the survey tower is small. Someone enlarged it by hand, and someone else opened its doors to
+    the public. See what Terraform finds, then put the world back the way the chart says.
+  setup:
+    cwd: /home/hero/infra
+    files:
+      /home/hero/infra/main.tf: "resource \"isles_server\" \"tower\" {\n  name  = \"survey-tower\"\n  size  = \"small\"\n  image = \"tallow-os-2\"\n}\n\nresource \"isles_bucket\" \"charts\" {\n  name   = \"survey-charts\"\n  public = false\n}\n"
+    tf:
+      apply: true
+      set: {isles_server: {survey-tower: {size: xlarge}}, isles_bucket: {survey-charts: {public: true}}}
+  check:
+    tf: {clean: true, cloud: {isles_server: {survey-tower: {size: small}}, isles_bucket: {survey-charts: {public: false}}}, kept: [{isles_server: survey-tower}]}
+  accepted_examples: ["terraform plan\nterraform apply -auto-approve"]
+  explanation: "The plan lists both drifts and plans in-place updates back to the code's values. The chart is the truth."
+
+- id: scn.quest_venn
+  concept: ops.iac.modules
+  type: config
+  difficulty: 2
+  prompt: |
+    Venn needs one chart bucket per island in var.isles, named "<island>-charts", each tagged team =
+    "cartographers". Use for_each, so an island can be dropped later without disturbing the rest.
+  kind: terraform
+  file: main.tf
+  starter: "variable \"isles\" {\n  type    = list(string)\n  default = [\"tallow\", \"reef\", \"hive\"]\n}\n\nresource \"isles_bucket\" \"tallow\" {\n  name = \"tallow-charts\"\n}\n"
+  solution: "variable \"isles\" {\n  type    = list(string)\n  default = [\"tallow\", \"reef\", \"hive\"]\n}\n\nresource \"isles_bucket\" \"charts\" {\n  for_each = toset(var.isles)\n  name     = \"${each.key}-charts\"\n  tags     = { team = \"cartographers\" }\n}\n"
+  rules:
+    - {rule: count, type: isles_bucket, n: 3}
+    - {rule: tags, type: isles_bucket, keys: [team]}
+    - {rule: resource, address: "isles_bucket.charts[\"reef\"]", attrs: {name: reef-charts}}
+  explanation: "for_each = toset(var.isles) makes charts[\"tallow\"], charts[\"reef\"], charts[\"hive\"]: keyed by name, not position."

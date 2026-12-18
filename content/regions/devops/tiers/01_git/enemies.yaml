@@ -1,0 +1,47 @@
+- id: merge_gull
+  name: Merge Gull
+  concepts: [ops.git.merge, ops.git.branches, ops.git.model]
+  hp: 40
+  atk: 12
+  xp: 22
+  gold: 18
+  color: [220, 220, 210]
+  shape: bird
+  riddle_chance: 0.5
+  flavor: It steals a chip from both your plates and leaves a conflict where they were.
+
+- id: detached_hulk
+  name: Detached Hulk
+  concepts: [ops.git.branches, ops.git.undo, ops.git.history]
+  hp: 44
+  atk: 12
+  xp: 23
+  gold: 18
+  color: [110, 90, 70]
+  shape: golem
+  riddle_chance: 0.5
+  flavor: A ship's hull with no name on it. Whatever happened aboard belongs to no branch.
+
+- id: stash_crab
+  name: Stash Crab
+  concepts: [ops.git.staging, ops.git.undo, ops.git.ignore]
+  hp: 38
+  atk: 13
+  xp: 22
+  gold: 19
+  color: [200, 90, 60]
+  shape: crab
+  riddle_chance: 0.5
+  flavor: It hoards half-finished edits under its shell and forgets which ones are yours.
+
+- id: force_pusher
+  name: Force-Pusher
+  concepts: [ops.git.remotes, ops.git.rebase, ops.git.flow]
+  hp: 46
+  atk: 13
+  xp: 25
+  gold: 20
+  color: [90, 110, 170]
+  shape: knight
+  riddle_chance: 0.5
+  flavor: "\"Rejected? Then I'll simply push harder.\" Three people's work vanished the last time it did."

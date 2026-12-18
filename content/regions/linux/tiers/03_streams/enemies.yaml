@@ -1,0 +1,35 @@
+- id: pipe_eel
+  name: Pipe Eel
+  concepts: [linux.text.redirect, linux.text.pipes, linux.text.xargs, linux.text.sort_count]
+  hp: 26
+  atk: 7
+  xp: 14
+  gold: 11
+  color: [70, 150, 170]
+  shape: eel
+  riddle_chance: 0.5
+  flavor: It swims out of one command and into the next. Nobody knows what it carries.
+
+- id: regex_spider
+  name: Regex Spider
+  concepts: [linux.text.grep, linux.text.find, linux.text.sed]
+  hp: 28
+  atk: 8
+  xp: 15
+  gold: 12
+  color: [120, 70, 140]
+  shape: spider
+  riddle_chance: 0.5
+  flavor: Its web catches only the lines that match. Its eight legs are anchored ^ and $.
+
+- id: stream_wisp
+  name: Stderr Wisp
+  concepts: [linux.text.redirect, linux.text.cut_tr, linux.text.awk, linux.text.sort_count]
+  hp: 24
+  atk: 8
+  xp: 14
+  gold: 11
+  color: [230, 110, 90]
+  shape: wisp
+  riddle_chance: 0.5
+  flavor: The errors nobody redirected. They float to the screen, where everyone can see.

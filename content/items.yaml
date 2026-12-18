@@ -1,0 +1,29 @@
+# effect: heal (HP), focus (FP), hint (reveals a hint in a challenge),
+#         lens (removes a wrong multiple-choice option), lesson (replays a lesson)
+- id: potion
+  name: Root Draught
+  price: 8
+  description: Restores 25 HP.
+  effect: heal
+  amount: 25
+- id: tonic
+  name: Focus Tonic
+  price: 10
+  description: Restores 8 Focus.
+  effect: focus
+  amount: 8
+- id: scroll
+  name: Man-Page Scroll
+  price: 12
+  description: "In a challenge, press F1 to reveal a hint."
+  effect: hint
+- id: lens
+  name: Lens of Elimination
+  price: 15
+  description: "In a multiple-choice challenge, press F2 to remove a wrong option."
+  effect: lens
+- id: echo
+  name: Echo Stone
+  price: 6
+  description: "In battle, replays the lesson for the enemy's concept."
+  effect: lesson

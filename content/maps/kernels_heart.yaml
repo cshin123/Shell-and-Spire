@@ -1,0 +1,93 @@
+# The Kernel's Heart (Linux, Tier 9): the furnace at the root of the Rootlands, where the Oom Reaper hunts.
+id: kernels_heart
+name: The Kernel's Heart
+label: "/proc, where everything is a file and nothing is on disk"
+theme: kernel
+region: linux
+music: dungeon
+respawn_map: rootholm
+layout: |
+  ########################
+  #.........#............#
+  #.#.#.#.#.#...#....#...#
+  #.........#............#
+  #......................#
+  #.#.#.#.#.#...#....#...#
+  #.........#............#
+  #.........#............#
+  #######.################
+  #......................#
+  #.#..#..#..#..#..#..#..#
+  #......................#
+  #.#..#..#..#..#..#..#..#
+  #...........<..........#
+  ########################
+start: {x: 12, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [leaky_descriptor, syscall_imp, swap_bloat]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [linux.kern.syscalls, linux.kern.procfs, linux.kern.fds, linux.kern.isolation, linux.kern.perf,
+             linux.kern.hardening]
+npcs:
+  - id: ilse
+    name: Forgekeeper Ilse
+    x: 2
+    y: 11
+    color: [230, 190, 160]
+    robe: [150, 60, 60]
+    action: quest
+    quest: ilse_swappiness
+objects:
+  - type: obstacle
+    id: heart_furnace
+    x: 7
+    y: 8
+    name: Choked Furnace
+    art: furnace
+    companion: maren
+    requires: [linux.kern.syscalls]
+    challenge: scn.heart_furnace
+    lines: ["The furnace that warms the Heart has gone cold. Its bellows program says only \"cannot start\", and nothing else.",
+            "Maren: \"It won't tell us what it wants. Then we'll watch what it ASKS the kernel for.\""]
+    cleared_lines: ["The bellows wheeze, then roar. Heat floods the passage, and the furnace door swings open.",
+                    "Maren: \"strace never lies. It asked for a file that wasn't there, so we gave it one.\""]
+  - type: gate
+    id: heart_gate
+    x: 10
+    y: 4
+    name: The Heart Gate
+    tiers: [linux.t8, linux.t9]
+    threshold: 0.8
+    lines: ["Twelve runes ring the gate: six of the Strata, six of the Heart itself.",
+            "A rune burns for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The runes burn white. Beyond the gate, something with a scythe turns to look at you."]
+  - type: boss
+    id: oom_reaper
+    x: 17
+    y: 3
+    enemy: oom_reaper
+    taunt: "The Oom Reaper: \"Memory is finite, little Warden. When it runs out, I choose who dies. Tonight I choose your daemons.\""
+  - type: savepoint
+    x: 16
+    y: 11
+  - type: sign
+    x: 13
+    y: 13
+    lines: ["\"Utilization, saturation, errors. For every resource. Every time.\"",
+            "(the USE method, burned into an iron plate)"]
+  - type: chest
+    id: kh_chest_a
+    x: 1
+    y: 1
+    item: potion
+    qty: 3
+  - type: chest
+    id: kh_chest_b
+    x: 22
+    y: 7
+    item: echo
+    qty: 2
+warps:
+  - {x: 12, y: 13, to: deep_strata, tx: 21, ty: 1, facing: left}

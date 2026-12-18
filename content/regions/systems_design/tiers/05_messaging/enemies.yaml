@@ -1,0 +1,35 @@
+- id: poison_letter
+  name: Poison Letter
+  concepts: [sd.queues, sd.retries, sd.idempotency]
+  hp: 38
+  atk: 12
+  xp: 22
+  gold: 17
+  color: [180, 60, 70]
+  shape: courier
+  riddle_chance: 0.5
+  flavor: Every courier who opens it collapses, and it goes straight back on the pile.
+
+- id: thundering_herd
+  name: Thundering Herd
+  concepts: [sd.retries, sd.rate_limiting, sd.queues]
+  hp: 40
+  atk: 13
+  xp: 22
+  gold: 17
+  color: [170, 140, 110]
+  shape: tide
+  riddle_chance: 0.5
+  flavor: Ten thousand travelers who all failed at the same moment, and all came back at the same moment.
+
+- id: double_courier
+  name: Double Courier
+  concepts: [sd.idempotency, sd.pubsub, sd.kafka]
+  hp: 38
+  atk: 12
+  xp: 22
+  gold: 17
+  color: [110, 150, 190]
+  shape: shade
+  riddle_chance: 0.5
+  flavor: It delivers every letter twice. Sometimes three times. It means well.

@@ -1,0 +1,133 @@
+- id: linux.sys.packages
+  name: Package Managers
+  summary: "apt (Debian/Ubuntu) and dnf (Fedora/RHEL): install, remove, search, update."
+  lesson: |
+    Software comes in PACKAGES from your distribution's repositories.
+    The package manager fetches them, with everything they depend on.
+
+      Debian, Ubuntu            Fedora, RHEL, Rocky
+      sudo apt update           (dnf refreshes on its own)
+      sudo apt install nginx    sudo dnf install nginx
+      sudo apt remove nginx     sudo dnf remove nginx
+      apt search lantern        dnf search lantern
+      apt show nginx            dnf info nginx
+      apt list --installed      dnf list installed
+      sudo apt upgrade          sudo dnf upgrade
+
+    apt update only refreshes the LIST of available versions;
+    apt upgrade installs the newer versions.
+
+    Installing changes the whole system, so it needs sudo. Without it
+    apt says it can't get "the dpkg frontend lock... are you root?"
+
+    remove keeps config files; purge deletes them too.
+    Underneath: dpkg (.deb files) on Debian, rpm (.rpm) on Fedora.
+
+- id: linux.sys.units
+  name: systemd Units
+  summary: "systemd is PID 1. A .service unit says how to run a daemon: ExecStart, Restart, WantedBy."
+  lesson: |
+    systemd is the init system on most distributions: PID 1. It starts
+    and watches DAEMONS (background services) described by UNIT files.
+
+      /lib/systemd/system/      units installed by packages
+      /etc/systemd/system/      your own units and overrides (these win)
+
+    A service unit:
+
+      [Unit]
+      Description=Lantern beacon
+      After=network.target          start after the network is up
+
+      [Service]
+      ExecStart=/usr/local/bin/lantern --serve
+      Restart=on-failure            restart it if it crashes
+      User=lantern                  don't run as root if you can help it
+
+      [Install]
+      WantedBy=multi-user.target    "enable" hooks it into normal boot
+
+    Other kinds of unit: .timer (systemd's cron), .socket, .mount, and
+    .target (a group of units, like multi-user.target).
+
+    After editing a unit file:  sudo systemctl daemon-reload
+
+- id: linux.sys.systemctl
+  name: systemctl
+  summary: "start, stop, restart, reload, enable, disable, status. Running now vs at boot."
+  lesson: |
+    systemctl talks to systemd.
+
+      systemctl status nginx         is it running? recent log lines
+      sudo systemctl start nginx     start it NOW
+      sudo systemctl stop nginx      stop it now
+      sudo systemctl restart nginx   stop, then start
+      sudo systemctl reload nginx    re-read config without stopping
+      sudo systemctl enable nginx    start it at every BOOT
+      sudo systemctl disable nginx   don't start it at boot
+      sudo systemctl enable --now nginx    both: enable and start
+      systemctl list-units --failed  what's broken?
+      systemctl is-active nginx      prints active / inactive / failed
+
+    Two separate switches:
+      start/stop        = running RIGHT NOW
+      enable/disable    = started automatically AT BOOT
+
+    A started but not enabled service is gone after a reboot. An enabled
+    but not started one won't run until the next boot.
+
+    Changing a service needs root: use sudo. Reading status doesn't.
+
+- id: linux.sys.journal
+  name: Logs and journalctl
+  summary: "journalctl -u UNIT -p err -n 20; the files in /var/log."
+  lesson: |
+    systemd collects every service's output in the JOURNAL.
+
+      journalctl                     everything (oldest first)
+      journalctl -u nginx            one unit
+      journalctl -u nginx -n 20      its last 20 lines
+      journalctl -p err              errors and worse
+      journalctl -b                  since this boot
+      journalctl -f                  follow new lines live
+      journalctl -xeu nginx          jump to the end, with explanations
+
+    Priorities, most severe first:
+      0 emerg  1 alert  2 crit  3 err  4 warning  5 notice  6 info  7 debug
+    -p err shows err AND everything more severe.
+
+    Classic text logs live in /var/log:
+      /var/log/syslog (or messages)   general system log
+      /var/log/auth.log (or secure)   logins and sudo
+      /var/log/nginx/                 an app's own folder
+
+    When a service won't start: systemctl status NAME shows the last
+    few lines; journalctl -u NAME shows all of them. The real reason is
+    usually just above the "Failed with result" line.
+
+- id: linux.sys.boot
+  name: The Boot Process
+  summary: "Firmware → bootloader (GRUB) → kernel + initramfs → systemd (PID 1) → targets."
+  lesson: |
+    From power button to login prompt:
+
+      1. FIRMWARE (UEFI, or old BIOS) tests the hardware and finds a
+         boot disk.
+      2. The BOOTLOADER (usually GRUB) shows the menu and loads the
+         kernel and the initramfs into memory.
+      3. The KERNEL starts, finds devices, and uses the INITRAMFS
+         (a tiny temporary root filesystem with drivers) to reach the
+         real root filesystem.
+      4. The kernel starts INIT, PID 1: systemd.
+      5. systemd starts units in dependency order until it reaches the
+         default TARGET:
+           multi-user.target   a server: services and text logins
+           graphical.target    the above plus a desktop
+
+      systemctl get-default          which target boots
+      systemd-analyze blame          which units were slow
+      journalctl -b -1               the previous boot's log
+
+    If the root filesystem can't be found, you land in the initramfs
+    shell. If a unit fails, the rest usually still boots: check
+    systemctl --failed.

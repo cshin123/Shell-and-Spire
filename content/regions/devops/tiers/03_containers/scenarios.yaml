@@ -1,0 +1,44 @@
+- id: scn.yards_crane
+  concept: ops.ctr.run
+  type: shell
+  difficulty: 2
+  prompt: |
+    The yard's crane controller is built as crane:2 but nothing is running it. Start it in the background,
+    named crane, so the yard can reach it at localhost:7070. (Its logs say which port it listens on inside.
+    Try running it once and reading docker logs if you're unsure.)
+  setup:
+    cwd: /home/hero/crane
+    files:
+      /home/hero/crane/Dockerfile: "FROM python:3.12-slim\nWORKDIR /app\nCOPY crane.py .\nCMD [\"python\", \"crane.py\"]\n"
+      /home/hero/crane/crane.py: "# listens: 9100\n# responds: crane ready, lift limit 40t\nprint('crane controller up')\n"
+    docker:
+      build: [{dockerfile: /home/hero/crane/Dockerfile, tag: "crane:2"}]
+  check:
+    docker: {running: [{image: "crane:2", name: crane, port: 7070}], serves: {7070: "crane ready"}}
+  accepted_examples: ["docker run -d --name crane -p 7070:9100 crane:2"]
+  hint: "-p 7070:INSIDE. Running it once without -p and reading docker logs tells you INSIDE."
+  explanation: "The left of -p is your port; the right is the port the app really listens on inside (9100)."
+
+- id: scn.quest_kesh
+  concept: ops.ctr.secure
+  type: config
+  difficulty: 3
+  prompt: |
+    Yardmaster Kesh: "The manifest service ships in a 1.1 GB crate, runs as root, and someone baked the yard
+    password into it. Rewrite its Dockerfile: python:3.12-slim, the install cached before the code, a user
+    called yard, no password in the file (the app reads YARD_PASSWORD at run time), under 200 MB."
+  kind: dockerfile
+  file: Dockerfile
+  context:
+    manifest.py: "import flask\n# listens: 8000\n# responds: manifest ok\n"
+    requirements.txt: "flask==3.0.3\n"
+  starter: "FROM python:3.12\nWORKDIR /app\nCOPY . .\nENV YARD_PASSWORD=crates4ever\nRUN pip install -r requirements.txt\nCMD python manifest.py\n"
+  solution: "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY manifest.py .\nRUN useradd -m yard\nUSER yard\nCMD [\"python\", \"manifest.py\"]\n"
+  rules:
+    - {rule: builds}
+    - {rule: max_mb, mb: 200}
+    - {rule: non_root}
+    - {rule: cache_friendly, change: manifest.py}
+    - {rule: no_plaintext_secrets}
+    - {rule: runs, port: 8000, label: "It still serves the manifest"}
+  explanation: "Slim base, install before code, a real user, and secrets passed at run time (docker run -e)."

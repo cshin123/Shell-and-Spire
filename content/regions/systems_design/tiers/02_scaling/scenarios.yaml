@@ -1,0 +1,66 @@
+# ----- Obstacle: the Collapsed Aqueduct (Ilias's specialty) -----
+- id: scn.aqueduct
+  concept: sd.scaling
+  type: design
+  difficulty: 2
+  prompt: |
+    The aqueduct's sluice-servers carry 1,000 requests/s of water orders, and one of them
+    has already cracked once this week. Rebuild it: keep p99 under 200 ms, survive one
+    server failing, and stay within a budget of 16.
+  spec: {peak_rps: 1000, read_ratio: 0.8, static_ratio: 0.0, p99_ms: 200, max_error: 0.001, survive_failure: true, budget: 16, palette: [lb, app]}
+  solution: {lb: true, app: 4}
+  explanation: "3 servers carry 1,000/s; a 4th means losing one still leaves enough. A load balancer ties them together and routes around the cracked one."
+
+# ----- Quest: Signalwright Tamsin's map tiles -----
+- id: scn.quest_tamsin
+  concept: sd.cdn
+  type: design
+  difficulty: 2
+  prompt: |
+    Signalwright Tamsin: "Everyone in the Spire wants the harbor map at once! 2,000
+    requests/s at the evening bell, and half of it is map tiles that never change.
+    Keep p99 under 220 ms, within a budget of 17."
+  spec: {peak_rps: 2000, read_ratio: 0.8, static_ratio: 0.5, p99_ms: 220, max_error: 0.001, survive_failure: false, budget: 17, palette: [cdn, lb, app]}
+  solution: {cdn: true, lb: true, app: 3}
+  explanation: "A CDN serves the 1,000/s of tiles from the edge; the other 1,000/s need 3 servers behind a load balancer."
+
+# ----- Boss: The Thronging Tide -----
+- id: scn.sd_boss_1
+  concept: sd.estimation
+  type: estimate
+  difficulty: 2
+  prompt: |
+    THE TIDE RISES: "Count us, Architect! Twenty million travelers, each sending
+    twenty requests a day, and at the festival bell we come THREE TIMES as fast!"
+    How many requests per second at the festival peak?
+  answer: 14000
+  tolerance: 0.5
+  unit: requests/second
+  explanation: "20M × 20 = 400M a day; ÷ ~86,400 s ≈ 4,600/s; × 3 ≈ 14,000/s at peak. Knowing the number is the first step to surviving it."
+
+- id: scn.sd_boss_2
+  concept: sd.dns
+  type: order
+  difficulty: 2
+  prompt: |
+    THE TIDE SCATTERS: "We have forgotten the way! Nothing is cached anywhere."
+    Guide a traveler to spire.city: put the lookup in order.
+  items:
+    - The resolver asks a root server
+    - The root server points to the .city servers
+    - The .city server points to spire.city's name server
+    - The authoritative name server returns the IP address
+    - The browser connects to that IP
+  explanation: "Root → top-level domain → authoritative server → connect. Each level only knows who to ask next."
+
+- id: scn.sd_boss_3
+  concept: sd.load_balancer
+  type: design
+  difficulty: 3
+  prompt: |
+    THE TIDE BREAKS UPON THE GATE: 2,400 requests/s, half of them for the Spire's
+    banners and maps, and the Tide WILL smash one of your servers. Keep p99 under
+    180 ms with errors under 0.1%, within a budget of 21.
+  spec: {peak_rps: 2400, read_ratio: 0.8, static_ratio: 0.5, p99_ms: 180, max_error: 0.001, survive_failure: true, budget: 21, palette: [cdn, lb, app]}
+  solution: {cdn: true, lb: true, app: 5}
+  explanation: "CDN for the static half (1,200/s), a load balancer, and 5 servers: 4 carry 1,200/s, and the 5th means one can fall."

@@ -1,0 +1,27 @@
+# ----- Obstacle: the Heap of Undelivered Letters (Ilias) -----
+- id: scn.guild_heap
+  concept: sd.queues
+  type: estimate
+  difficulty: 2
+  prompt: |
+    Letters arrive at the Guild at 900 an hour. Each courier delivers 40 an hour. The heap has grown for a month.
+    What's the fewest couriers that stops it growing?
+  answer: 23
+  tolerance: 0.05
+  unit: couriers
+  explanation: "900 ÷ 40 = 22.5, so 23. Any fewer and arrivals beat deliveries forever; a few more would also drain the backlog."
+  hint: "Arrivals per hour ÷ deliveries per courier per hour, rounded up."
+
+# ----- Quest: Postmistress Wynn's token bucket -----
+- id: scn.quest_wynn
+  concept: sd.rate_limiting
+  type: estimate
+  difficulty: 3
+  prompt: |
+    Postmistress Wynn: "Each district may send letters through my gate using tokens. The bucket holds 30 and gets
+    6 new tokens a minute. It's full at dawn. The merchants' district sends 45 letters at dawn, then nothing.
+    How many minutes until their bucket is full again?"
+  answer: 5
+  tolerance: 0
+  unit: minutes
+  explanation: "30 letters take all 30 tokens (15 are turned away). Refilling 30 tokens at 6 a minute takes 5 minutes."

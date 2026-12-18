@@ -1,0 +1,503 @@
+# ---------- linux.net.addresses ----------
+- id: linux.net.addresses.001
+  concept: linux.net.addresses
+  type: shell
+  difficulty: 1
+  prompt: "Show this machine's network interfaces and their IP addresses."
+  setup: {}
+  check:
+    output_contains: ["10.0.0.5/24", "eth0"]
+  accepted_examples: ["ip addr", "ip a", "ip address show", "ip -br addr"]
+  explanation: "ip addr (ip a for short) lists every interface: lo (127.0.0.1) and eth0 (10.0.0.5/24) here."
+  hint: "The command is ip, and the object is addr."
+
+- id: linux.net.addresses.002
+  concept: linux.net.addresses
+  type: mc
+  difficulty: 1
+  prompt: "Which protocol fits a game sending 60 position updates a second, where a late update is useless anyway?"
+  options: ["UDP", "TCP", "ICMP", "SSH"]
+  answer: 0
+  wrong_explanations:
+    "TCP": "TCP resends lost packets and holds back everything behind them, so a stale update delays the fresh ones."
+    "ICMP": "ICMP carries control messages like ping, not application data."
+    "SSH": "SSH is an application protocol that runs over TCP."
+  explanation: "UDP sends each packet once, with no handshake or resending. Losing one update is fine when the next arrives 16 ms later."
+
+- id: linux.net.addresses.003
+  concept: linux.net.addresses
+  type: shell
+  difficulty: 2
+  prompt: |
+    You can reach machines on 10.0.0.x, but everything else says "Network is unreachable".
+    Look at the routing table, then fix it: the gateway is 10.0.0.1.
+  setup:
+    net: {no_default_route: true}
+  check:
+    sys: {route_default: 10.0.0.1}
+  accepted_examples: ["sudo ip route add default via 10.0.0.1", "sudo ip route add default via 10.0.0.1 dev eth0",
+                      "ip route; sudo ip route add default via 10.0.0.1"]
+  explanation: "Without a default route the kernel only knows the local network. ip route add default via GW sends everything else to the gateway."
+  hint: "ip route shows only the 10.0.0.0/24 line. Add a default route; changing routes needs sudo."
+
+- id: linux.net.addresses.004
+  concept: linux.net.addresses
+  type: fill
+  difficulty: 1
+  prompt: "Which port does HTTPS use by default?"
+  answers: ["443"]
+  explanation: "HTTP is 80, HTTPS is 443, SSH is 22, DNS is 53."
+
+- id: linux.net.addresses.005
+  concept: linux.net.addresses
+  type: mc
+  difficulty: 2
+  prompt: "eth0 has 10.0.0.5/24. Which address is on the SAME local network?"
+  options: ["10.0.0.200", "10.0.1.5", "10.1.0.5", "192.168.0.5"]
+  answer: 0
+  wrong_explanations:
+    "10.0.1.5": "/24 fixes the first three numbers: 10.0.0. This one is 10.0.1."
+    "10.1.0.5": "The second number differs, so it's a different network."
+    "192.168.0.5": "A completely different network: it goes through the gateway."
+  explanation: "/24 means the first 24 bits (three numbers) name the network: 10.0.0.0 to 10.0.0.255 are all local."
+
+# ---------- linux.net.sockets ----------
+- id: linux.net.sockets.001
+  concept: linux.net.sockets
+  type: shell
+  difficulty: 2
+  prompt: "lanternd won't start: \"Address already in use\" on port 8080. Find which program is listening on 8080 (show the processes too)."
+  setup:
+    procs:
+      - {cmd: "/usr/local/bin/oldbeacon --port 8080", pid: 3131}
+    net:
+      listen: [{port: 8080, proc: oldbeacon, pid: 3131, addr: "0.0.0.0"}]
+  check:
+    output_contains: ["oldbeacon", "8080"]
+  accepted_examples: ["ss -tlnp", "sudo ss -tlnp", "ss -ltnp", "sudo netstat -tlnp", "ss -tlnp | grep 8080"]
+  explanation: "ss -tlnp: TCP, listening, numeric ports, with the process. oldbeacon (pid 3131) still holds 8080."
+  hint: "ss with t, l, n and p."
+
+- id: linux.net.sockets.002
+  concept: linux.net.sockets
+  type: mc
+  difficulty: 2
+  prompt: "ss shows `LISTEN 0 128 127.0.0.1:5432`. A web server on ANOTHER machine can't connect to this database. Why?"
+  options: ["It only listens on localhost, so only this machine can connect", "Port 5432 is reserved for the kernel",
+            "The backlog of 128 is full", "TCP can't carry database traffic"]
+  answer: 0
+  wrong_explanations:
+    "Port 5432 is reserved for the kernel": "5432 is PostgreSQL's usual port; only ports under 1024 are privileged."
+    "The backlog of 128 is full": "128 is the queue LIMIT, and the 0 before it says nothing is waiting."
+    "TCP can't carry database traffic": "Databases talk over TCP all the time."
+  explanation: "127.0.0.1 is the loopback address. To accept other machines it must listen on 0.0.0.0 or the machine's own IP (listen_addresses in postgresql.conf)."
+
+- id: linux.net.sockets.003
+  concept: linux.net.sockets
+  type: fill
+  difficulty: 2
+  prompt: "Complete the command that lists listening TCP ports with numbers and processes:  ss -____"
+  answers: ["tlnp", "ltnp", "tlpn", "lntp", "ntlp", "pltn", "nltp", "tnlp", "lptn", "ptln"]
+  explanation: "t = TCP, l = listening, n = numeric, p = process. ss -tlnp is the one to remember."
+
+- id: linux.net.sockets.004
+  concept: linux.net.sockets
+  type: shell
+  difficulty: 2
+  prompt: "Is anything listening on port 5432 on this machine? Show the listening TCP sockets, numbers only."
+  setup:
+    services:
+      postgresql: {description: "PostgreSQL", active: active, enabled: true, port: 5432, addr: "127.0.0.1"}
+  check:
+    output_contains: ["127.0.0.1:5432"]
+  accepted_examples: ["ss -tln", "ss -tlnp", "sudo ss -tlnp", "ss -ltn"]
+  explanation: "With -n you see 5432, not the name postgresql. It's bound to 127.0.0.1, so only local programs can reach it."
+
+# ---------- linux.net.reachability ----------
+- id: linux.net.reachability.001
+  concept: linux.net.reachability
+  type: shell
+  difficulty: 1
+  prompt: "Is tower.signal up? Ping it, but stop after 3 packets."
+  setup:
+    net:
+      hosts:
+        tower.signal: {ip: 10.0.1.20, ms: 12, ports: {80: {}}}
+  check:
+    output_contains: ["3 packets transmitted, 3 received"]
+  accepted_examples: ["ping -c 3 tower.signal", "ping -c3 tower.signal"]
+  explanation: "-c 3 sends three and stops. Without -c, Linux ping runs until you press Ctrl+C."
+
+- id: linux.net.reachability.002
+  concept: linux.net.reachability
+  type: mc
+  difficulty: 2
+  prompt: "`curl http://vault.signal:8080` fails with \"Connection refused\" right away. What does that tell you?"
+  options: ["The host answered, but nothing is listening on port 8080", "A firewall is silently dropping the packets",
+            "The name vault.signal doesn't resolve", "There's no route to the host"]
+  answer: 0
+  wrong_explanations:
+    "A firewall is silently dropping the packets": "Dropped packets get NO answer, so you'd wait and then time out."
+    "The name vault.signal doesn't resolve": "That's \"Could not resolve host\" (curl exit 6)."
+    "There's no route to the host": "That's \"Network is unreachable\"."
+  explanation: "Refused = the machine is there and replied with a reset: no program holds that port. Check the service, and ss -tlnp on that host."
+
+- id: linux.net.reachability.003
+  concept: linux.net.reachability
+  type: shell
+  difficulty: 2
+  prompt: "The far beacon is unreachable. Find out at which router along the path the replies stop."
+  setup:
+    net:
+      hosts:
+        beacon.far: {ip: 10.9.0.7, up: false, hops: [10.0.0.1, 10.4.0.1, 10.8.0.1]}
+  check:
+    output_contains: ["10.8.0.1", "* * *"]
+  accepted_examples: ["traceroute beacon.far", "traceroute 10.9.0.7"]
+  explanation: "traceroute shows each hop. The replies reach 10.8.0.1 and then stop (* * *), so look beyond that router."
+
+- id: linux.net.reachability.004
+  concept: linux.net.reachability
+  type: mc
+  difficulty: 2
+  prompt: "ping tower.signal shows 100% packet loss, but `curl http://tower.signal` returns the page fine. Most likely?"
+  options: ["A firewall blocks ICMP (ping) but allows HTTP", "The web server is down", "DNS is broken", "The route is missing"]
+  answer: 0
+  wrong_explanations:
+    "The web server is down": "curl got the page, so it's up."
+    "DNS is broken": "curl resolved the name, and ping printed the address too."
+    "The route is missing": "Then curl couldn't connect either."
+  explanation: "Ping uses ICMP, which many firewalls drop. Ping failing doesn't prove a host is down; test the port you actually need."
+
+- id: linux.net.reachability.005
+  concept: linux.net.reachability
+  type: order
+  difficulty: 2
+  prompt: "The site won't load. Debug from the bottom layer up: put the checks in order."
+  items:
+    - "ip addr / ip route: do I have an address and a default route?"
+    - "getent hosts site.signal: does the name resolve?"
+    - "ping site.signal: is the host reachable?"
+    - "curl -v http://site.signal: does the port answer, with what status?"
+  explanation: "Work up the layers: local network, then names, then the host, then the service. Each step rules out everything below it."
+
+# ---------- linux.net.http ----------
+- id: linux.net.http.001
+  concept: linux.net.http
+  type: shell
+  difficulty: 1
+  prompt: "Fetch only the HEADERS (status line and headers, no body) of http://tower.signal/."
+  setup:
+    net:
+      hosts:
+        tower.signal: {ip: 10.0.1.20, ports: {80: {paths: {"/": [200, "<h1>The tower is lit</h1>"]}}}}
+  check:
+    output_contains: ["HTTP/1.1 200 OK"]
+    output_excludes: ["The tower is lit"]
+  accepted_examples: ["curl -I http://tower.signal/", "curl -sI http://tower.signal", "curl --head tower.signal"]
+  explanation: "-I sends a HEAD request: the server answers with the status and headers but no body."
+
+- id: linux.net.http.002
+  concept: linux.net.http
+  type: shell
+  difficulty: 2
+  prompt: "http://tower.signal/old has moved. Fetch it so that curl FOLLOWS the redirect and prints the new page."
+  setup:
+    net:
+      hosts:
+        tower.signal:
+          ip: 10.0.1.20
+          ports: {80: {paths: {"/old": [301, "", {Location: /new}], "/new": [200, "The new tower page"]}}}
+  check:
+    output_contains: ["The new tower page"]
+  accepted_examples: ["curl -L http://tower.signal/old", "curl -sL tower.signal/old", "curl --location tower.signal/old"]
+  explanation: "A 301 has an empty body and a Location header. -L makes curl follow it."
+  hint: "Without an option, curl prints the 301's (empty) body and stops."
+
+- id: linux.net.http.003
+  concept: linux.net.http
+  type: shell
+  difficulty: 2
+  prompt: "The health check script needs just the STATUS CODE of http://localhost:8080/health. Print only the code (silence the rest)."
+  setup:
+    net:
+      listen: [{port: 8080, proc: lanternd, pid: 812, addr: "127.0.0.1", paths: {"/health": [503, "draining"]}}]
+  check:
+    output_equals: "503"
+  accepted_examples: ["curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/health",
+                      "curl -so /dev/null -w '%{http_code}' localhost:8080/health"]
+  explanation: "-o /dev/null throws the body away, -s hides the progress, and -w '%{http_code}' prints the status."
+
+- id: linux.net.http.004
+  concept: linux.net.http
+  type: mc
+  difficulty: 2
+  prompt: "In a script, `curl http://svc/health` prints an error page but the script carries on as if all is well. Which option makes curl EXIT non-zero on a 500?"
+  options: ["-f", "-L", "-s", "-I"]
+  answer: 0
+  wrong_explanations:
+    "-L": "That follows redirects."
+    "-s": "That only hides progress and errors."
+    "-I": "That fetches headers only; the exit status is still 0."
+  explanation: "By default any HTTP response counts as success (exit 0). -f (--fail) exits 22 on 4xx and 5xx."
+
+- id: linux.net.http.005
+  concept: linux.net.http
+  type: shell
+  difficulty: 3
+  prompt: "The archive API at http://archive.signal/api/items needs the header `Authorization: Bearer warden`. Fetch it."
+  setup:
+    net:
+      hosts:
+        archive.signal:
+          ip: 10.0.2.9
+          ports:
+            80:
+              paths:
+                "/api/items": {status: 200, body: '["ledger","map"]', needs_header: "Authorization: Bearer warden"}
+  check:
+    output_contains: ['["ledger","map"]']
+  accepted_examples: ["curl -H 'Authorization: Bearer warden' http://archive.signal/api/items",
+                      "curl -s -H 'Authorization: Bearer warden' archive.signal/api/items"]
+  explanation: "-H adds a request header. Without it the API answers 401 Unauthorized."
+
+# ---------- linux.net.dns ----------
+- id: linux.net.dns.001
+  concept: linux.net.dns
+  type: shell
+  difficulty: 1
+  prompt: "Look up the address of tower.signal in DNS, showing just the answer."
+  setup:
+    net:
+      hosts:
+        tower.signal: {ip: 10.0.1.20}
+  check:
+    output_equals: "10.0.1.20"
+  accepted_examples: ["dig +short tower.signal", "dig tower.signal +short"]
+  explanation: "dig +short prints only the answer. Plain dig shows the whole reply, TTL included."
+
+- id: linux.net.dns.002
+  concept: linux.net.dns
+  type: shell
+  difficulty: 2
+  prompt: |
+    curl keeps reaching the OLD vault server (10.0.9.9), but dig says vault.signal is 10.0.3.3.
+    Something on THIS machine overrides DNS. Find it and fix it so vault.signal resolves to 10.0.3.3.
+  setup:
+    net:
+      hosts:
+        vault.signal: {ip: 10.0.3.3}
+      hosts_file: "127.0.0.1\tlocalhost\n127.0.1.1\trootholm\n10.0.9.9\tvault.signal\n"
+  check:
+    sys: {resolves: {vault.signal: 10.0.3.3}}
+  accepted_examples: ["sudo sed -i '/vault.signal/d' /etc/hosts", "sudo sed -i 's/10.0.9.9/10.0.3.3/' /etc/hosts",
+                      "cat /etc/hosts; sudo sed -i '/10.0.9.9/d' /etc/hosts"]
+  explanation: "/etc/hosts is checked before DNS, and dig ignores it. A stale line there wins until you remove it."
+  hint: "dig only asks DNS. Which file do programs read FIRST?"
+
+- id: linux.net.dns.003
+  concept: linux.net.dns
+  type: mc
+  difficulty: 2
+  prompt: "Which record type makes `www.signal` an ALIAS for `tower.signal`?"
+  options: ["CNAME", "A", "MX", "TXT"]
+  answer: 0
+  wrong_explanations:
+    "A": "An A record maps a name straight to an IPv4 address."
+    "MX": "MX says which server receives mail for a domain."
+    "TXT": "TXT holds text, like domain verification codes."
+  explanation: "A CNAME points one name at another name; the resolver then looks up that name's A record."
+
+- id: linux.net.dns.004
+  concept: linux.net.dns
+  type: shell
+  difficulty: 2
+  prompt: "Which server receives mail for the domain signal? Ask DNS for its MX record."
+  setup:
+    net:
+      dns: {signal: {MX: "10 raven.signal."}}
+  check:
+    output_contains: ["raven.signal"]
+  accepted_examples: ["dig signal MX", "dig +short signal MX", "dig MX signal +short"]
+  explanation: "dig NAME TYPE asks for a specific record type. The 10 is the priority: lower is tried first."
+
+- id: linux.net.dns.005
+  concept: linux.net.dns
+  type: mc
+  difficulty: 3
+  prompt: "You moved tower.signal to a new IP. Its A record had a TTL of 86400. Some travelers still reach the old IP hours later. Why?"
+  options: ["Resolvers may cache the old answer for up to a day", "DNS changes need a reboot of every client",
+            "The new record is invalid until the TTL is reset to 0", "The CNAME must be changed first"]
+  answer: 0
+  wrong_explanations:
+    "DNS changes need a reboot of every client": "Caches expire on their own when the TTL runs out."
+    "The new record is invalid until the TTL is reset to 0": "The new record is valid at once; old cached copies just haven't expired."
+    "The CNAME must be changed first": "There's no CNAME involved here."
+  explanation: "TTL = how long others may cache the answer. Lower the TTL a day BEFORE a planned move, so the switch spreads quickly."
+
+# ---------- linux.net.ssh ----------
+- id: linux.net.ssh.001
+  concept: linux.net.ssh
+  type: shell
+  difficulty: 2
+  prompt: |
+    You need to log in to tower.signal as wren without a password. Make yourself an ed25519 key pair,
+    then install the public key on the tower (wren's password will be typed for you, once).
+  setup:
+    net:
+      hosts:
+        tower.signal: {ip: 10.0.1.20, ports: {22: {ssh: {users: {wren: {password: true}}}}}}
+  check:
+    sys: {key_login: [wren@tower.signal]}
+  accepted_examples: ["ssh-keygen -t ed25519 -N '' && ssh-copy-id wren@tower.signal",
+                      "ssh-keygen -t ed25519; ssh-copy-id wren@tower.signal",
+                      "ssh-keygen && ssh-copy-id -i ~/.ssh/id_ed25519.pub wren@tower.signal"]
+  explanation: "ssh-keygen makes the pair; ssh-copy-id appends the .pub to wren's ~/.ssh/authorized_keys. From now on, ssh uses the key."
+  hint: "Two commands: one makes keys, one copies the public half over."
+
+- id: linux.net.ssh.002
+  concept: linux.net.ssh
+  type: mc
+  difficulty: 1
+  prompt: "Which file must NEVER leave your machine?"
+  options: ["~/.ssh/id_ed25519", "~/.ssh/id_ed25519.pub", "~/.ssh/known_hosts", "~/.ssh/authorized_keys"]
+  answer: 0
+  wrong_explanations:
+    "~/.ssh/id_ed25519.pub": "The .pub is the PUBLIC half: you hand it out to servers."
+    "~/.ssh/known_hosts": "That lists servers' public keys you've trusted: not secret."
+    "~/.ssh/authorized_keys": "That lists public keys allowed to log in to YOUR account: not secret."
+  explanation: "The file without .pub is the private key. Anyone who copies it can log in as you."
+
+- id: linux.net.ssh.003
+  concept: linux.net.ssh
+  type: shell
+  difficulty: 2
+  prompt: "Download notes.txt from wren's home on tower.signal into your current folder (your key is already installed)."
+  setup:
+    files:
+      /home/hero/.ssh/id_ed25519: {content: "(secret)\n", mode: "600"}
+      /home/hero/.ssh/id_ed25519.pub: "ssh-ed25519 AAAAheroKEY hero@rootholm\n"
+    net:
+      hosts:
+        tower.signal:
+          ip: 10.0.1.20
+          ports: {22: {ssh: {users: {wren: {keys: ["ssh-ed25519 AAAAheroKEY hero@rootholm"]}}}}}
+          files: {/home/wren/notes.txt: "Beacon three flickers at dusk.\n"}
+  check:
+    content: {/home/hero/notes.txt: "flickers"}
+  accepted_examples: ["scp wren@tower.signal:notes.txt .", "scp wren@tower.signal:/home/wren/notes.txt .",
+                      "rsync -av wren@tower.signal:notes.txt ."]
+  explanation: "scp SOURCE DEST, with the remote side written user@host:path. A relative remote path starts in that user's home."
+
+- id: linux.net.ssh.004
+  concept: linux.net.ssh
+  type: mc
+  difficulty: 2
+  prompt: "`rsync -av site/ wren@host:www/` versus `rsync -av site wren@host:www/`. What's the difference?"
+  options: ["With the slash, site's contents go into www/; without it you get www/site/",
+            "None: rsync ignores trailing slashes", "With the slash, only changed files are copied",
+            "Without the slash, rsync deletes extra files"]
+  answer: 0
+  wrong_explanations:
+    "None: rsync ignores trailing slashes": "It's one of rsync's best-known gotchas: the source's slash matters."
+    "With the slash, only changed files are copied": "rsync always copies only what changed."
+    "Without the slash, rsync deletes extra files": "Only --delete removes files at the destination."
+  explanation: "site/ means \"the contents of site\". site means \"the folder site itself\"."
+
+- id: linux.net.ssh.005
+  concept: linux.net.ssh
+  type: fill
+  difficulty: 2
+  prompt: "ssh refuses your key: \"UNPROTECTED PRIVATE KEY FILE! Permissions 0644 are too open.\" Fix it:  chmod ___ ~/.ssh/id_ed25519"
+  answers: ["600", "0600", "400", "u=rw,go=", "go-rwx"]
+  explanation: "A private key must be readable only by you: 600 (or 400). ssh won't use a key others could read."
+
+- id: linux.net.ssh.006
+  concept: linux.net.ssh
+  type: shell
+  difficulty: 2
+  prompt: "Run `uptime` ON tower.signal as wren, without opening an interactive session (your key is installed)."
+  setup:
+    files:
+      /home/hero/.ssh/id_ed25519.pub: "ssh-ed25519 AAAAheroKEY hero@rootholm\n"
+    net:
+      hosts:
+        tower.signal:
+          ip: 10.0.1.20
+          ports: {22: {ssh: {users: {wren: {keys: ["ssh-ed25519 AAAAheroKEY hero@rootholm"]}}}}}
+          commands: {uptime: " 09:12:44 up 41 days,  load average: 0.08, 0.05, 0.01"}
+  check:
+    output_contains: ["up 41 days"]
+  accepted_examples: ["ssh wren@tower.signal uptime", "ssh wren@tower.signal 'uptime'"]
+  explanation: "ssh user@host COMMAND runs the command there and prints its output here."
+
+# ---------- linux.net.firewall ----------
+- id: linux.net.firewall.001
+  concept: linux.net.firewall
+  type: shell
+  difficulty: 2
+  prompt: |
+    This web server has no firewall yet. Turn on ufw so it serves the web (80/tcp and 443/tcp)
+    and still lets you in by ssh. Allow before you enable!
+  setup: {}
+  check:
+    sys: {ufw: {enabled: true, allows: [22/tcp, 80/tcp, 443/tcp]}}
+  accepted_examples: ["sudo ufw allow ssh && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw enable",
+                      "sudo ufw allow 22/tcp; sudo ufw allow http; sudo ufw allow https; sudo ufw enable"]
+  explanation: "ufw denies incoming by default once enabled. Allowing ssh first keeps a remote session from being locked out."
+
+- id: linux.net.firewall.002
+  concept: linux.net.firewall
+  type: mc
+  difficulty: 2
+  prompt: "You're connected to a remote server by ssh. What happens if you run `sudo ufw enable` with no rules?"
+  options: ["New ssh connections are blocked; you may lock yourself out", "Nothing: ufw always allows ssh",
+            "ufw refuses to start without rules", "Only outgoing traffic is blocked"]
+  answer: 0
+  wrong_explanations:
+    "Nothing: ufw always allows ssh": "ufw has no built-in ssh exception; it even warns you before enabling."
+    "ufw refuses to start without rules": "It starts happily with just the default policy: deny incoming."
+    "Only outgoing traffic is blocked": "The default is the opposite: deny incoming, allow outgoing."
+  explanation: "The default policy denies incoming connections. Always `ufw allow ssh` before `ufw enable` on a remote machine."
+
+- id: linux.net.firewall.003
+  concept: linux.net.firewall
+  type: shell
+  difficulty: 3
+  prompt: |
+    The database port 5432 is open to anyone (rule 2). Lock it down: delete that rule,
+    and allow 5432 only from the app network 10.0.0.0/24.
+  setup:
+    net:
+      ufw: {enabled: true, rules: [[allow, "22/tcp", any], [allow, "5432", any]]}
+  check:
+    sys: {ufw: {enabled: true, not_allows: ["5432"], allows_from: {10.0.0.0/24: "5432"}}}
+  accepted_examples: ["sudo ufw delete 2 && sudo ufw allow from 10.0.0.0/24 to any port 5432",
+                      "sudo ufw delete allow 5432; sudo ufw allow from 10.0.0.0/24 to any port 5432 proto tcp"]
+  explanation: "ufw status numbered shows rule numbers; ufw delete N removes one. `from NET to any port P` opens a port to one network only."
+  hint: "sudo ufw status numbered first, to see which rule is which."
+
+- id: linux.net.firewall.004
+  concept: linux.net.firewall
+  type: mc
+  difficulty: 2
+  prompt: "A firewall DROPS packets to port 23 instead of REJECTING them. What does a client trying port 23 see?"
+  options: ["It waits, then times out", "\"Connection refused\" at once", "An HTTP 403", "The connection succeeds but is empty"]
+  answer: 0
+  wrong_explanations:
+    "\"Connection refused\" at once": "That's REJECT: the firewall answers with a reset."
+    "An HTTP 403": "Firewalls work below HTTP; they never send status codes."
+    "The connection succeeds but is empty": "Dropped packets never complete the TCP handshake."
+  explanation: "DROP discards silently, so the client keeps waiting until it gives up. That's why timeouts often mean \"firewall\"."
+
+- id: linux.net.firewall.005
+  concept: linux.net.firewall
+  type: multi
+  difficulty: 2
+  prompt: "Which of these are ways to manage the Linux kernel's packet filter (netfilter)?"
+  options: ["nft (nftables)", "iptables", "ufw", "firewall-cmd (firewalld)", "ss", "dig"]
+  answers: ["nft (nftables)", "iptables", "ufw", "firewall-cmd (firewalld)"]
+  wrong_explanations:
+    "ss": "ss only SHOWS sockets."
+    "dig": "dig asks DNS questions."
+  explanation: "nftables is the modern interface, iptables the older one; ufw and firewalld are friendlier front ends on top."

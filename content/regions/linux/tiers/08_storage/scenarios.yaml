@@ -1,0 +1,40 @@
+# ----- Obstacle: the Stalled Ore Cart (Maren) -----
+- id: scn.strata_cart
+  concept: linux.store.mount
+  type: shell
+  difficulty: 3
+  prompt: |
+    The lift's ledger disk is /dev/sdb1 (ext4, UUID 1c9e7a52-80f3-4b6d-9e21-5a4f0d3c8b17). It must be mounted
+    at /srv/lift, and come back by itself after every quake (reboot), without stopping the boot if it's missing.
+    Add it to /etc/fstab by UUID, then mount everything in fstab to prove the line works.
+  setup:
+    dirs: [/srv/lift]
+    storage:
+      disks:
+        sdb: {size: 20G, parts: {sdb1: {size: 20G, fstype: ext4, label: lift, uuid: "1c9e7a52-80f3-4b6d-9e21-5a4f0d3c8b17",
+                                        files: {/ledger.txt: "ore: 1200 tons\n"}}}}
+  check:
+    sys:
+      fstab: {/srv/lift: {device: sdb1, by_uuid: true, options: [nofail]}}
+      mounted: {/srv/lift: sdb1}
+  accepted_examples: ["echo 'UUID=1c9e7a52-80f3-4b6d-9e21-5a4f0d3c8b17 /srv/lift ext4 defaults,nofail 0 2' | sudo tee -a /etc/fstab && sudo mount -a",
+                      "sudo blkid /dev/sdb1; echo 'UUID=1c9e7a52-80f3-4b6d-9e21-5a4f0d3c8b17  /srv/lift  ext4  nofail  0  2' | sudo tee -a /etc/fstab; sudo mount -a"]
+  explanation: "One fstab line: UUID=... /srv/lift ext4 defaults,nofail 0 2. tee -a appends as root; mount -a tests it right away."
+  hint: "sudo echo ... >> /etc/fstab fails: the redirect isn't run as root. Pipe into sudo tee -a instead."
+
+# ----- Quest: Delver Hask's shortcut -----
+- id: scn.quest_hask
+  concept: linux.store.links
+  type: shell
+  difficulty: 2
+  prompt: |
+    Delver Hask: "I'm sick of typing /srv/strata/shafts/deep every morning. Give me a shortcut in my home called
+    `shaft` that leads straight there. Make it work from anywhere: use the full path."
+  setup:
+    dirs: [/srv/strata/shafts/deep]
+    files: {/srv/strata/shafts/deep/survey.txt: "seam 7: silver\n"}
+  check:
+    sys: {symlink: {/home/hero/shaft: /srv/strata/shafts/deep}}
+  accepted_examples: ["ln -s /srv/strata/shafts/deep ~/shaft", "ln -s /srv/strata/shafts/deep shaft",
+                      "ln -s /srv/strata/shafts/deep /home/hero/shaft"]
+  explanation: "ln -s TARGET NAME. With an absolute target, the link works wherever it's moved or read from."

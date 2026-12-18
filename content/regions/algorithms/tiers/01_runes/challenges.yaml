@@ -1,0 +1,205 @@
+# Algorithms, Tier 1: Reading the Runes.
+
+# ---------- alg.big_o ----------
+- id: alg.big_o.001
+  concept: alg.big_o
+  type: mc
+  difficulty: 1
+  prompt: "A buried engine takes 4n² + 30n + 9 steps on an input of size n. What is its Big-O?"
+  options: ["O(n²)", "O(4n²)", "O(n² + n)", "O(n)"]
+  answer: 0
+  wrong_explanations:
+    "O(4n²)": "Constants are dropped: O(4n²) is just O(n²)."
+    "O(n² + n)": "Smaller terms are dropped too: n² dominates n."
+  explanation: "Keep the fastest-growing term and drop its constant: 4n² + 30n + 9 is O(n²)."
+
+- id: alg.big_o.002
+  concept: alg.big_o
+  type: complexity
+  difficulty: 1
+  prompt: "A procedure reads every glyph of a scroll once and does 3 small checks on each, plus 500 steps of setup. What's its time complexity?"
+  answers: ["n"]
+  explanation: "3n + 500 steps: drop the constant factor and the constant term. O(n)."
+
+- id: alg.big_o.003
+  concept: alg.big_o
+  type: mc
+  difficulty: 2
+  prompt: "n = 1,000,000 and you have about a second of Python (roughly 10⁷ simple steps). Which approach can finish?"
+  options: ["O(n log n)", "O(n²)", "O(n² log n)", "O(2ⁿ)"]
+  answer: 0
+  wrong_explanations:
+    "O(n²)": "10¹² steps: hours, not a second."
+  explanation: "n log n ≈ 1,000,000 × 20 = 2 × 10⁷ steps: about right. n² is 10¹², far too slow."
+
+# ---------- alg.loop_counting ----------
+- id: alg.loop_counting.001
+  concept: alg.loop_counting
+  type: complexity
+  difficulty: 1
+  prompt: "What's the time complexity of this procedure?"
+  code: |
+    for i in range(n):
+        for j in range(i):
+            total += grid[i][j]
+  answers: ["n^2"]
+  wrong_explanations:
+    "n log n": "The inner loop runs i times, not log n: 0 + 1 + ... + (n-1) ≈ n²/2."
+  explanation: "The inner loop runs 0, 1, 2, ... n-1 times: about n²/2 in total, which is O(n²)."
+
+- id: alg.loop_counting.002
+  concept: alg.loop_counting
+  type: complexity
+  difficulty: 1
+  prompt: "What's the time complexity of this procedure?"
+  code: |
+    steps = 0
+    while n > 1:
+        n = n // 2
+        steps += 1
+  answers: ["log n"]
+  explanation: "n halves every time round the loop, so it runs about log₂ n times. O(log n)."
+
+- id: alg.loop_counting.003
+  concept: alg.loop_counting
+  type: complexity
+  difficulty: 2
+  prompt: "What's the time complexity of this procedure?"
+  code: |
+    for i in range(n):
+        j = 1
+        while j < n:
+            j = j * 2
+            marks += 1
+  answers: ["n log n"]
+  explanation: "The outer loop runs n times; each time, j doubles until it reaches n: log n steps. n × log n = O(n log n)."
+
+- id: alg.loop_counting.004
+  concept: alg.loop_counting
+  type: complexity
+  difficulty: 2
+  prompt: "names has n items and banned is a LIST of m items. What's the time complexity?"
+  code: |
+    kept = []
+    for name in names:
+        if name not in banned:
+            kept.append(name)
+  answers: ["n*m", "m*n"]
+  wrong_explanations:
+    "n": "`name not in banned` scans the whole list every time: that's a hidden loop of m."
+  explanation: "`in` on a list is a hidden O(m) loop, done n times: O(n·m). Make banned a set and it's O(n + m)."
+
+# ---------- alg.cases ----------
+- id: alg.cases.001
+  concept: alg.cases
+  type: mc
+  difficulty: 1
+  prompt: "You search an unsorted list of n relics, front to back, for one relic. What's the WORST case, and when does it happen?"
+  options:
+    - "O(n): the relic is last, or not there at all"
+    - "O(1): the relic is first"
+    - "O(log n): you check half each time"
+    - "O(n²): you check every pair"
+  answer: 0
+  explanation: "In the worst case you look at every relic: O(n). The best case (it's first) is O(1), but you can't count on luck."
+
+- id: alg.cases.002
+  concept: alg.cases
+  type: mc
+  difficulty: 2
+  prompt: "Quicksort always picks the FIRST item as its pivot. Which input makes it slowest?"
+  options:
+    - "A list that's already sorted"
+    - "A list in random order"
+    - "A list with all-different values"
+    - "A very short list"
+  answer: 0
+  explanation: "With sorted input, the first item is the smallest, so every split is lopsided (0 and n-1 items): O(n²). Random pivots avoid this, giving O(n log n) on average."
+
+- id: alg.cases.003
+  concept: alg.cases
+  type: trace
+  difficulty: 1
+  prompt: "How many times does `x == target` get checked when target is NOT in a list of 8 items?"
+  code: |
+    def find(items, target):
+        for i, x in enumerate(items):
+            if x == target:
+                return i
+        return -1
+  answers: ["8"]
+  explanation: "When the target is missing, every item is checked before returning -1: 8 checks. That's the worst case, O(n)."
+
+# ---------- alg.amortized ----------
+- id: alg.amortized.001
+  concept: alg.amortized
+  type: mc
+  difficulty: 1
+  prompt: "A Python list sometimes has to copy everything into a bigger block when you append. So what's the cost of append()?"
+  options:
+    - "O(1) amortized: the rare copies average out over many appends"
+    - "O(n) every time, because of the copying"
+    - "O(log n), because the size doubles"
+    - "O(n²) in total for every append"
+  answer: 0
+  explanation: "Capacity doubles, so copies happen at sizes 1, 2, 4, 8, ...: under 2n copies for n appends. Spread out, each append is O(1) amortized."
+
+- id: alg.amortized.002
+  concept: alg.amortized
+  type: multi
+  difficulty: 2
+  prompt: "Which of these take O(n) time EACH on a Python list of n items? Choose all that apply."
+  options:
+    - "items.insert(0, x)"
+    - "items.pop(0)"
+    - "x in items"
+    - "items.append(x)"
+    - "items.pop()"
+    - "items[i] = x"
+  answers: ["items.insert(0, x)", "items.pop(0)", "x in items"]
+  wrong_explanations:
+    "items.append(x)": "O(1) amortized: it writes into spare room at the end."
+    "items.pop()": "Popping from the END is O(1): nothing shifts."
+    "items[i] = x": "Indexing is O(1)."
+  explanation: "Changing the FRONT shifts every other item, and `in` scans the list. Use collections.deque for a fast front, or a set for fast `in`."
+
+- id: alg.amortized.003
+  concept: alg.amortized
+  type: trace
+  difficulty: 2
+  prompt: "A growable array starts empty with room for 1 item. Whenever it's full, it doubles its room and copies every item across. After 9 appends, how many item-copies have happened in total?"
+  answers: ["15"]
+  explanation: "Copies happen when appending the 2nd (copy 1), 3rd (copy 2), 5th (copy 4) and 9th item (copy 8): 1 + 2 + 4 + 8 = 15. Under 2n, so O(1) per append, amortized."
+
+# ---------- alg.constraints ----------
+- id: alg.constraints.001
+  concept: alg.constraints
+  type: mc
+  difficulty: 1
+  prompt: "The engine's inscription reads: 1 ≤ n ≤ 100,000. What's the slowest complexity that will safely pass?"
+  options: ["O(n log n)", "O(n²)", "O(n³)", "O(2ⁿ)"]
+  answer: 0
+  wrong_explanations:
+    "O(n²)": "100,000² = 10¹⁰ steps: far too slow."
+  explanation: "n log n ≈ 1.7 × 10⁶ steps: comfortable. n² = 10¹⁰: the trap. So look for a sort, a dict, a window or two pointers."
+
+- id: alg.constraints.002
+  concept: alg.constraints
+  type: mc
+  difficulty: 2
+  prompt: "Choose which relics to carry: n ≤ 18 relics, and you must try to find the best subset. Is trying every subset OK?"
+  options:
+    - "Yes: 2¹⁸ ≈ 262,000 subsets is quick"
+    - "No: exponential time is never acceptable"
+    - "Only in C, not in Python"
+    - "Only if the relics are sorted first"
+  answer: 0
+  explanation: "Small n is a hint! 2¹⁸ ≈ 2.6 × 10⁵ subsets, each checked quickly, runs in well under a second. Exponential is fine when n is tiny."
+
+- id: alg.constraints.003
+  concept: alg.constraints
+  type: order
+  difficulty: 1
+  prompt: "Order these growth rates from SLOWEST-growing to FASTEST-growing."
+  items: ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n²)", "O(2ⁿ)"]
+  explanation: "1 < log n < n < n log n < n² < 2ⁿ. Each step up the ladder is a big jump once n is large."

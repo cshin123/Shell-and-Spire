@@ -1,0 +1,203 @@
+# Each concept is one unit of learning with its own spaced-repetition schedule.
+# The lesson is what Old Thessaly teaches the first time you meet the concept,
+# and what the Codex shows afterwards.
+
+- id: linux.fs.hierarchy
+  name: The Filesystem Tree
+  summary: Linux has one tree that starts at / and standard places for things.
+  lesson: |
+    Linux has no drive letters. Everything hangs from ONE tree whose top is
+    called "root" and written as a single slash: /
+
+    The standard branches (the Filesystem Hierarchy Standard):
+      /etc       system-wide configuration files (text you can read)
+      /home      one folder per user: /home/hero is yours
+      /root      the home of the root (admin) user, not the same as /
+      /var       data that changes: logs live in /var/log
+      /tmp       temporary files, often wiped at reboot
+      /usr       installed programs and libraries (/usr/bin)
+      /bin       essential commands like ls and cp
+      /dev       devices (disks, terminals) shown as files
+      /proc      a live window into running processes and the kernel
+
+    A Warden's rule of thumb: "Config in /etc, logs in /var/log, your things
+    in /home." When something breaks, you look in /var/log. When you want
+    to change how something behaves, you look in /etc.
+
+    In Linux nearly everything is a file, even devices and process info.
+    That's why the same few commands (ls, cat, cd) take you so far.
+
+- id: linux.fs.paths
+  name: Absolute and Relative Paths
+  summary: Paths from / are absolute; paths from where you stand are relative.
+  lesson: |
+    A path names a place in the tree.
+
+    ABSOLUTE paths start with / and work from anywhere:
+      /home/hero/notes.txt
+
+    RELATIVE paths start from your current directory (where you "stand"):
+      notes.txt          a file right here
+      maps/old.txt       inside the maps folder here
+
+    Special names:
+      .      this directory
+      ..     the parent directory (one level up)
+      ~      your home directory (/home/hero)
+
+    Examples, standing in /home/hero/maps:
+      ..            means /home/hero
+      ../notes.txt  means /home/hero/notes.txt
+      ../../        means /home
+      ~/notes.txt   means /home/hero/notes.txt from ANYWHERE
+
+    Interview tip: scripts should usually use absolute paths, because a
+    script can be started from any directory.
+
+- id: linux.nav.pwd_cd
+  name: Moving Around (pwd, cd)
+  summary: pwd shows where you are; cd moves you.
+  lesson: |
+    The shell always has a "current working directory". Commands with
+    relative paths act from there.
+
+      pwd            print working directory: shows where you stand
+      cd /var/log    move to an absolute path
+      cd maps        move into a folder inside the current one
+      cd ..          move up one level
+      cd             (no argument) go home, to ~
+      cd ~           also go home
+      cd -           go back to the previous directory (real shells)
+
+    Your prompt often shows the current directory too:
+      hero@rootholm:~/maps$
+    Here ~/maps means /home/hero/maps.
+
+    If cd says "Not a directory", you tried to enter a file. If it says
+    "Permission denied", you lack the x (search) permission on that
+    directory. You'll learn about that in the Sealed Vaults.
+
+- id: linux.nav.ls
+  name: Looking Around (ls)
+  summary: ls lists directory contents; -a shows hidden, -l shows details.
+  lesson: |
+    ls lists what's in a directory (the current one if you give no path).
+
+      ls             names only
+      ls -a          include hidden entries: names starting with a dot,
+                     like .bashrc, plus . and ..
+      ls -l          long format, one entry per line
+      ls -la         both (flags can be combined)
+      ls /etc        list another directory without moving
+
+    Reading ls -l:
+      -rw-r--r--  hero  hero  1204  notes.txt
+      drwxr-xr-x  hero  hero  4096  maps
+      ^ type: - is a file, d is a directory
+       ^^^^^^^^^ permissions: owner, group, others
+                  owner group  size  name
+
+    Hidden files are just files whose names start with "." They're hidden
+    to keep config files (.bashrc, .ssh) out of the way, not for security.
+
+- id: linux.files.create
+  name: Creating Files and Directories
+  summary: mkdir makes directories (-p for nested); touch makes empty files.
+  lesson: |
+    Two incantations bring things into being:
+
+      mkdir maps               create a directory
+      mkdir a b c              create several at once
+      mkdir -p logs/2026/dec   create the whole chain, making any missing
+                               parents. No error if it already exists.
+      touch notes.txt          create an empty file (or update the
+                               "modified" time of an existing one)
+
+    Without -p, mkdir fails if a parent is missing:
+      mkdir logs/2026/dec
+      mkdir: cannot create directory 'logs/2026/dec': No such file or directory
+
+    -p is also "idempotent": running it twice is safe. That property
+    matters a lot in scripts and in DevOps. You'll hear the word again.
+
+- id: linux.files.copy_move
+  name: Copying and Moving (cp, mv)
+  summary: cp copies (-r for directories); mv moves AND renames.
+  lesson: |
+    cp copies. mv moves, and mv is also how you rename.
+
+      cp notes.txt backup.txt       copy a file to a new name
+      cp notes.txt maps/            copy into a directory (keeps the name)
+      cp -r maps maps_backup        copy a directory and everything in it
+      mv draft.txt final.txt        RENAME (there is no "rename" command)
+      mv final.txt archive/         move into a directory
+      mv a.txt b.txt archive/       move several; the last argument is
+                                    the destination
+
+    Without -r, cp refuses directories:
+      cp: -r not specified; omitting directory 'maps'
+
+    mv never needs -r: moving a directory just re-links it in the tree.
+
+    Careful: if the destination file exists, cp and mv overwrite it
+    without asking. Add -i ("interactive") to be asked first.
+
+- id: linux.files.remove
+  name: Removing (rm, rmdir)
+  summary: rm deletes files; rm -r deletes directories; rmdir only empty ones.
+  lesson: |
+    Removing is easy. Undoing it is impossible.
+
+      rm old.txt          delete a file. There is NO recycle bin.
+      rm -r old_maps      delete a directory and everything inside it
+      rm -f maybe.txt     "force": no error if it's missing, no prompts
+      rmdir empty_dir     delete a directory only if it's empty
+      rm -i *.txt         ask before each deletion
+
+    rm on a directory without -r fails:
+      rm: cannot remove 'old_maps': Is a directory
+
+    Wardens fear one incantation above all: rm -rf with the wrong path.
+    Check pwd and your path before you run it. A stray space, as in
+    "rm -rf / tmp/junk", is a classic disaster.
+
+- id: linux.view.files
+  name: Reading Files (cat, head, tail, less)
+  summary: cat prints all; head/tail print the start/end; less pages through.
+  lesson: |
+    Four ways to read a file, each for a different job:
+
+      cat notes.txt           print the whole file
+      cat a.txt b.txt         print several, one after another
+      head notes.txt          first 10 lines
+      head -n 3 notes.txt     first 3 lines
+      tail notes.txt          last 10 lines
+      tail -n 5 app.log       last 5 lines (newest log entries!)
+      tail -f app.log         keep watching as new lines arrive (real shells)
+      less big.log            scroll through a big file: q quits, / searches
+
+    When to use what:
+    - Small file? cat.
+    - Huge log? Don't cat it. Use less, or tail for the newest entries.
+    - Watching a live service? tail -f.
+
+    Logs are appended to the END of the file, so tail is the incident
+    responder's best friend.
+
+- id: linux.help.man
+  name: Getting Help (man, --help)
+  summary: man shows a command's manual; --help shows a quick usage summary.
+  lesson: |
+    No one memorizes every flag. Wardens know where to look.
+
+      man ls          the full manual page for ls
+                      (space = next page, / = search, q = quit)
+      ls --help       a shorter usage summary (most GNU commands)
+      man -k copy     search manual descriptions for "copy" (apropos)
+      type cd         tells you if something is a builtin, alias or program
+
+    Manual sections you'll see: man 1 is commands, man 5 is file formats
+    (man 5 passwd), man 8 is admin commands.
+
+    In interviews and on the job, "I'd check the man page" is a perfectly
+    good answer. Knowing HOW to find out matters more than memorizing.

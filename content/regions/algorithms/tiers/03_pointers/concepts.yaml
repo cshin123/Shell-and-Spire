@@ -1,0 +1,124 @@
+- id: alg.opposite_pointers
+  name: Opposite-End Pointers
+  summary: "One pointer at each end of a sorted list or string, walking inwards."
+  lesson: |
+    Put lo at the start and hi at the end, and move them towards
+    each other until they meet.
+
+      lo, hi = 0, len(a) - 1
+      while lo < hi:
+          ...look at a[lo] and a[hi]...
+          ...move lo up, or hi down (or both)...
+
+    Each step discards one element for good, so it's O(n) time and
+    O(1) space.
+
+    PAIR SUM in a SORTED list:
+      too small → lo += 1 (the only way to get bigger)
+      too big   → hi -= 1
+    PALINDROME: compare a[lo] and a[hi], then move both.
+    REVERSE in place: swap a[lo] and a[hi], move both.
+
+    The key question: "why is it safe to throw this element away?"
+    For pair sum: if a[lo] + a[hi] is too small, a[lo] is too small
+    even with the BIGGEST partner, so it can never be in a pair.
+
+- id: alg.fast_slow
+  name: Fast and Slow Pointers
+  summary: "Two pointers at different speeds: find a loop, or the middle."
+  lesson: |
+    Move one pointer ONE step and another TWO steps at a time
+    (Floyd's tortoise and hare).
+
+    LOOP DETECTION: if the path loops, the fast pointer laps the
+    slow one and they MEET. If it ends, fast reaches the end first.
+
+      slow = fast = start
+      while fast is not None and next(fast) is not None:
+          slow = next(slow)
+          fast = next(next(fast))
+          if slow == fast:
+              return True        # a loop
+      return False
+
+    MIDDLE: when fast reaches the end, slow is halfway.
+
+    Why bother, when a set of visited nodes would work? The set
+    costs O(n) memory; two pointers cost O(1).
+
+    This works on anything with a "next": linked lists (Tier 4),
+    and arrays where nxt[i] says where to go from i.
+
+- id: alg.fixed_window
+  name: Fixed-Size Sliding Window
+  summary: "A window of k items slides along: add the one entering, remove the one leaving."
+  lesson: |
+    "The best sum (or average, or count) of any k consecutive items."
+
+    Summing each window from scratch is O(n·k). Instead, SLIDE:
+
+      window = sum(a[:k])
+      best = window
+      for i in range(k, len(a)):
+          window += a[i] - a[i - k]   # one in, one out
+          best = max(best, window)
+
+    Each step is O(1), so the whole thing is O(n).
+
+    Off-by-one check: when the window ends at i, it starts at
+    i - k + 1, so the item that just LEFT is a[i - k].
+
+    It works for anything you can add and remove: sums, counts of a
+    letter, a dict of counts (for "anagram of p inside s").
+
+- id: alg.variable_window
+  name: Variable-Size Sliding Window
+  summary: "Grow on the right; shrink from the left while the window breaks the rule."
+  lesson: |
+    "The LONGEST (or shortest) stretch that satisfies a rule."
+
+      lo = 0
+      for hi in range(len(a)):
+          add a[hi] to the window
+          while the window breaks the rule:
+              remove a[lo]; lo += 1
+          best = max(best, hi - lo + 1)
+
+    Every item enters once and leaves at most once: O(n), even with
+    the inner while loop.
+
+    Rules that fit: "sum ≤ budget" (with NON-NEGATIVE numbers),
+    "no repeated letters", "at most k distinct", "at most k zeros".
+
+    It needs the rule to be monotonic: if a window breaks it, any
+    bigger window containing it breaks it too. (With negative
+    numbers, "sum ≤ budget" isn't monotonic, so you need prefix
+    sums instead.)
+
+    For "shortest window that satisfies X", shrink WHILE it still
+    satisfies X, and record the length inside the loop.
+
+- id: alg.dedup_inplace
+  name: In-Place Deduplication
+  summary: "A slow write pointer and a fast read pointer compact a sorted list."
+  lesson: |
+    The read/write pointer trick for sorted lists:
+
+      k = 1                        # relics[:k] is the answer so far
+      for i in range(1, len(a)):
+          if a[i] != a[k - 1]:     # new value?
+              a[k] = a[i]
+              k += 1
+      return k
+
+    i (fast) reads every item; k (slow) marks where the next KEPT
+    item goes. Because the list is sorted, duplicates sit together,
+    so "new" just means "different from the last one kept".
+
+    Variations:
+      keep at most 2 of each:  compare with a[k - 2]
+      remove a value:          keep a[i] if a[i] != val
+      unsorted input:          use a set of seen values (O(n) space)
+
+    Why not a.pop(i) or a.remove(x)? Each shifts everything after it,
+    so the loop becomes O(n²).

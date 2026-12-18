@@ -1,0 +1,521 @@
+# ---------- linux.text.redirect ----------
+- id: linux.text.redirect.001
+  concept: linux.text.redirect
+  type: shell
+  difficulty: 1
+  prompt: "Save the list of files in /etc/wards into a file called wards.txt in your home."
+  setup:
+    cwd: /home/hero
+    files:
+      /etc/wards/north.ward: "n"
+      /etc/wards/east.ward: "e"
+  check:
+    content: {/home/hero/wards.txt: "north.ward"}
+  accepted_examples: ["ls /etc/wards > wards.txt", "ls /etc/wards > ~/wards.txt"]
+  explanation: "> sends a command's stdout into a file instead of the screen, creating (or emptying) the file first."
+  hint: "Run ls, then point its output at the file with >."
+
+- id: linux.text.redirect.002
+  concept: linux.text.redirect
+  type: shell
+  difficulty: 2
+  prompt: "Add the line \"patrol returned\" to the END of watch.log, keeping what's already in it."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/watch.log: "gate opened\nlantern lit\n"
+  check:
+    content_equals: {/home/hero/watch.log: "gate opened\nlantern lit\npatrol returned"}
+  accepted_examples: ["echo 'patrol returned' >> watch.log", "echo \"patrol returned\" >> watch.log"]
+  explanation: ">> appends. A single > would have wiped the log and left only the new line."
+  hint: "One > replaces. Two append."
+
+- id: linux.text.redirect.003
+  concept: linux.text.redirect
+  type: shell
+  difficulty: 2
+  prompt: "List /vault and /home/hero together with `ls /vault /home/hero`, but hide the error about /vault (you can't read it). Only the good output should appear."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/map.txt: "m"
+      /vault/secret: {content: "s", owner: root}
+    modes: {/vault: "700"}
+  check:
+    output_contains: ["map.txt"]
+    output_excludes: ["Permission denied"]
+    allow_fail: true
+  accepted_examples: ["ls /vault /home/hero 2>/dev/null", "ls /vault /home/hero 2> /dev/null"]
+  explanation: "Errors travel on stderr (stream 2). 2>/dev/null sends them into the void and leaves stdout alone."
+  hint: "Errors are stream number 2. /dev/null swallows anything."
+
+- id: linux.text.redirect.004
+  concept: linux.text.redirect
+  type: mc
+  difficulty: 2
+  prompt: "You want BOTH the output and the errors of ./build.sh in build.log. Which works?"
+  options: ["./build.sh > build.log 2>&1", "./build.sh 2>&1 > build.log", "./build.sh 2> build.log", "./build.sh | build.log"]
+  answer: 0
+  wrong_explanations:
+    "./build.sh 2>&1 > build.log": "Order matters: 2>&1 is read first, while stdout still points at the screen, so the errors go to the screen."
+    "./build.sh 2> build.log": "That saves only the errors."
+    "./build.sh | build.log": "A pipe feeds another COMMAND. build.log isn't one."
+  explanation: "Read redirections left to right: > build.log points stdout at the file, then 2>&1 points stderr wherever stdout is now: the same file."
+
+- id: linux.text.redirect.005
+  concept: linux.text.redirect
+  type: fill
+  difficulty: 1
+  prompt: "Which special file swallows everything written to it? Give its full path."
+  answers: ["/dev/null"]
+  explanation: "/dev/null discards whatever you write and reads as empty. cmd 2>/dev/null is the usual way to silence errors."
+
+# ---------- linux.text.pipes ----------
+- id: linux.text.pipes.001
+  concept: linux.text.pipes
+  type: shell
+  difficulty: 1
+  prompt: "How many entries are there in /etc/runes? Print just the number, using a pipe."
+  setup:
+    cwd: /home/hero
+    files:
+      /etc/runes/a: "x"
+      /etc/runes/b: "x"
+      /etc/runes/c: "x"
+      /etc/runes/d: "x"
+  check:
+    output_equals: "4"
+    must_use: ["|"]
+  accepted_examples: ["ls /etc/runes | wc -l"]
+  explanation: "ls lists one name per line when its output goes into a pipe, and wc -l counts lines."
+  hint: "List them, then count the lines of that list."
+
+- id: linux.text.pipes.002
+  concept: linux.text.pipes
+  type: shell
+  difficulty: 2
+  prompt: "Show only the first 2 lines of tides.log that contain \"high\"."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/tides.log: "06:00 low\n09:10 high\n12:20 low\n15:30 high\n21:40 high\n"
+  check:
+    output_equals: "09:10 high\n15:30 high"
+  accepted_examples: ["grep high tides.log | head -n 2", "grep high tides.log | head -2"]
+  explanation: "grep picks the matching lines, and head keeps the first two of what flows in."
+
+- id: linux.text.pipes.003
+  concept: linux.text.pipes
+  type: mc
+  difficulty: 2
+  prompt: "In  `ls /nowhere /etc | wc -l`, what happens to ls's error message about /nowhere?"
+  options: ["It still appears on the screen", "wc counts it as a line", "It's thrown away", "It stops the pipeline"]
+  answer: 0
+  wrong_explanations:
+    "wc counts it as a line": "Only stdout flows through the pipe. The error is on stderr."
+    "It's thrown away": "Nothing silences it: stderr still goes to the terminal."
+    "It stops the pipeline": "Each command runs anyway. The pipeline doesn't stop."
+  explanation: "| only carries stdout. To send errors down the pipe too, write 2>&1 before the |."
+
+- id: linux.text.pipes.004
+  concept: linux.text.pipes
+  type: shell
+  difficulty: 3
+  prompt: "Sort names.txt and BOTH save the result in sorted.txt AND show it on screen, in one pipeline."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/names.txt: "wren\nmaren\nbram\n"
+  check:
+    content: {/home/hero/sorted.txt: "bram\nmaren\nwren"}
+    output_contains: ["bram"]
+  accepted_examples: ["sort names.txt | tee sorted.txt"]
+  explanation: "tee writes its input to a file and passes it on to stdout, like a T-junction in a pipe."
+  hint: "There's a command named after a pipe fitting shaped like a T."
+
+# ---------- linux.text.grep ----------
+- id: linux.text.grep.001
+  concept: linux.text.grep
+  type: shell
+  difficulty: 1
+  prompt: "Show every line of guard.log that mentions \"error\", in ANY case (error, Error, ERROR)."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/guard.log: "08:00 ok\n08:10 Error: torch out\n08:20 ok\n08:30 ERROR: gate stuck\n08:40 error count 2\n"
+  check:
+    output_equals: "08:10 Error: torch out\n08:30 ERROR: gate stuck\n08:40 error count 2"
+  accepted_examples: ["grep -i error guard.log"]
+  explanation: "-i makes grep ignore case."
+
+- id: linux.text.grep.002
+  concept: linux.text.grep
+  type: shell
+  difficulty: 2
+  prompt: "Count the lines in settings.conf that are NOT comments (comments start with #). Print just the number."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/settings.conf: "# the gate\nport=80\n# who\nuser=warden\nmode=night\n"
+  check:
+    output_equals: "3"
+  accepted_examples: ["grep -vc '^#' settings.conf", "grep -v '^#' settings.conf | wc -l", "grep -cv '^#' settings.conf"]
+  explanation: "^# means \"# at the START of the line\". -v keeps the lines that DON'T match, and -c counts them."
+  hint: "^ anchors a pattern to the start of the line. -v inverts."
+
+- id: linux.text.grep.003
+  concept: linux.text.grep
+  type: shell
+  difficulty: 2
+  prompt: "Which files anywhere under ./tomes mention \"ember\"? Print only their names."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/tomes/fire.txt: "the ember glows\n"
+      /home/hero/tomes/ice.txt: "cold\n"
+      /home/hero/tomes/old/hearth.txt: "an ember remains\nanother ember\n"
+  check:
+    output_equals: "tomes/fire.txt\ntomes/old/hearth.txt"
+  accepted_examples: ["grep -rl ember tomes", "grep -lr ember tomes", "grep -r -l ember tomes"]
+  explanation: "-r searches every file under a folder, and -l prints each matching FILE once instead of the lines."
+
+- id: linux.text.grep.004
+  concept: linux.text.grep
+  type: mc
+  difficulty: 2
+  prompt: "Which pattern matches lines that consist ONLY of digits, like 2048?"
+  options: ["'^[0-9]*$'", "'[0-9]'", "'^[0-9]'", "'[0-9]*'"]
+  answer: 0
+  wrong_explanations:
+    "'[0-9]'": "That matches any line with at least one digit anywhere, like \"room 4\"."
+    "'^[0-9]'": "That only says the line STARTS with a digit."
+    "'[0-9]*'": "* allows zero digits, so this matches every line."
+  explanation: "^ and $ pin the pattern to the start and end, so the whole line must be [0-9]*. (That also matches an empty line; [0-9][0-9]* or -E '^[0-9]+$' would need at least one.)"
+
+- id: linux.text.grep.005
+  concept: linux.text.grep
+  type: fill
+  difficulty: 2
+  prompt: "grep -w cat matches \"cat\" as a whole word. Which flag would make grep print only the COUNT of matching lines?  grep ___ cat pets.txt"
+  answers: ["-c"]
+  explanation: "-c counts matching lines instead of printing them."
+
+# ---------- linux.text.find ----------
+- id: linux.text.find.001
+  concept: linux.text.find
+  type: shell
+  difficulty: 1
+  prompt: "Find every file ending in .scroll anywhere under ./library."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/library/a.scroll: "a"
+      /home/hero/library/b.txt: "b"
+      /home/hero/library/deep/c.scroll: "c"
+  check:
+    output_equals: "./library/a.scroll\n./library/deep/c.scroll"
+  accepted_examples: ["find ./library -name '*.scroll'"]
+  explanation: "find walks the whole tree. Quote the pattern so the shell doesn't expand * first."
+
+- id: linux.text.find.002
+  concept: linux.text.find
+  type: shell
+  difficulty: 2
+  prompt: "The camp folder is littered with .tmp files at every depth. Delete them all with ONE find command, and nothing else."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/camp/a.tmp: "x"
+      /home/hero/camp/tent/b.tmp: "x"
+      /home/hero/camp/tent/map.txt: "keep"
+      /home/hero/camp/fire/c.tmp: "x"
+  check:
+    absent: [/home/hero/camp/a.tmp, /home/hero/camp/tent/b.tmp, /home/hero/camp/fire/c.tmp]
+    is_file: [/home/hero/camp/tent/map.txt]
+    must_use: ["find"]
+  accepted_examples: ["find camp -name '*.tmp' -delete", "find camp -name '*.tmp' -exec rm {} \\;"]
+  explanation: "-delete removes each match. (rm *.tmp would only look in one folder.)"
+  hint: "find ... -name '*.tmp', then add an action."
+
+- id: linux.text.find.003
+  concept: linux.text.find
+  type: shell
+  difficulty: 2
+  prompt: "List the files under /var/archive that haven't been changed in more than 90 days."
+  setup:
+    cwd: /home/hero
+    files:
+      /var/archive/census_old.csv: {content: "x", age: 400}
+      /var/archive/notes.txt: {content: "x", age: 3}
+      /var/archive/2019/tally.log: {content: "x", age: 120}
+  check:
+    output_equals: "/var/archive/2019/tally.log\n/var/archive/census_old.csv"
+  accepted_examples: ["find /var/archive -type f -mtime +90", "find /var/archive -mtime +90"]
+  explanation: "-mtime +90 means modified MORE than 90 days ago. -90 would mean within the last 90 days."
+
+- id: linux.text.find.004
+  concept: linux.text.find
+  type: mc
+  difficulty: 2
+  prompt: "Which finds FOLDERS (not files) named logs?"
+  options: ["find . -type d -name logs", "find . -name logs -type f", "find . -dir logs", "ls -R | grep logs"]
+  answer: 0
+  wrong_explanations:
+    "find . -name logs -type f": "-type f means regular files."
+    "find . -dir logs": "There is no -dir test."
+    "ls -R | grep logs": "That shows any line mentioning logs, folders and files alike."
+  explanation: "-type d keeps directories, -type f keeps files. Tests combine with AND."
+
+# ---------- linux.text.sort_count ----------
+- id: linux.text.sort_count.001
+  concept: linux.text.sort_count
+  type: shell
+  difficulty: 2
+  prompt: "visitors.txt lists a name for every visit. Show each name ONCE, in alphabetical order."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/visitors.txt: "wren\nbram\nwren\nmaren\nbram\nwren\n"
+  check:
+    output_equals: "bram\nmaren\nwren"
+  accepted_examples: ["sort visitors.txt | uniq", "sort -u visitors.txt"]
+  explanation: "uniq only removes ADJACENT duplicates, so sort first. sort -u does both."
+
+- id: linux.text.sort_count.002
+  concept: linux.text.sort_count
+  type: shell
+  difficulty: 3
+  prompt: "Who visited MOST? Count each name in visitors.txt and show the counts, biggest first."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/visitors.txt: "wren\nbram\nwren\nmaren\nbram\nwren\n"
+  check:
+    output_equals: "      3 wren\n      2 bram\n      1 maren"
+  accepted_examples: ["sort visitors.txt | uniq -c | sort -rn", "sort visitors.txt | uniq -c | sort -nr"]
+  explanation: "sort groups the names, uniq -c counts each group, sort -rn puts the biggest number first."
+  hint: "sort, count each run, then sort the counts numerically, reversed."
+
+- id: linux.text.sort_count.003
+  concept: linux.text.sort_count
+  type: mc
+  difficulty: 2
+  prompt: "sizes.txt holds 9, 100 and 20, one per line. What does plain `sort sizes.txt` print?"
+  options: ["100, 20, 9", "9, 20, 100", "100, 9, 20", "20, 9, 100"]
+  answer: 0
+  wrong_explanations:
+    "9, 20, 100": "That's sort -n. Plain sort compares text, character by character."
+    "100, 9, 20": "Text order compares the first characters: 1 < 2 < 9."
+    "20, 9, 100": "Text order compares the first characters: 1 < 2 < 9."
+  explanation: "Without -n, sort compares characters: \"1\" < \"2\" < \"9\", so 100 comes first. Use sort -n for numbers."
+
+- id: linux.text.sort_count.004
+  concept: linux.text.sort_count
+  type: shell
+  difficulty: 1
+  prompt: "How many lines are in ledger.txt? Print ONLY the number (no file name)."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/ledger.txt: "a\nb\nc\nd\ne\nf\ng\n"
+  check:
+    output_equals: "7"
+  accepted_examples: ["wc -l < ledger.txt", "cat ledger.txt | wc -l"]
+  explanation: "wc -l FILE prints the count and the name. Fed through stdin, wc has no name to print."
+  hint: "wc only prints a file name when it was given one as an argument."
+
+# ---------- linux.text.cut_tr ----------
+- id: linux.text.cut_tr.001
+  concept: linux.text.cut_tr
+  type: shell
+  difficulty: 2
+  prompt: "Print just the user NAMES from /etc/passwd (the first field; fields are separated by :)."
+  setup:
+    cwd: /home/hero
+  check:
+    output_equals: "root\nhero"
+  accepted_examples: ["cut -d: -f1 /etc/passwd", "cut -d ':' -f 1 /etc/passwd", "awk -F: '{print $1}' /etc/passwd"]
+  explanation: "-d: splits each line on colons and -f1 keeps the first field."
+
+- id: linux.text.cut_tr.002
+  concept: linux.text.cut_tr
+  type: shell
+  difficulty: 2
+  prompt: "Show the contents of shout.txt in ALL CAPITALS."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/shout.txt: "hold the gate\n"
+  check:
+    output_equals: "HOLD THE GATE"
+  accepted_examples: ["tr a-z A-Z < shout.txt", "cat shout.txt | tr a-z A-Z", "tr '[:lower:]' '[:upper:]' < shout.txt"]
+  explanation: "tr translates each character of SET1 to the matching one in SET2. It only reads stdin, so give it the file with < or a pipe."
+  hint: "tr won't take a file name. Feed it."
+
+- id: linux.text.cut_tr.003
+  concept: linux.text.cut_tr
+  type: fill
+  difficulty: 2
+  prompt: "From roster.csv (name,guild,gold) print fields 1 and 3:  cut -d, -f___ roster.csv"
+  answers: ["1,3", "1,3 "]
+  explanation: "-f takes a list: 1,3 for those two fields, or a range like 2-4."
+
+# ---------- linux.text.sed ----------
+- id: linux.text.sed.001
+  concept: linux.text.sed
+  type: shell
+  difficulty: 2
+  prompt: "In gate.conf, change EVERY \"closed\" to \"open\" in the file itself."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/gate.conf: "north=closed\nsouth=closed\nwest=open\n"
+  check:
+    content_equals: {/home/hero/gate.conf: "north=open\nsouth=open\nwest=open"}
+  accepted_examples: ["sed -i 's/closed/open/g' gate.conf", "sed -i 's/closed/open/' gate.conf"]
+  explanation: "s/closed/open/ substitutes; -i writes the result back into the file instead of printing it."
+  hint: "sed's s command, plus the flag that edits in place."
+
+- id: linux.text.sed.002
+  concept: linux.text.sed
+  type: shell
+  difficulty: 2
+  prompt: "Print only lines 2 to 4 of chant.txt."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/chant.txt: "one\ntwo\nthree\nfour\nfive\n"
+  check:
+    output_equals: "two\nthree\nfour"
+  accepted_examples: ["sed -n '2,4p' chant.txt", "head -4 chant.txt | tail -3"]
+  explanation: "-n turns off sed's normal printing, then 2,4p prints just that range."
+
+- id: linux.text.sed.003
+  concept: linux.text.sed
+  type: mc
+  difficulty: 2
+  prompt: "What does `sed 's/a/o/' song.txt` do to the line \"banana\"?"
+  options: ["Prints \"bonana\"", "Prints \"bonono\"", "Changes the file to \"bonana\"", "Prints \"banano\""]
+  answer: 0
+  wrong_explanations:
+    "Prints \"bonono\"": "That needs the g flag: s/a/o/g."
+    "Changes the file to \"bonana\"": "Without -i, sed only prints. The file is untouched."
+    "Prints \"banano\"": "s replaces the FIRST match on the line, not the last."
+  explanation: "Without g, s replaces the first match on each line. Without -i, the result is printed and the file stays as it was."
+
+- id: linux.text.sed.004
+  concept: linux.text.sed
+  type: shell
+  difficulty: 2
+  prompt: "Show watch.conf WITHOUT its comment lines (lines starting with #), using sed."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/watch.conf: "# night watch\nhours=8\n# guards\nguards=3\n"
+  check:
+    output_equals: "hours=8\nguards=3"
+    must_use: ["sed"]
+  accepted_examples: ["sed '/^#/d' watch.conf"]
+  explanation: "/^#/ selects lines starting with #, and d deletes them from the output."
+
+# ---------- linux.text.awk ----------
+- id: linux.text.awk.001
+  concept: linux.text.awk
+  type: shell
+  difficulty: 2
+  prompt: "trade.log lines look like \"DAY ITEM AMOUNT\". Print only the ITEM column."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/trade.log: "mon salt 12\ntue rope 4\nwed salt 7\n"
+  check:
+    output_equals: "salt\nrope\nsalt"
+  accepted_examples: ["awk '{print $2}' trade.log", "cut -d' ' -f2 trade.log"]
+  explanation: "awk splits each line on spaces; $2 is the second field."
+
+- id: linux.text.awk.002
+  concept: linux.text.awk
+  type: shell
+  difficulty: 3
+  prompt: "Print the TOTAL of the AMOUNT column (the 3rd field) of trade.log."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/trade.log: "mon salt 12\ntue rope 4\nwed salt 7\n"
+  check:
+    output_equals: "23"
+  accepted_examples: ["awk '{s += $3} END {print s}' trade.log", "awk '{sum+=$3} END{print sum}' trade.log"]
+  explanation: "The main block adds each line's $3 to s; END runs once after the last line and prints it."
+  hint: "Add up in the main block. Print in END."
+
+- id: linux.text.awk.003
+  concept: linux.text.awk
+  type: shell
+  difficulty: 2
+  prompt: "Show the lines of trade.log whose AMOUNT (3rd field) is more than 5."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/trade.log: "mon salt 12\ntue rope 4\nwed salt 7\n"
+  check:
+    output_equals: "mon salt 12\nwed salt 7"
+  accepted_examples: ["awk '$3 > 5' trade.log", "awk '$3 > 5 {print}' trade.log", "awk '$3>5 {print $0}' trade.log"]
+  explanation: "A pattern with no action prints the matching lines. $3 > 5 compares as numbers."
+
+- id: linux.text.awk.004
+  concept: linux.text.awk
+  type: fill
+  difficulty: 2
+  prompt: "In awk, which built-in variable holds the current LINE number?"
+  answers: ["NR"]
+  explanation: "NR is the record (line) number. NF is the number of fields on the line, and $NF is the last field."
+
+# ---------- linux.text.xargs ----------
+- id: linux.text.xargs.001
+  concept: linux.text.xargs
+  type: shell
+  difficulty: 2
+  prompt: "doomed.txt lists file names, one per line. Delete exactly those files, using a pipe into xargs."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/doomed.txt: "old1.bak\nold2.bak\n"
+      /home/hero/old1.bak: "x"
+      /home/hero/old2.bak: "x"
+      /home/hero/keep.bak: "x"
+  check:
+    absent: [/home/hero/old1.bak, /home/hero/old2.bak]
+    is_file: [/home/hero/keep.bak, /home/hero/doomed.txt]
+    must_use: ["xargs"]
+  accepted_examples: ["cat doomed.txt | xargs rm", "xargs rm < doomed.txt"]
+  explanation: "rm doesn't read stdin. xargs turns the lines it reads into rm's arguments: rm old1.bak old2.bak."
+
+- id: linux.text.xargs.002
+  concept: linux.text.xargs
+  type: mc
+  difficulty: 2
+  prompt: "Why doesn't `find . -name '*.tmp' | rm` delete anything?"
+  options: ["rm takes names as arguments and ignores stdin", "find prints nothing into a pipe", "rm needs -r for files", "The pipe runs before find"]
+  answer: 0
+  wrong_explanations:
+    "find prints nothing into a pipe": "find prints the paths just fine. rm just never reads them."
+    "rm needs -r for files": "-r is only for folders."
+    "The pipe runs before find": "Both sides run together; that isn't the problem."
+  explanation: "rm, cp, mkdir and chmod only take arguments. xargs (or find -exec) turns a list into arguments."
+
+- id: linux.text.xargs.003
+  concept: linux.text.xargs
+  type: shell
+  difficulty: 3
+  prompt: "Make every .sh file under ./tools executable (for its owner), using find's own -exec."
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/tools/build.sh: {content: "#!/bin/bash\n", mode: "644"}
+      /home/hero/tools/old/clean.sh: {content: "#!/bin/bash\n", mode: "644"}
+      /home/hero/tools/readme.txt: {content: "x", mode: "644"}
+  check:
+    mode: {/home/hero/tools/build.sh: "744", /home/hero/tools/old/clean.sh: "744", /home/hero/tools/readme.txt: "644"}
+    must_use: ["-exec"]
+  accepted_examples: ["find tools -name '*.sh' -exec chmod u+x {} \\;", "find tools -name '*.sh' -exec chmod u+x {} +"]
+  explanation: "-exec runs a command for each match, with {} replaced by the path. \\; ends the command."

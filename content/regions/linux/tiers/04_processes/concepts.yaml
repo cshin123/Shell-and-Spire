@@ -1,0 +1,123 @@
+- id: linux.proc.ps
+  name: Processes and ps
+  summary: "Every running program is a process with a PID. ps aux, top, pgrep."
+  lesson: |
+    A PROCESS is a running program. Each has:
+
+      PID    its process ID, a number
+      PPID   its PARENT's PID: the process that started it
+      USER   who it runs as
+      STAT   its state (R running, S sleeping, T stopped, Z zombie)
+
+    PID 1 (init, usually systemd) starts everything else at boot.
+
+      ps              processes in THIS terminal
+      ps aux          every process, with %CPU, %MEM and STAT
+      ps -ef          every process, with PPID
+      ps -u maren     maren's processes
+      pgrep nginx     just the PIDs of processes named nginx
+      top             a live view, busiest first (q quits)
+
+    To find one process:  ps aux | grep miner
+    (grep will often find itself too: "grep miner" is a process as well.)
+
+    /proc/PID/ holds the kernel's live view of each process.
+
+- id: linux.proc.signals
+  name: Signals and kill
+  summary: "kill sends a signal: TERM asks, KILL forces, HUP reloads, STOP pauses."
+  lesson: |
+    kill doesn't really "kill". It sends a SIGNAL.
+
+      kill 4242         send TERM (15): "please finish up and exit"
+      kill -9 4242      send KILL (9): the kernel ends it at once
+      kill -HUP 4242    HUP (1): many daemons reload their config
+      kill -STOP 4242   pause it      kill -CONT 4242   resume it
+      kill -l           list the signals
+
+    A process can catch TERM, tidy up (save files, close connections)
+    and exit, or even ignore it. Nobody can catch or ignore KILL. So:
+    TERM first, KILL only if it won't go. KILL skips the clean-up.
+
+    By name instead of PID:  pkill miner   killall miner
+
+    You may signal only your OWN processes. Other users' (and root's)
+    need sudo: "Operation not permitted" otherwise.
+
+    Ctrl+C sends INT to the program in front. Ctrl+Z sends TSTP (stop).
+
+- id: linux.proc.jobs
+  name: Jobs and the Background
+  summary: "cmd & runs in the background; jobs, fg, bg, kill %1, nohup."
+  lesson: |
+    Normally the shell waits for each command. Add & and it doesn't:
+
+      sleep 300 &           [1] 4120   (job 1, PID 4120)
+      jobs                  list this shell's jobs
+      fg %1                 bring job 1 to the front
+      Ctrl+Z                stop (pause) the front job
+      bg %1                 let a stopped job carry on in the background
+      kill %1               signal a job by its job number
+
+    When you log out, the shell sends HUP to its jobs, and most programs
+    die. To keep something running after you leave:
+
+      nohup ./long_task.sh &      ignores HUP; output goes to nohup.out
+      disown %1                   forget a job you already started
+
+    (For real long-running services, use systemd, in the Keep of
+    Daemons. Or a terminal multiplexer like tmux.)
+
+- id: linux.proc.states
+  name: Process States, Zombies and Orphans
+  summary: "R S D T Z. A zombie waits for its parent; an orphan is adopted by init."
+  lesson: |
+    The STAT column of ps aux:
+
+      R   running (or ready to run)
+      S   sleeping: waiting for something (input, a timer). Most are.
+      D   uninterruptible sleep: stuck waiting on disk or network I/O
+      T   stopped (Ctrl+Z, or SIGSTOP)
+      Z   zombie: finished, but not yet collected by its parent
+
+    When a process exits, it leaves a tiny record (its exit status) for
+    its parent to collect with wait(). Until the parent does, the dead
+    child is a ZOMBIE: <defunct> in ps.
+
+    You can't kill a zombie: it's already dead. Fix or kill the PARENT.
+    Then init adopts the zombie and collects it.
+
+    If a parent dies first, its living children become ORPHANS. init
+    (PID 1) adopts them; their PPID becomes 1. That's normal and fine.
+
+    A few zombies are harmless. Thousands mean a buggy parent that
+    never waits, and they can fill the process table.
+
+- id: linux.proc.env
+  name: Environment Variables
+  summary: "export makes a variable visible to programs you start. PATH, HOME, env."
+  lesson: |
+    A shell variable lives only in this shell:
+
+      guild=wardens          (no spaces around =)
+      echo $guild
+
+    EXPORT it and every program this shell starts gets a copy:
+
+      export EDITOR=nano
+      env                    list exported variables
+      printenv HOME          print one
+
+    The copy is one-way: a child can't change its parent's variables.
+    That's why a script that runs  cd /tmp  or  export X=1  doesn't
+    change YOUR shell. (source script.sh runs it in your shell instead.)
+
+    Just for one command:   LANG=C sort names
+
+    Important ones:
+      PATH   where the shell looks for commands, separated by :
+      HOME   your home folder      USER  your name
+      PWD    where you are         SHELL your shell
+
+    "command not found" for a program you just installed? Check that
+    its folder is in $PATH:   export PATH="$PATH:/opt/tool/bin"

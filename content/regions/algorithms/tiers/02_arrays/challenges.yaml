@@ -1,0 +1,203 @@
+# Algorithms, Tier 2: Arrays, Strings & Hashing.
+
+# ---------- alg.traversal ----------
+- id: alg.traversal.001
+  concept: alg.traversal
+  type: code
+  problem: longest_run
+
+- id: alg.traversal.002
+  concept: alg.traversal
+  type: fix
+  difficulty: 2
+  prompt: "This procedure should move every zero to the end of the list, in place, keeping the other values in order. It works, but it's O(n²). Which line is to blame, and what replaces it?"
+  code: |
+    def sink_the_sand(nums):
+        zeros = 0
+        for x in list(nums):
+            if x == 0:
+                nums.remove(x)
+                zeros += 1
+        nums.extend([0] * zeros)
+  bug_line: 5
+  fixes:
+    - "(rewrite with a write pointer: nums[write] = x for each non-zero x)"
+    - "nums.pop()"
+    - "nums.remove(0)"
+    - "del nums[0]"
+  answer: "(rewrite with a write pointer: nums[write] = x for each non-zero x)"
+  wrong_explanations:
+    "nums.pop()": "That removes the LAST item, not the zero."
+    "nums.remove(0)": "Same as before: remove scans and shifts the list, O(n) each time."
+    "del nums[0]": "Deleting from the front shifts everything: still O(n) each time."
+  explanation: "remove() searches and shifts the list every time: O(n) inside an O(n) loop. A write pointer copies each kept value forward once: O(n)."
+
+- id: alg.traversal.003
+  concept: alg.traversal
+  type: trace
+  difficulty: 1
+  prompt: "What does this return for heights = [2, 7, 3, 9, 4]?"
+  code: |
+    def biggest_climb(heights):
+        best = 0
+        for i in range(1, len(heights)):
+            best = max(best, heights[i] - heights[i - 1])
+        return best
+  answers: ["6"]
+  explanation: "The steps are +5, -4, +6, -5. The biggest climb between neighbours is 6 (3 → 9)."
+
+# ---------- alg.prefix_sums ----------
+- id: alg.prefix_sums.001
+  concept: alg.prefix_sums
+  type: trace
+  difficulty: 1
+  prompt: "nums = [3, 1, 4, 1]. Write out the prefix array built by this code (comma-separated)."
+  code: |
+    prefix = [0]
+    for x in nums:
+        prefix.append(prefix[-1] + x)
+  answers: ["0, 3, 4, 8, 9", "[0, 3, 4, 8, 9]", "0,3,4,8,9", "[0,3,4,8,9]"]
+  explanation: "Start at 0, then keep adding: 0, 3, 3+1 = 4, 4+4 = 8, 8+1 = 9."
+
+- id: alg.prefix_sums.002
+  concept: alg.prefix_sums
+  type: mc
+  difficulty: 2
+  prompt: "prefix[i] holds the sum of the first i values (prefix[0] = 0). Which gives the sum of nums[lo] through nums[hi], inclusive?"
+  options:
+    - "prefix[hi + 1] - prefix[lo]"
+    - "prefix[hi] - prefix[lo]"
+    - "prefix[hi] - prefix[lo - 1]"
+    - "prefix[hi + 1] - prefix[lo + 1]"
+  answer: 0
+  wrong_explanations:
+    "prefix[hi] - prefix[lo]": "That leaves out nums[hi]: prefix[hi] only covers indexes 0 to hi-1."
+    "prefix[hi] - prefix[lo - 1]": "Off by one twice over, and it breaks when lo = 0."
+  explanation: "prefix[hi + 1] covers 0..hi; subtracting prefix[lo] removes 0..lo-1. What's left is exactly lo..hi."
+
+- id: alg.prefix_sums.003
+  concept: alg.prefix_sums
+  type: code
+  problem: range_sums
+
+# ---------- alg.hash_counting ----------
+- id: alg.hash_counting.001
+  concept: alg.hash_counting
+  type: mc
+  label: Name the pattern
+  difficulty: 1
+  prompt: "Does any rune appear twice on the tablet? n can be 1,000,000. What fits best?"
+  options:
+    - "A set of runes seen so far: stop at the first repeat"
+    - "Compare every rune with every other rune"
+    - "For each rune, count it with tablet.count(rune)"
+    - "Binary search for each rune"
+  answer: 0
+  wrong_explanations:
+    "Compare every rune with every other rune": "O(n²): 10¹² comparisons."
+    "For each rune, count it with tablet.count(rune)": "count() scans the whole tablet each time: O(n²)."
+    "Binary search for each rune": "Binary search needs sorted data, and still costs O(n log n) at best."
+  explanation: "'Seen before?' is a set's job: O(1) per check, O(n) in total."
+
+- id: alg.hash_counting.002
+  concept: alg.hash_counting
+  type: code
+  problem: first_lone_glyph
+
+- id: alg.hash_counting.003
+  concept: alg.hash_counting
+  type: complexity
+  difficulty: 2
+  prompt: "What's the time complexity of this procedure, for a list of n talismans?"
+  code: |
+    def has_twin(talismans):
+        for t in talismans:
+            if talismans.count(t) > 1:
+                return True
+        return False
+  answers: ["n^2"]
+  explanation: "count() walks the whole list, and it's called up to n times: O(n²). A set makes it O(n)."
+
+- id: alg.hash_counting.004
+  concept: alg.hash_counting
+  type: parsons
+  problem: matching_pairs
+
+# ---------- alg.two_sum ----------
+- id: alg.two_sum.001
+  concept: alg.two_sum
+  type: code
+  problem: find_pair
+
+- id: alg.two_sum.002
+  concept: alg.two_sum
+  type: fix
+  difficulty: 2
+  prompt: "find_pair([3, 8, 1], 6) should find no pair (and return []), but this version returns [0, 0]. Which line is wrong?"
+  code: |
+    def find_pair(coins, fare):
+        where = {}
+        for j, c in enumerate(coins):
+            where[c] = j
+            if fare - c in where:
+                return [where[fare - c], j]
+        return []
+  bug_line: 4
+  fixes:
+    - "(move this line below the if, so c is stored after the lookup)"
+    - "where[c] = j + 1"
+    - "where[fare - c] = j"
+    - "where[c] = c"
+  answer: "(move this line below the if, so c is stored after the lookup)"
+  explanation: "Storing c BEFORE the lookup lets a coin pair with itself (3 + 3 = 6). Look up first, then store."
+
+- id: alg.two_sum.003
+  concept: alg.two_sum
+  type: mc
+  label: Name the pattern
+  difficulty: 2
+  prompt: "Given n ≤ 200,000 signal heights (not sorted), count the pairs whose heights differ by exactly k. What approach fits?"
+  options:
+    - "One pass with a dict of counts, looking up x - k and x + k"
+    - "Check every pair"
+    - "Two pointers from both ends, without sorting"
+    - "A fixed-size sliding window of k items"
+  answer: 0
+  wrong_explanations:
+    "Check every pair": "O(n²) is too slow at 200,000."
+    "Two pointers from both ends, without sorting": "Two pointers need the order to mean something: sorted input."
+    "A fixed-size sliding window of k items": "k is a difference in VALUE, not a number of items."
+  explanation: "Complement lookup: for each x, the partners are x - k and x + k. A dict of counts of what you've seen answers each in O(1)."
+
+# ---------- alg.string_building ----------
+- id: alg.string_building.001
+  concept: alg.string_building
+  type: mc
+  difficulty: 1
+  prompt: "Why do Python and Java programmers collect pieces in a list (or StringBuilder) and join at the end, instead of writing s = s + piece in a loop?"
+  options:
+    - "Strings are immutable: each + copies the whole string so far, which can make the loop O(n²)"
+    - "The + operator is not allowed on strings inside loops"
+    - "join() sorts the pieces"
+    - "Lists use less memory than strings"
+  answer: 0
+  explanation: "A new string is built for every +, copying everything so far. join() copies each piece once: O(total length)."
+
+- id: alg.string_building.002
+  concept: alg.string_building
+  type: code
+  problem: pack_runs
+
+- id: alg.string_building.003
+  concept: alg.string_building
+  type: trace
+  difficulty: 1
+  prompt: "What does this return for word = \"oasis\"?"
+  code: |
+    def shout_vowels(word):
+        out = []
+        for ch in word:
+            out.append(ch.upper() if ch in "aeiou" else ch)
+        return "".join(out)
+  answers: ["OAsIs", "\"OAsIs\"", "'OAsIs'"]
+  explanation: "Vowels become capitals, everything else is kept: o→O, a→A, s, i→I, s."

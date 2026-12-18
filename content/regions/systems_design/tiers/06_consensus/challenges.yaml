@@ -1,0 +1,347 @@
+# ---------- sd.cap ----------
+- id: sd.cap.001
+  concept: sd.cap
+  type: mc
+  difficulty: 2
+  prompt: "The network splits the Spire's bank cluster in two. The smaller side can't reach a majority. A CP system will..."
+  options: ["Refuse writes on the smaller side until the split heals", "Accept writes on both sides and merge later",
+            "Shut down both sides", "Pretend the network is fine"]
+  answer: 0
+  wrong_explanations:
+    "Accept writes on both sides and merge later": "That's choosing Availability (AP)."
+    "Shut down both sides": "The majority side can carry on safely."
+    "Pretend the network is fine": "That's how two sides end up with different balances."
+  explanation: "CP keeps one truth: the side that can't be sure it's current stops answering. Some users get errors; nobody gets a wrong balance."
+
+- id: sd.cap.002
+  concept: sd.cap
+  type: mc
+  difficulty: 2
+  prompt: "Which feature can most safely choose AVAILABILITY over consistency during a partition?"
+  options: ["The count of likes on a post", "A bank account balance", "Seats left on a ship", "A unique username registry"]
+  answer: 0
+  wrong_explanations:
+    "A bank account balance": "Two sides spending the same gold is a real loss."
+    "Seats left on a ship": "Both sides could sell the last seat."
+    "A unique username registry": "Both sides could hand out the same name."
+  explanation: "A like count that's briefly off by a few hurts nobody, and it can be merged later. Money, stock and uniqueness need consistency."
+
+- id: sd.cap.003
+  concept: sd.cap
+  type: mc
+  difficulty: 3
+  prompt: "PACELC says: Else (no partition), Latency or Consistency. What's the trade-off in NORMAL times?"
+  options: ["Waiting for replicas to confirm each write makes it consistent but slower",
+            "Consistency is free when the network is healthy", "Latency only matters during partitions",
+            "Replicas can't lag without a partition"]
+  answer: 0
+  wrong_explanations:
+    "Consistency is free when the network is healthy": "Coordination still costs round-trips on every write."
+    "Latency only matters during partitions": "Users feel latency on every request."
+    "Replicas can't lag without a partition": "Asynchronous replication lags all the time."
+  explanation: "Even with no failure, strong consistency means waiting for other nodes. Systems that answer from one replica are faster but may be stale."
+
+- id: sd.cap.004
+  concept: sd.cap
+  type: multi
+  difficulty: 2
+  prompt: "Which usually behave as CP (consistent, may refuse during a split)?"
+  options: ["etcd", "ZooKeeper", "A single-leader SQL cluster with synchronous failover", "DNS", "A shopping cart that merges both sides"]
+  answers: ["etcd", "ZooKeeper", "A single-leader SQL cluster with synchronous failover"]
+  wrong_explanations:
+    "DNS": "DNS serves cached, possibly stale answers: it chooses availability."
+    "A shopping cart that merges both sides": "Accepting writes on both sides and merging is AP."
+  explanation: "Consensus stores (etcd, ZooKeeper) and leader-based SQL clusters refuse rather than diverge; DNS and mergeable carts stay up."
+
+# ---------- sd.consistency ----------
+- id: sd.consistency.001
+  concept: sd.consistency
+  type: mc
+  difficulty: 2
+  prompt: "A traveler renames their character, the page reloads, and the OLD name shows. Reads go to replicas. Which guarantee is missing?"
+  options: ["Read-your-writes", "Strong consistency for everyone", "Partition tolerance", "Monotonic writes"]
+  answer: 0
+  wrong_explanations:
+    "Strong consistency for everyone": "That would fix it too, but it's far more than needed: only the writer needs to see it."
+    "Partition tolerance": "Nothing is partitioned; a replica is just behind."
+    "Monotonic writes": "That's about the order of one user's writes, not reading them back."
+  explanation: "Read-your-writes: after you write, YOUR reads see it. E.g. read your own profile from the leader for a few seconds after editing."
+
+- id: sd.consistency.002
+  concept: sd.consistency
+  type: order
+  difficulty: 2
+  prompt: "Order these consistency models from STRONGEST to WEAKEST."
+  items:
+    - "Linearizable (strong)"
+    - "Causal"
+    - "Read-your-writes"
+    - "Eventual"
+  explanation: "Linearizable acts like a single copy; causal keeps cause before effect for everyone; read-your-writes only promises you your own writes; eventual promises only convergence."
+
+- id: sd.consistency.003
+  concept: sd.consistency
+  type: mc
+  difficulty: 2
+  prompt: "Refreshing a leaderboard, a player sees 1,200 points, then 1,150, then 1,200 again. Which guarantee would stop that?"
+  options: ["Monotonic reads", "Read-your-writes", "Idempotency", "Rate limiting"]
+  answer: 0
+  wrong_explanations:
+    "Read-your-writes": "These aren't the player's own writes."
+    "Idempotency": "That's about repeating operations, not reads."
+    "Rate limiting": "That caps request rates."
+  explanation: "Each refresh hit a different replica, one further behind. Monotonic reads (e.g. pinning a user to one replica) never go backwards."
+
+- id: sd.consistency.004
+  concept: sd.consistency
+  type: fill
+  difficulty: 1
+  prompt: "The model where replicas may disagree for a while but converge once writes stop is called ___ consistency."
+  answers: ["eventual"]
+  explanation: "Eventual consistency: no promise about WHEN, only that they will agree if left alone."
+
+# ---------- sd.quorums ----------
+- id: sd.quorums.001
+  concept: sd.quorums
+  type: mc
+  difficulty: 2
+  prompt: "N = 3 replicas. Which (W, R) guarantees every read sees the latest write?"
+  options: ["W=2, R=2", "W=1, R=1", "W=1, R=2", "W=2, R=1"]
+  answer: 0
+  wrong_explanations:
+    "W=1, R=1": "1 + 1 = 2, not more than 3: the read can miss the one node that has the write."
+    "W=1, R=2": "1 + 2 = 3, not MORE than 3: they can still miss each other."
+    "W=2, R=1": "2 + 1 = 3: same problem."
+  explanation: "R + W > N makes the read set and write set overlap: 2 + 2 = 4 > 3. And it still works with one node down."
+
+- id: sd.quorums.002
+  concept: sd.quorums
+  type: estimate
+  difficulty: 1
+  prompt: "A consensus cluster has 7 nodes. How many make a majority quorum?"
+  answer: 4
+  tolerance: 0
+  unit: nodes
+  explanation: "floor(7/2) + 1 = 4. The cluster keeps working with up to 3 nodes down."
+
+- id: sd.quorums.003
+  concept: sd.quorums
+  type: mc
+  difficulty: 2
+  prompt: "Why do consensus clusters use 3 or 5 nodes, not 4?"
+  options: ["4 nodes need a majority of 3, so they tolerate only 1 failure, like 3 nodes", "Even numbers can't elect leaders at all",
+            "4 nodes are slower than 5", "Raft only supports odd numbers"]
+  answer: 0
+  wrong_explanations:
+    "Even numbers can't elect leaders at all": "They can; they just gain nothing from the extra node."
+    "4 nodes are slower than 5": "Fewer nodes usually means fewer messages."
+    "Raft only supports odd numbers": "It supports any size; odd sizes are just better value."
+  explanation: "Majority of 4 is 3, so 4 nodes survive 1 failure, the same as 3. Five survive 2. The even node costs money and adds no safety."
+
+- id: sd.quorums.004
+  concept: sd.quorums
+  type: estimate
+  difficulty: 2
+  prompt: "N = 5, W = 3. What's the SMALLEST R that guarantees reads overlap the latest write?"
+  answer: 3
+  tolerance: 0
+  unit: replicas
+  explanation: "Need R + W > N: R + 3 > 5, so R = 3."
+
+- id: sd.quorums.005
+  concept: sd.quorums
+  type: mc
+  difficulty: 3
+  prompt: "N = 3, W = 3, R = 1. Reads are fast. What's the catch?"
+  options: ["If any one node is down, writes fail", "Reads may be stale", "Writes are never durable", "It needs 6 nodes"]
+  answer: 0
+  wrong_explanations:
+    "Reads may be stale": "3 + 1 > 3: every read overlaps every write."
+    "Writes are never durable": "All three copies have them: very durable."
+    "It needs 6 nodes": "N is 3."
+  explanation: "W = N means every replica must confirm each write. Lose one node and nothing can be written."
+
+# ---------- sd.leader_election ----------
+- id: sd.leader_election.001
+  concept: sd.leader_election
+  type: order
+  difficulty: 2
+  prompt: "Raft: the leader has died. Put the election in order."
+  items:
+    - "A follower's election timeout expires without a heartbeat"
+    - "It becomes a candidate and increases the term"
+    - "It votes for itself and asks the others for votes"
+    - "A majority votes for it"
+    - "It becomes leader and sends heartbeats"
+  explanation: "No heartbeat → candidate → new term → request votes → majority → leader. The heartbeats stop the others from starting elections."
+
+- id: sd.leader_election.002
+  concept: sd.leader_election
+  type: mc
+  difficulty: 2
+  prompt: "In Raft, when is a log entry COMMITTED (safe forever)?"
+  options: ["When a majority of nodes have stored it", "When the leader writes it to its own disk",
+            "When every node has stored it", "When the client receives a reply"]
+  answer: 0
+  wrong_explanations:
+    "When the leader writes it to its own disk": "The leader could die before anyone else has it."
+    "When every node has stored it": "Waiting for all would stall on any slow or dead node."
+    "When the client receives a reply": "The reply comes AFTER commit; it's a result, not the rule."
+  explanation: "Any future leader must win a majority, and any majority overlaps the one holding the entry. So a majority-stored entry can't be lost."
+
+- id: sd.leader_election.003
+  concept: sd.leader_election
+  type: mc
+  difficulty: 2
+  prompt: "Why are Raft's election timeouts RANDOM (e.g. 150–300 ms)?"
+  options: ["So followers rarely start elections at the same moment and split the vote", "To save network bandwidth",
+            "To confuse attackers", "Because clocks can't measure exact times"]
+  answer: 0
+  wrong_explanations:
+    "To save network bandwidth": "The point is to avoid repeated failed elections."
+    "To confuse attackers": "Raft isn't designed against malicious nodes."
+    "Because clocks can't measure exact times": "They're accurate enough; the randomness is deliberate."
+  explanation: "With equal timeouts, everyone would stand at once and nobody would win a majority. Randomness lets one node usually start first."
+
+- id: sd.leader_election.004
+  concept: sd.leader_election
+  type: mc
+  difficulty: 3
+  prompt: "An old leader froze for 30 s (a GC pause), a new leader was elected, then the old one woke and kept writing to storage. What prevents damage?"
+  options: ["Fencing tokens: storage rejects writes with an older term number", "A longer heartbeat interval",
+            "Restarting the new leader", "Writing to two databases"]
+  answer: 0
+  wrong_explanations:
+    "A longer heartbeat interval": "That only makes failover slower."
+    "Restarting the new leader": "The old one would still be writing."
+    "Writing to two databases": "Doubles the problem."
+  explanation: "Each leadership term gets a higher number. Storage remembers the highest it has seen and refuses anything older: a \"zombie\" leader can't write."
+
+- id: sd.leader_election.005
+  concept: sd.leader_election
+  type: estimate
+  difficulty: 2
+  prompt: "A Raft cluster has 5 nodes. How many can fail while it still elects leaders and commits writes?"
+  answer: 2
+  tolerance: 0
+  unit: nodes
+  explanation: "Majority of 5 is 3. With 2 down, the 3 left are still a majority."
+
+# ---------- sd.transactions ----------
+- id: sd.transactions.001
+  concept: sd.transactions
+  type: order
+  difficulty: 2
+  prompt: "Two-phase commit, when everyone agrees. Put the steps in order."
+  items:
+    - "The coordinator sends PREPARE to every participant"
+    - "Each participant locks its data and votes YES"
+    - "The coordinator records the decision to commit"
+    - "The coordinator sends COMMIT to everyone"
+    - "Participants commit and release their locks"
+  explanation: "Phase 1 collects votes (with locks held); phase 2 announces the decision. Locks are held across both phases."
+
+- id: sd.transactions.002
+  concept: sd.transactions
+  type: mc
+  difficulty: 2
+  prompt: "What's 2PC's biggest weakness across independent services?"
+  options: ["If the coordinator dies after PREPARE, participants wait with locks held", "It can't handle more than two services",
+            "It doesn't guarantee atomicity", "It needs eventual consistency"]
+  answer: 0
+  wrong_explanations:
+    "It can't handle more than two services": "\"Two-phase\" means two rounds, not two participants."
+    "It doesn't guarantee atomicity": "Atomicity is its whole point; blocking is the cost."
+    "It needs eventual consistency": "It gives strong, all-or-nothing results."
+  explanation: "A prepared participant must not decide alone, so it waits, locks held, for a coordinator that may be gone. That's why services prefer sagas."
+
+- id: sd.transactions.003
+  concept: sd.transactions
+  type: order
+  difficulty: 3
+  prompt: "A saga: charge card → reserve stock → book courier. Booking the courier FAILS. Order what happens next, starting from the failure."
+  items:
+    - "Booking the courier fails"
+    - "Release the reserved stock (compensate step 2)"
+    - "Refund the card (compensate step 1)"
+    - "Mark the order as failed and tell the customer"
+  explanation: "Compensations run in REVERSE order, undoing each completed step. They must be idempotent: they may be retried too."
+
+- id: sd.transactions.004
+  concept: sd.transactions
+  type: mc
+  difficulty: 3
+  prompt: "The order service saves an order, then publishes \"order placed\". Sometimes it crashes in between: saved, but no event. Fix?"
+  options: ["The outbox pattern: save the event in an outbox table in the same transaction; a relay publishes it",
+            "Publish the event first, then save", "Retry the save three times", "Use a bigger message broker"]
+  answer: 0
+  wrong_explanations:
+    "Publish the event first, then save": "Then a crash leaves an event for an order that doesn't exist."
+    "Retry the save three times": "The save worked; the publish is what got lost."
+    "Use a bigger message broker": "The broker never got the message at all."
+  explanation: "One local transaction writes both the order and its event. A separate relay reads the outbox and publishes (at least once), so nothing is lost."
+
+- id: sd.transactions.005
+  concept: sd.transactions
+  type: mc
+  difficulty: 2
+  prompt: "In a saga, what replaces the global rollback a database transaction would give you?"
+  options: ["A compensating action for each step", "A global lock on all services", "A two-phase commit", "Waiting for the next deploy"]
+  answer: 0
+  wrong_explanations:
+    "A global lock on all services": "Sagas avoid global locks; that's their point."
+    "A two-phase commit": "That's the alternative sagas replace."
+    "Waiting for the next deploy": "Not a recovery strategy."
+  explanation: "Each step has an undo: refund a charge, release stock, cancel a booking. The saga runs them when a later step fails."
+
+# ---------- sd.clocks ----------
+- id: sd.clocks.001
+  concept: sd.clocks
+  type: mc
+  difficulty: 2
+  prompt: "Two replicas accept writes to the same key and keep the one with the later wall-clock timestamp. What can go wrong?"
+  options: ["A replica with a fast clock wins even if its write really came first, silently losing the later one",
+            "Nothing: NTP makes clocks exact", "Timestamps make writes slower", "The key is deleted"]
+  answer: 0
+  wrong_explanations:
+    "Nothing: NTP makes clocks exact": "NTP keeps clocks within milliseconds, not exactly, and can jump them."
+    "Timestamps make writes slower": "They're cheap; correctness is the issue."
+    "The key is deleted": "One value is kept; the problem is which one."
+  explanation: "Last-write-wins trusts clocks that drift. A skew of a few ms is enough to throw away the genuinely newer write."
+
+- id: sd.clocks.002
+  concept: sd.clocks
+  type: estimate
+  difficulty: 2
+  prompt: "Lamport clocks: node A's counter is 7. It receives a message stamped 12. What's A's counter after receiving it?"
+  answer: 13
+  tolerance: 0
+  unit: ""
+  explanation: "On receive: max(7, 12) + 1 = 13. That keeps every effect numbered after its cause."
+
+- id: sd.clocks.003
+  concept: sd.clocks
+  type: mc
+  difficulty: 3
+  prompt: "Vector clocks: write X has [A:2, B:1], write Y has [A:1, B:2]. How are they related?"
+  options: ["Concurrent: neither happened before the other, so it's a conflict", "X happened before Y", "Y happened before X",
+            "They're the same write"]
+  answer: 0
+  wrong_explanations:
+    "X happened before Y": "X has a bigger A count but a smaller B count."
+    "Y happened before X": "Y has a bigger B count but a smaller A count."
+    "They're the same write": "Their counts differ."
+  explanation: "One vector is before another only if EVERY entry is ≤ (and one <). Mixed means concurrent: the store must keep both or merge them."
+
+- id: sd.clocks.004
+  concept: sd.clocks
+  type: mc
+  difficulty: 2
+  prompt: "To time how long a request took, which clock should code use?"
+  options: ["A monotonic clock", "The wall clock (time of day)", "A Lamport clock", "The database's NOW()"]
+  answer: 0
+  wrong_explanations:
+    "The wall clock (time of day)": "NTP can step it backwards mid-request, giving negative durations."
+    "A Lamport clock": "That orders events; it doesn't measure seconds."
+    "The database's NOW()": "Another machine's wall clock, plus a network round trip."
+  explanation: "A monotonic clock only ever moves forward, so end − start is always a real duration (time.monotonic() in Python)."

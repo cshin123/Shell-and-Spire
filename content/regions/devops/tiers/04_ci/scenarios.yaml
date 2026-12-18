@@ -1,0 +1,129 @@
+# ----- The Conveyor Foundry -----
+- id: scn.foundry_belt
+  concept: ops.ci.jobs
+  type: config
+  difficulty: 2
+  prompt: |
+    The Foundry's feeder belt stopped: its workflow never runs on pull requests, starts without the code, and
+    its deploy job races ahead of the tests. Fix it: run on pull requests into main and pushes to main,
+    check out the code in every job, and make deploy wait for test.
+  kind: workflow
+  file: .github/workflows/feeder.yml
+  starter: "on:\n  push:\n    branches: [main]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make test\n  deploy:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: make deploy\n"
+  solution: "on:\n  push:\n    branches: [main]\n  pull_request:\n    branches: [main]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: make test\n  deploy:\n    needs: test\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: make deploy\n"
+  rules:
+    - {rule: triggers, event: pull_request, branch: main}
+    - {rule: triggers, event: push, branch: main}
+    - {rule: step, job: test, uses: actions/checkout, label: "test checks out the code"}
+    - {rule: needs, job: deploy, needs: [test]}
+  explanation: "pull_request runs the checks before merging; checkout gives each fresh runner the code; needs orders the jobs."
+
+# ----- Boss: The Broken Conveyor (detect, mitigate, fix forward, gate merges, prevent) -----
+- id: scn.conveyor_1
+  concept: ops.git.history
+  type: shell
+  difficulty: 2
+  prompt: |
+    DETECT: The Great Conveyor's build went red after this morning's commits, and nobody knows why.
+    Show what the most recent commit changed, so you can see what broke it.
+  setup:
+    git:
+      path: /home/hero/conveyor
+      commits:
+        - {msg: "Conveyor control", files: {app.py: "import flask\n", requirements.txt: "flask==3.0.3\nrequests==2.32.3\n"}}
+        - {msg: "Tidy the readme", files: {README.md: "The Great Conveyor\n"}}
+        - {msg: "Loosen requirements", files: {requirements.txt: "flask\nrequests\n"}}
+  check:
+    output_contains: ["-flask==3.0.3", "+flask"]
+  accepted_examples: ["git show", "git show HEAD", "git diff HEAD~1"]
+  explanation: "The newest commit un-pinned flask, so the build pulled a new major version. Read the diff before you guess."
+
+- id: scn.conveyor_2
+  concept: ops.git.undo
+  type: shell
+  difficulty: 2
+  prompt: |
+    MITIGATE: Everyone has already pulled main, so you mustn't rewrite it. Undo the "Loosen requirements"
+    commit (the newest one) with a NEW commit, to get the Conveyor green again right now.
+  setup:
+    git:
+      path: /home/hero/conveyor
+      commits:
+        - {msg: "Conveyor control", files: {app.py: "import flask\n", requirements.txt: "flask==3.0.3\nrequests==2.32.3\n"}}
+        - {msg: "Tidy the readme", files: {README.md: "The Great Conveyor\n"}}
+        - {msg: "Loosen requirements", files: {requirements.txt: "flask\nrequests\n"}}
+  check:
+    git: {branch: {main: {has: ["Loosen requirements"], count: 4, files: {requirements.txt: "flask==3.0.3\nrequests==2.32.3\n"}}}}
+  accepted_examples: ["git revert HEAD --no-edit", "git revert HEAD"]
+  explanation: "git revert makes an undo commit: shared history stays intact, and main is green again in a minute."
+
+- id: scn.conveyor_3
+  concept: ops.ctr.layers
+  type: config
+  difficulty: 3
+  prompt: |
+    FIX FORWARD: Make the Conveyor's build reproducible and crate it properly. Write its Dockerfile: a pinned
+    python:3.12-slim base, the pinned requirements installed BEFORE the code is copied (so code edits reuse the
+    cache), a non-root user called belt, and the app started with python app.py. It serves on 8000.
+  kind: dockerfile
+  file: Dockerfile
+  context:
+    app.py: "import flask\n# listens: 8000\n# responds: conveyor running green\n"
+    requirements.txt: "flask==3.0.3\nrequests==2.32.3\n"
+  starter: "FROM python:latest\nCOPY . .\nRUN pip install -r requirements.txt\nCMD python app.py\n"
+  solution: "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY app.py .\nRUN useradd -m belt\nUSER belt\nCMD [\"python\", \"app.py\"]\n"
+  rules:
+    - {rule: builds}
+    - {rule: pinned_base}
+    - {rule: cache_friendly, change: app.py}
+    - {rule: non_root}
+    - {rule: max_mb, mb: 200}
+    - {rule: runs, port: 8000, responds: "green", label: "The Conveyor runs green on 8000"}
+  explanation: "Pinned base and pinned requirements make every build the same; order keeps it fast; USER keeps it safe."
+
+- id: scn.conveyor_4
+  concept: ops.ci.protection
+  type: config
+  difficulty: 3
+  prompt: |
+    GATE MERGES: Make sure a red build can never reach main again. Write the workflow the branch protection
+    will require: it runs on every pull request into main, checks out the code, sets up Python with a pip cache,
+    installs the requirements, runs pytest, and builds the image with docker build.
+  kind: workflow
+  file: .github/workflows/conveyor.yml
+  starter: "name: conveyor\non: workflow_dispatch\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
+  solution: "name: conveyor\non:\n  pull_request:\n    branches: [main]\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: \"3.12\"\n          cache: pip\n      - run: pip install -r requirements.txt\n      - run: pytest -q\n      - run: docker build -t conveyor:${{ github.sha }} .\n"
+  rules:
+    - {rule: triggers, event: pull_request, branch: main}
+    - {rule: step, uses: actions/checkout, label: "Checks out the code"}
+    - {rule: cache}
+    - {rule: step, run: "pip install", label: "Installs the requirements"}
+    - {rule: step, run: "pytest", label: "Runs pytest"}
+    - {rule: step, run: "docker build", label: "Builds the image"}
+    - {rule: order, first: {run: "pip install"}, then: {run: "pytest"}, label: "Installs before testing", why: "Install the requirements before running the tests."}
+  explanation: "With this check required on main, a change only merges once it installs, passes its tests and builds."
+
+- id: scn.conveyor_5
+  concept: ops.ci.release
+  type: pipeline
+  difficulty: 3
+  prompt: |
+    PREVENT: The last seal. Build the Conveyor's delivery pipeline for next week's changes: catch broken tests
+    and known-vulnerable libraries before release, stop flaky tests from blocking good work, and release so that
+    a slow leak (it shows after two hours) does at most 300 harm (% of users hurt × minutes). Lead time under 220 minutes.
+  spec:
+    palette: [checkout, lint, unit, secret_scan, build, scan, push, deploy_staging, smoke, deploy_prod]
+    changes:
+      - {name: "Belt speed", problem: failing_test}
+      - {name: "Bump the YAML library", problem: vulnerable_dep}
+      - {name: "Retry the sorter", problem: flaky_test}
+      - {name: "Crate tracker", problem: memory_leak}
+      - {name: "New paint", problem: null}
+    requirements:
+      catch: [failing_test]
+      no_vulnerable_in_prod: true
+      no_false_blocks: true
+      max_blast: 300
+      max_lead: 220
+  solution: {stages: [checkout, lint, unit, build, scan, push, deploy_prod], strategy: canary, canary_percent: 5, canary_watch: 150, rollback: auto, quarantine: true}
+  explanation: "Tests and scans catch what they can; quarantine keeps flakes from blocking; a watched canary with automatic rollback catches what only production shows."

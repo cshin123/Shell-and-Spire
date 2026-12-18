@@ -1,0 +1,35 @@
+- id: drift_wraith
+  name: Drift Wraith
+  concepts: [ops.iac.state, ops.iac.review, ops.iac.why]
+  hp: 66
+  atk: 18
+  xp: 36
+  gold: 29
+  color: [140, 170, 220]
+  shape: shade
+  riddle_chance: 0.5
+  flavor: Someone changed it by hand, just this once. It has been just this once for three years.
+
+- id: plan_kraken
+  name: Unread Plan
+  concepts: [ops.iac.plan, ops.iac.replace, ops.iac.vars]
+  hp: 70
+  atk: 19
+  xp: 38
+  gold: 30
+  color: [200, 110, 90]
+  shape: serpent
+  riddle_chance: 0.5
+  flavor: "Plan: 0 to add, 0 to change, 14 to destroy. Nobody scrolled that far."
+
+- id: count_hydra
+  name: Count Hydra
+  concepts: [ops.iac.modules, ops.iac.plan, ops.iac.state]
+  hp: 64
+  atk: 19
+  xp: 37
+  gold: 29
+  color: [120, 200, 150]
+  shape: hydra
+  riddle_chance: 0.5
+  flavor: Cut off its first head and every other head moves up one, and has to grow back.

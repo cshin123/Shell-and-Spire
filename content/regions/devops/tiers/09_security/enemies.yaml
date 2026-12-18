@@ -1,0 +1,35 @@
+- id: wildcard_wyrm
+  name: Wildcard Wyrm
+  concepts: [ops.sec.least_priv, ops.sec.network, ops.sec.pods]
+  hp: 74
+  atk: 21
+  xp: 42
+  gold: 34
+  color: [200, 70, 120]
+  shape: serpent
+  riddle_chance: 0.5
+  flavor: "Its policy reads \"Action\": \"*\". It can do anything. So can whoever steals it."
+
+- id: leaked_key_crab
+  name: Leaked-Key Crab
+  concepts: [ops.sec.secrets, ops.sec.supply, ops.sec.least_priv]
+  hp: 72
+  atk: 21
+  xp: 41
+  gold: 33
+  color: [240, 140, 70]
+  shape: crab
+  riddle_chance: 0.5
+  flavor: It carries a key someone deleted from main in 2022. The history never forgot it, and neither did the crab.
+
+- id: idle_barnacle
+  name: Idle Barnacle
+  concepts: [ops.cost.rightsize, ops.cost.tradeoffs, ops.sec.network]
+  hp: 70
+  atk: 20
+  xp: 40
+  gold: 40
+  color: [150, 160, 140]
+  shape: golem
+  riddle_chance: 0.5
+  flavor: An xlarge server, 4% CPU, untagged. Nobody remembers starting it. It costs 96 gold a month to remember nothing.

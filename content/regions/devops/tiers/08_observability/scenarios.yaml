@@ -1,0 +1,35 @@
+# ----- The Lighthouse Watch -----
+- id: scn.watch_lamp
+  concept: ops.obs.dashboards
+  type: mc
+  difficulty: 2
+  prompt: "Last night the tide service failed. What's the fastest safe way to stop it happening again tonight?"
+  dashboard:
+    start: "21:00"
+    series:
+      - {name: "5xx %", values: {n: 30, base: 0.3, noise: 0.3, at: {17: 9}}, warn: 2, unit: "%"}
+      - {name: "p99 ms", values: {n: 30, base: 160, noise: 0.06}}
+      - {name: "req/s", values: {n: 30, base: 140, noise: 0.05}}
+    events:
+      - {at: 5, text: "deploy tides 3.1.0 (flag tide_v2 off)"}
+      - {at: 17, text: "flag tide_v2 on (25%)"}
+    logs: ["21:17:03 ERROR tide_v2: tables missing for 'reef'", "21:17:05 ERROR tide_v2: tables missing for 'reef'"]
+  options: ["Turn the tide_v2 flag off", "Roll back the 21:05 deploy", "Add more replicas", "Restart the database"]
+  answer: 0
+  explanation: "The deploy at 21:05 changed nothing visible; errors began when the flag went on at 21:17, and the logs name tide_v2. Its kill switch fixes it in seconds."
+
+- id: scn.quest_brannock
+  concept: ops.obs.alerts
+  type: shell
+  difficulty: 2
+  prompt: |
+    Brannock was paged all night and can't keep his eyes open. watch.log lists every page. Count the pages per
+    alert name, to find the noisiest one.
+  setup:
+    cwd: /var/log/watch
+    files:
+      /var/log/watch/watch.log: "00:10 PAGE DiskSixtyPercent beacon-1\n00:40 PAGE DiskSixtyPercent beacon-2\n01:05 PAGE CpuBusy tides-3\n01:10 PAGE DiskSixtyPercent beacon-1\n02:20 PAGE DiskSixtyPercent beacon-3\n02:50 PAGE BookingErrors booking\n03:15 PAGE DiskSixtyPercent beacon-2\n04:00 PAGE CpuBusy tides-1\n"
+  check:
+    output_contains: ["5 DiskSixtyPercent", "2 CpuBusy", "1 BookingErrors"]
+  accepted_examples: ["awk '{print $3}' watch.log | sort | uniq -c", "grep PAGE watch.log | cut -d' ' -f3 | sort | uniq -c"]
+  explanation: "Five pages for a disk at 60%, which users never felt. Only BookingErrors was worth waking for. Turn the rest into tickets."

@@ -1,0 +1,36 @@
+# Spire enemies: shape courier | golem | tide (plus the Rootlands shapes)
+- id: lost_courier
+  name: Lost Courier
+  concepts: [sd.client_server, sd.http_methods, sd.http_status, sd.dns]
+  hp: 20
+  atk: 6
+  xp: 10
+  gold: 8
+  color: [230, 180, 90]
+  shape: courier
+  riddle_chance: 0.45
+  flavor: Carries a request with no address, forever asking for directions.
+
+- id: lag_wraith
+  name: Lag Wraith
+  concepts: [sd.latency_throughput, sd.latency_numbers, sd.estimation]
+  hp: 22
+  atk: 6
+  xp: 11
+  gold: 9
+  color: [150, 120, 230]
+  shape: wisp
+  riddle_chance: 0.4
+  flavor: Arrives 150 milliseconds after you notice it.
+
+- id: status_imp
+  name: Status Imp
+  concepts: [sd.http_status, sd.http_methods, sd.estimation]
+  hp: 18
+  atk: 7
+  xp: 10
+  gold: 9
+  color: [240, 110, 90]
+  shape: mite
+  riddle_chance: 0.5
+  flavor: Answers every question with a three-digit number.

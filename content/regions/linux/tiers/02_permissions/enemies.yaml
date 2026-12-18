@@ -1,0 +1,24 @@
+- id: lockjaw_gargoyle
+  name: Lockjaw Gargoyle
+  concepts: [linux.perm.rwx, linux.perm.chmod_symbolic, linux.perm.chmod_octal]
+  hp: 22
+  atk: 6
+  xp: 11
+  gold: 9
+  color: [150, 160, 170]
+  shape: gargoyle
+  riddle_chance: 0.5
+  flavor: A stone guardian. It opens only for those who know the numbers.
+
+- id: hollow_shade
+  name: Hollow Shade
+  concepts: [linux.perm.rwx, linux.perm.chmod_octal, linux.perm.chmod_symbolic, linux.files.remove,
+             linux.view.files, linux.fs.paths, linux.nav.ls]
+  hp: 24
+  atk: 7
+  xp: 13
+  gold: 10
+  color: [90, 80, 130]
+  shape: shade
+  riddle_chance: 0.5
+  flavor: What remains of a Warden who forgot everything they knew.

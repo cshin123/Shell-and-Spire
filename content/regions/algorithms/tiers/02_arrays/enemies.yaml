@@ -1,0 +1,35 @@
+- id: hash_djinn
+  name: Hash Djinn
+  concepts: [alg.hash_counting, alg.two_sum, alg.string_building]
+  hp: 30
+  atk: 9
+  xp: 15
+  gold: 14
+  color: [120, 90, 200]
+  shape: djinn
+  riddle_chance: 0.4
+  flavor: Ask it anything and it answers at once. Ask it twice and it remembers.
+
+- id: offbyone_imp
+  name: Off-by-One Imp
+  concepts: [alg.prefix_sums, alg.traversal, alg.two_sum]
+  hp: 28
+  atk: 9
+  xp: 14
+  gold: 13
+  color: [220, 90, 80]
+  shape: mite
+  riddle_chance: 0.45
+  flavor: It counts from one when you count from zero, and it is always, always just one step behind.
+
+- id: sand_scrivener
+  name: Sand Scrivener
+  concepts: [alg.string_building, alg.traversal, alg.hash_counting]
+  hp: 30
+  atk: 10
+  xp: 15
+  gold: 14
+  color: [190, 160, 110]
+  shape: scarab
+  riddle_chance: 0.4
+  flavor: It copies the whole scroll again every time it adds a single letter.

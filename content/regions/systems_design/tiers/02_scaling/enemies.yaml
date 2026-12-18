@@ -1,0 +1,35 @@
+- id: monolith_golem
+  name: Monolith Golem
+  concepts: [sd.scaling, sd.stateless, sd.estimation]
+  hp: 30
+  atk: 8
+  xp: 14
+  gold: 12
+  color: [150, 150, 170]
+  shape: golem
+  riddle_chance: 0.35
+  flavor: One enormous body, one enormous weak spot.
+
+- id: hotspot_swarm
+  name: Hotspot Swarm
+  concepts: [sd.load_balancer, sd.lb_algorithms, sd.stateless]
+  hp: 26
+  atk: 8
+  xp: 13
+  gold: 11
+  color: [250, 150, 60]
+  shape: tide
+  riddle_chance: 0.4
+  flavor: Every one of them is trying to reach the same server.
+
+- id: edge_sprite
+  name: Edge Sprite
+  concepts: [sd.cdn, sd.reverse_proxy, sd.latency_numbers]
+  hp: 24
+  atk: 7
+  xp: 12
+  gold: 11
+  color: [110, 220, 200]
+  shape: wisp
+  riddle_chance: 0.45
+  flavor: It's already wherever you are. It was cached there.

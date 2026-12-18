@@ -1,0 +1,379 @@
+# ---------- sd.nines ----------
+- id: sd.nines.001
+  concept: sd.nines
+  type: estimate
+  difficulty: 2
+  prompt: "An SLO of 99.9% over a 30-day month allows how many MINUTES of downtime?"
+  answer: 43
+  tolerance: 0.05
+  unit: minutes
+  explanation: "30 × 24 × 60 = 43,200 minutes; 0.1% of that is 43.2 minutes."
+  hint: "Minutes in a month × 0.001."
+
+- id: sd.nines.002
+  concept: sd.nines
+  type: estimate
+  difficulty: 2
+  prompt: "A request passes through a load balancer (99.99%), an app tier (99.9%) and a database (99.9%), all needed. Overall availability, in percent?"
+  answer: 99.79
+  tolerance: 0.0005
+  unit: "%"
+  explanation: "In series, multiply: 0.9999 × 0.999 × 0.999 ≈ 0.9979, so 99.79%. Lower than any single part."
+
+- id: sd.nines.003
+  concept: sd.nines
+  type: estimate
+  difficulty: 3
+  prompt: "Two independent app servers, each up 99% of the time. Either one can serve everything. Availability of the pair, in percent?"
+  answer: 99.99
+  tolerance: 0.0001
+  unit: "%"
+  explanation: "Both down = 1% × 1% = 0.01%. So the pair is up 99.99%. Parallel redundancy multiplies the FAILURE chances."
+
+- id: sd.nines.004
+  concept: sd.nines
+  type: mc
+  difficulty: 2
+  prompt: "Two \"redundant\" servers are in the same rack on the same power strip. Why might the pair be far less available than the maths says?"
+  options: ["Their failures aren't independent: one power cut takes both", "Racks slow servers down",
+            "Two servers can't share a load balancer", "Redundancy only works with three"]
+  answer: 0
+  wrong_explanations:
+    "Racks slow servers down": "Location doesn't affect speed here."
+    "Two servers can't share a load balancer": "That's exactly how they're usually used."
+    "Redundancy only works with three": "Two independent copies already help a lot."
+  explanation: "Multiplying failure chances assumes INDEPENDENT failures. Shared power, racks, zones or deploys make them fail together."
+
+- id: sd.nines.005
+  concept: sd.nines
+  type: order
+  difficulty: 1
+  prompt: "Order these availability targets from MOST to LEAST yearly downtime allowed."
+  items:
+    - "99% (about 3.7 days)"
+    - "99.9% (about 8.8 hours)"
+    - "99.99% (about 53 minutes)"
+    - "99.999% (about 5 minutes)"
+  explanation: "Each extra nine cuts allowed downtime by ten."
+
+# ---------- sd.slos ----------
+- id: sd.slos.001
+  concept: sd.slos
+  type: estimate
+  difficulty: 2
+  prompt: "SLO: 99.9% of requests succeed. This month brings 20 million requests. How many may fail (the error budget)?"
+  answer: 20000
+  tolerance: 0.05
+  unit: requests
+  explanation: "0.1% × 20,000,000 = 20,000 failures. Spend them on change; when they're gone, slow down and fix."
+
+- id: sd.slos.002
+  concept: sd.slos
+  type: mc
+  difficulty: 2
+  prompt: "Which is a good SLI for the ferry-booking page?"
+  options: ["The share of booking requests that succeed in under 500 ms, measured at the load balancer",
+            "Whether the booking server process is running", "The servers' average CPU use", "The number of deploys per week"]
+  answer: 0
+  wrong_explanations:
+    "Whether the booking server process is running": "A running process can still return errors to every user."
+    "The servers' average CPU use": "A cause, not what users feel."
+    "The number of deploys per week": "A delivery metric, not service quality."
+  explanation: "A good SLI is a ratio of good events to all events, measured close to the user."
+
+- id: sd.slos.003
+  concept: sd.slos
+  type: mc
+  difficulty: 2
+  prompt: "The team promises customers 99.9% in the SLA. What should the internal SLO be?"
+  options: ["Stricter, e.g. 99.95%, so you act before the contract is broken", "Exactly 99.9%", "Looser, e.g. 99.5%", "100%"]
+  answer: 0
+  wrong_explanations:
+    "Exactly 99.9%": "Then the first sign of trouble is already a breached contract."
+    "Looser, e.g. 99.5%": "You'd be happy with performance that costs you penalties."
+    "100%": "Impossible, and it forbids every risky change."
+  explanation: "The SLO is the early warning; the SLA is the line with consequences. Keep a margin between them."
+
+- id: sd.slos.004
+  concept: sd.slos
+  type: mc
+  difficulty: 2
+  prompt: "Average latency is 80 ms, but users complain the site is slow. Which metric would show the problem?"
+  options: ["p99 latency", "Average latency over a longer period", "Total request count", "Minimum latency"]
+  answer: 0
+  wrong_explanations:
+    "Average latency over a longer period": "Averages hide slow outliers, however long the window."
+    "Total request count": "That's traffic, not speed."
+    "Minimum latency": "That shows the best case, not the slow tail."
+  explanation: "If 2% of requests take 4 s, the average barely moves. p99 shows what the slowest 1 in 100 users get."
+
+- id: sd.slos.005
+  concept: sd.slos
+  type: mc
+  difficulty: 2
+  prompt: "Halfway through the month, the error budget is 90% spent. What does the error-budget policy usually say?"
+  options: ["Freeze risky launches and put effort into reliability until it recovers", "Nothing: budgets are only reviewed yearly",
+            "Raise the SLO", "Delete the failing requests from the logs"]
+  answer: 0
+  wrong_explanations:
+    "Nothing: budgets are only reviewed yearly": "Budgets are watched continuously; that's their value."
+    "Raise the SLO": "Raising the bar while failing it makes no sense."
+    "Delete the failing requests from the logs": "Hiding failures doesn't make users happier."
+  explanation: "The budget is how fast you may take risks. Spent budget means slow down and fix; leftover budget means ship faster."
+
+# ---------- sd.failover ----------
+- id: sd.failover.001
+  concept: sd.failover
+  type: multi
+  difficulty: 2
+  prompt: "This setup: 1 DNS name → 1 load balancer → 4 app servers → 1 database (no replica). Which are single points of failure?"
+  options: ["The load balancer", "The database", "Any one of the 4 app servers", "The DNS records (hosted by a redundant provider)"]
+  answers: ["The load balancer", "The database"]
+  wrong_explanations:
+    "Any one of the 4 app servers": "The other 3 carry on; it's redundant."
+    "The DNS records (hosted by a redundant provider)": "A redundant DNS provider serves from many places."
+  explanation: "Anything there's only one of, that everything needs, is a SPOF: here the LB and the database. Pair the LB; add a standby database."
+
+- id: sd.failover.002
+  concept: sd.failover
+  type: mc
+  difficulty: 2
+  prompt: "Active-passive database: the primary dies. Replication to the standby was ASYNCHRONOUS. What's the risk on failover?"
+  options: ["Writes the standby hadn't received yet are lost", "The standby has more data than the primary",
+            "Reads become slower forever", "Failover is impossible"]
+  answer: 0
+  wrong_explanations:
+    "The standby has more data than the primary": "It can only ever be behind or equal."
+    "Reads become slower forever": "Performance is the same once it's promoted."
+    "Failover is impossible": "It's possible; it just may lose the last moments."
+  explanation: "Async replication lags a little. Whatever hadn't arrived is gone: that gap is your RPO. Synchronous replication avoids it but slows writes."
+
+- id: sd.failover.003
+  concept: sd.failover
+  type: mc
+  difficulty: 2
+  prompt: "The health check pings each app server's port, and all pass, yet every request fails: the servers can't reach the database. What's wrong with the check?"
+  options: ["It doesn't test real function; check something that touches the dependency path", "It should ping more often",
+            "Health checks should be turned off", "It should use UDP"]
+  answer: 0
+  wrong_explanations:
+    "It should ping more often": "More of the same shallow test still passes."
+    "Health checks should be turned off": "Then failed servers would keep getting traffic."
+    "It should use UDP": "The protocol isn't the problem."
+  explanation: "A port answering isn't the same as working. A readiness check should run a cheap real operation. (Careful: don't make every server fail together over one shared dependency.)"
+
+- id: sd.failover.004
+  concept: sd.failover
+  type: estimate
+  difficulty: 2
+  prompt: "Peak needs 6 app servers' worth of capacity. You spread servers over 3 availability zones equally and must survive losing a whole zone. How many servers in total?"
+  answer: 9
+  tolerance: 0
+  unit: servers
+  explanation: "With one zone gone, 2 zones must hold 6 servers: 3 per zone. 3 zones × 3 = 9."
+
+- id: sd.failover.005
+  concept: sd.failover
+  type: mc
+  difficulty: 1
+  prompt: "Which is ACTIVE-ACTIVE?"
+  options: ["Two regions both serving users; either can take all traffic", "A standby database that only replicates",
+            "Nightly backups to tape", "One server and a spare in a box"]
+  answer: 0
+  wrong_explanations:
+    "A standby database that only replicates": "That's active-passive."
+    "Nightly backups to tape": "That's backup, not redundancy."
+    "One server and a spare in a box": "A cold spare: passive and slow to bring up."
+  explanation: "Active-active: every copy carries live traffic. Losing one costs capacity, not service."
+
+# ---------- sd.circuit_breakers ----------
+- id: sd.circuit_breakers.001
+  concept: sd.circuit_breakers
+  type: order
+  difficulty: 2
+  prompt: "A circuit breaker around the map service. Order what happens as the map service fails and recovers."
+  items:
+    - "Closed: calls go through; failures start to climb"
+    - "Failures pass the threshold: the breaker opens"
+    - "Open: calls fail fast for the cool-down"
+    - "Half-open: a few trial calls are let through"
+    - "They succeed: the breaker closes again"
+  explanation: "Closed → open (fail fast) → half-open (probe) → closed. A failed probe sends it back to open."
+
+- id: sd.circuit_breakers.002
+  concept: sd.circuit_breakers
+  type: mc
+  difficulty: 2
+  prompt: "The recommendation service hangs (no errors, just very slow). Soon the whole shop is down. Why?"
+  options: ["Calls with no timeout held every request thread waiting: a cascading failure", "Recommendations use too much disk",
+            "The shop needs recommendations to render HTML", "Slow responses are cached"]
+  answer: 0
+  wrong_explanations:
+    "Recommendations use too much disk": "Nothing points to disk."
+    "The shop needs recommendations to render HTML": "It could have rendered without them, given a timeout and a fallback."
+    "Slow responses are cached": "Caching wouldn't take the shop down."
+  explanation: "Each stuck call holds a thread. When all threads are waiting, the shop can't serve anything. Timeouts, a breaker and a fallback stop the cascade."
+
+- id: sd.circuit_breakers.003
+  concept: sd.circuit_breakers
+  type: mc
+  difficulty: 2
+  prompt: "The app shares one pool of 50 threads for calls to payments, search and maps. Maps hangs and takes all 50. What pattern prevents this?"
+  options: ["Bulkheads: a separate pool per dependency", "A bigger shared pool", "Retries with no backoff", "Removing the timeouts"]
+  answer: 0
+  wrong_explanations:
+    "A bigger shared pool": "Maps would just fill a bigger pool."
+    "Retries with no backoff": "That makes it worse, faster."
+    "Removing the timeouts": "Then threads would wait forever."
+  explanation: "Give each dependency its own compartment (pool, connection limit). A hung maps service can sink only its own pool."
+
+- id: sd.circuit_breakers.004
+  concept: sd.circuit_breakers
+  type: mc
+  difficulty: 2
+  prompt: "The breaker for the reviews service is OPEN. What should the product page do?"
+  options: ["Show the page without reviews, or with cached ones", "Show an error page", "Retry reviews in a loop until it answers",
+            "Wait for the breaker to close before answering"]
+  answer: 0
+  wrong_explanations:
+    "Show an error page": "Reviews are optional; the page can work without them."
+    "Retry reviews in a loop until it answers": "That's what the breaker exists to stop."
+    "Wait for the breaker to close before answering": "That brings back the hang the breaker removed."
+  explanation: "Fail fast, then DEGRADE gracefully: a fallback keeps the important part working."
+
+- id: sd.circuit_breakers.005
+  concept: sd.circuit_breakers
+  type: fill
+  difficulty: 2
+  prompt: "Rejecting some requests early with 503 when overloaded, so the remaining ones succeed, is called load ___."
+  answers: ["shedding"]
+  explanation: "Load shedding: better to serve 80% well than 100% so slowly that everyone times out."
+
+# ---------- sd.observability ----------
+- id: sd.observability.001
+  concept: sd.observability
+  type: multi
+  difficulty: 1
+  prompt: "Which are Google's four golden signals?"
+  options: ["Latency", "Traffic", "Errors", "Saturation", "Uptime of each process", "Lines of code"]
+  answers: ["Latency", "Traffic", "Errors", "Saturation"]
+  wrong_explanations:
+    "Uptime of each process": "A running process can still fail every request."
+    "Lines of code": "Not a runtime signal."
+  explanation: "Latency, traffic, errors and saturation describe any user-facing service."
+
+- id: sd.observability.002
+  concept: sd.observability
+  type: mc
+  difficulty: 2
+  prompt: "Checkout is slow, and a checkout touches six services. Which tool shows WHERE the time goes?"
+  options: ["A distributed trace of a slow checkout", "The average CPU of each server", "The error log of the gateway",
+            "A count of requests per minute"]
+  answer: 0
+  wrong_explanations:
+    "The average CPU of each server": "It may hint, but it can't say which call in the chain was slow."
+    "The error log of the gateway": "Nothing is erroring; it's slow."
+    "A count of requests per minute": "That's traffic, not timing."
+  explanation: "A trace shows every span of one request with its duration: you see at once which service ate 1.8 s of the 2 s."
+
+- id: sd.observability.003
+  concept: sd.observability
+  type: mc
+  difficulty: 2
+  prompt: "Which alert is the best one to page someone at 3 a.m.?"
+  options: ["Checkout error rate above 2% for 5 minutes", "A server's CPU above 80%", "Disk 60% full", "A deploy finished"]
+  answer: 0
+  wrong_explanations:
+    "A server's CPU above 80%": "Busy isn't broken; users may feel nothing."
+    "Disk 60% full": "Worth a ticket, not a 3 a.m. page."
+    "A deploy finished": "That's information, not an emergency."
+  explanation: "Page on SYMPTOMS users feel. Causes like CPU belong on dashboards and in tickets."
+
+- id: sd.observability.004
+  concept: sd.observability
+  type: mc
+  difficulty: 2
+  prompt: "Logs from six services are hard to match up for one user's failed request. What fixes that?"
+  options: ["Pass a request (correlation) id through every call and log it", "Log more lines", "Use one log file for all services",
+            "Lower the log level"]
+  answer: 0
+  wrong_explanations:
+    "Log more lines": "More noise, same problem."
+    "Use one log file for all services": "Still no way to tell which lines belong to that request."
+    "Lower the log level": "That changes how much is logged, not how it's linked."
+  explanation: "A shared id in every log line (and trace) lets you pull out one request's whole story with one search."
+
+- id: sd.observability.005
+  concept: sd.observability
+  type: mc
+  difficulty: 1
+  prompt: "Which is best for a dashboard of error rate over the last 30 days?"
+  options: ["Metrics", "Traces", "Raw logs", "Core dumps"]
+  answer: 0
+  wrong_explanations:
+    "Traces": "Traces are for single requests, usually sampled."
+    "Raw logs": "Possible, but slow and costly to count over 30 days."
+    "Core dumps": "Those are for debugging crashes."
+  explanation: "Metrics are cheap numeric time series: perfect for trends, dashboards and alerts."
+
+# ---------- sd.disaster_recovery ----------
+- id: sd.disaster_recovery.001
+  concept: sd.disaster_recovery
+  type: mc
+  difficulty: 2
+  prompt: "The ledger database is backed up nightly at 02:00. It's lost at 17:00. What's the RPO in practice?"
+  options: ["Up to 24 hours (15 hours this time)", "Zero", "The time the restore takes", "2 hours"]
+  answer: 0
+  wrong_explanations:
+    "Zero": "Everything since 02:00 is gone."
+    "The time the restore takes": "That's RTO, the downtime."
+    "2 hours": "That's when the backup runs, not what's lost."
+  explanation: "RPO is how much data you can lose. With nightly backups, up to a day; here, everything after 02:00."
+
+- id: sd.disaster_recovery.002
+  concept: sd.disaster_recovery
+  type: mc
+  difficulty: 2
+  prompt: "Someone runs DROP TABLE orders on the primary. Why doesn't the streaming replica save you?"
+  options: ["It copies the DROP within milliseconds: a replica is not a backup", "Replicas never hold tables",
+            "Replicas only copy reads", "It saves you if you restart it"]
+  answer: 0
+  wrong_explanations:
+    "Replicas never hold tables": "They hold a full copy, until the DROP arrives."
+    "Replicas only copy reads": "Replicas copy every write."
+    "It saves you if you restart it": "The table is already gone there too."
+  explanation: "Replication protects against hardware loss, not mistakes. You need point-in-time backups to go back before the DROP."
+
+- id: sd.disaster_recovery.003
+  concept: sd.disaster_recovery
+  type: order
+  difficulty: 2
+  prompt: "Order these DR strategies from cheapest (slowest recovery) to most expensive (fastest)."
+  items:
+    - "Backup and restore"
+    - "Pilot light"
+    - "Warm standby"
+    - "Multi-site active-active"
+  explanation: "Each step keeps more running in the second site: more cost, less RTO and RPO."
+
+- id: sd.disaster_recovery.004
+  concept: sd.disaster_recovery
+  type: mc
+  difficulty: 2
+  prompt: "Backups run nightly and \"succeed\" every time. Nobody has ever restored one. What's the real risk?"
+  options: ["The backups may be unusable, and the restore time is unknown", "None: success means they work",
+            "They take too much disk", "Backups slow the database"]
+  answer: 0
+  wrong_explanations:
+    "None: success means they work": "A job can finish \"successfully\" while writing empty or corrupt files."
+    "They take too much disk": "A cost issue, not the main risk."
+    "Backups slow the database": "Maybe slightly; not the risk that matters."
+  explanation: "Only a test restore proves a backup works, and timing it tells you your real RTO."
+
+- id: sd.disaster_recovery.005
+  concept: sd.disaster_recovery
+  type: fill
+  difficulty: 2
+  prompt: "The backup rule of thumb: 3 copies, on 2 kinds of storage, ___ off-site."
+  answers: ["1", "one"]
+  explanation: "3-2-1. Make at least one copy immutable or offline too, so ransomware can't delete it."

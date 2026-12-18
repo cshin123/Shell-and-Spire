@@ -1,0 +1,366 @@
+# ---------- sd.queues ----------
+- id: sd.queues.001
+  concept: sd.queues
+  type: mc
+  difficulty: 1
+  prompt: "Uploading a portrait takes 6 seconds because the server makes five thumbnail sizes before answering. What's the usual fix?"
+  options: ["Put a thumbnail job on a queue and answer at once; workers make them later",
+            "Give the web server a faster CPU", "Make clients wait with a longer timeout", "Cache the thumbnails in the browser"]
+  answer: 0
+  wrong_explanations:
+    "Give the web server a faster CPU": "A bit faster, but the user still waits for all the work."
+    "Make clients wait with a longer timeout": "That hides failures; the wait is the problem."
+    "Cache the thumbnails in the browser": "The thumbnails don't exist yet; someone still has to make them."
+  explanation: "Slow work that the user doesn't need immediately goes on a queue. The upload returns in milliseconds and workers catch up."
+
+- id: sd.queues.002
+  concept: sd.queues
+  type: order
+  difficulty: 2
+  prompt: "A worker and a queue, with acknowledgements. Put one message's life in order."
+  items:
+    - "The producer publishes the message to the queue"
+    - "A worker receives it (it becomes invisible to other workers)"
+    - "The worker does the job"
+    - "The worker acknowledges the message"
+    - "The queue deletes it"
+  explanation: "The ack comes AFTER the work. If the worker crashes before acking, the message becomes visible again and another worker retries it."
+
+- id: sd.queues.003
+  concept: sd.queues
+  type: mc
+  difficulty: 2
+  prompt: "One malformed message makes every worker crash when it reads it, and it keeps coming back. What stops it blocking the queue forever?"
+  options: ["A dead-letter queue after N failed attempts", "A bigger queue", "More workers", "A longer visibility timeout"]
+  answer: 0
+  wrong_explanations:
+    "A bigger queue": "Size doesn't matter; the same message keeps failing."
+    "More workers": "They'd all crash on it in turn."
+    "A longer visibility timeout": "That only slows down how often it comes back."
+  explanation: "After a few failed attempts the message moves to a DLQ, where a human can look at it while the rest of the queue flows."
+
+- id: sd.queues.004
+  concept: sd.queues
+  type: estimate
+  difficulty: 2
+  prompt: "Orders arrive at 300/s. Each worker handles 40/s. How many workers keep the queue from growing?"
+  answer: 8
+  tolerance: 0.15
+  unit: workers
+  explanation: "300 ÷ 40 = 7.5, so 8. With fewer, the queue depth grows forever; with a spare, it drains after a burst."
+  hint: "Arrival rate ÷ rate per worker, rounded up."
+
+- id: sd.queues.005
+  concept: sd.queues
+  type: multi
+  difficulty: 2
+  prompt: "Which are real benefits of putting a queue between the order service and the invoice service?"
+  options: ["A burst of orders waits instead of overloading invoicing", "Invoicing can be down for a while without losing orders",
+            "Each side can scale separately", "Invoices are produced faster for each order", "Messages are never delivered twice"]
+  answers: ["A burst of orders waits instead of overloading invoicing", "Invoicing can be down for a while without losing orders",
+            "Each side can scale separately"]
+  wrong_explanations:
+    "Invoices are produced faster for each order": "A queue adds a little delay; it buys resilience, not speed per item."
+    "Messages are never delivered twice": "Queues deliver at least once: duplicates can happen."
+  explanation: "Queues give decoupling, load leveling and resilience. The price: things happen a little later, and handlers must cope with duplicates."
+
+# ---------- sd.pubsub ----------
+- id: sd.pubsub.001
+  concept: sd.pubsub
+  type: mc
+  difficulty: 1
+  prompt: "When an order is placed, billing, shipping AND the email service must all hear about it. Which model fits?"
+  options: ["Publish/subscribe: each subscriber gets its own copy", "One work queue shared by all three services",
+            "The order service calls each one in turn", "Each service polls the orders table"]
+  answer: 0
+  wrong_explanations:
+    "One work queue shared by all three services": "A queue gives each message to only ONE consumer: two services would miss it."
+    "The order service calls each one in turn": "It works, but couples them: a slow email service slows ordering, and new listeners need code changes."
+    "Each service polls the orders table": "Polling adds load and delay, and ties everyone to one database."
+  explanation: "Pub/sub fans one event out to every subscriber. Adding a fourth listener later needs no change to the publisher."
+
+- id: sd.pubsub.002
+  concept: sd.pubsub
+  type: mc
+  difficulty: 2
+  prompt: "The shipping service runs 5 copies. Each order event should be handled by exactly ONE of them, but billing must still get every event too. Best setup?"
+  options: ["A topic, with one queue per subscribing service; shipping's 5 copies share shipping's queue",
+            "One queue that all 5 shipping copies and billing read", "A topic that all 5 shipping copies subscribe to separately",
+            "5 separate topics"]
+  answer: 0
+  wrong_explanations:
+    "One queue that all 5 shipping copies and billing read": "Then billing gets only the messages its turn comes up for."
+    "A topic that all 5 shipping copies subscribe to separately": "Every copy would ship every order: 5 parcels each!"
+    "5 separate topics": "The publisher would need to know about shipping's copies."
+  explanation: "Fan out to SERVICES with pub/sub, then share the work WITHIN a service with a queue (or a consumer group)."
+
+- id: sd.pubsub.003
+  concept: sd.pubsub
+  type: fill
+  difficulty: 1
+  prompt: "In pub/sub, the sender is the publisher and the receivers are the ___."
+  answers: ["subscribers", "subscriber", "consumers"]
+  explanation: "Publishers send to a topic; subscribers receive from it. Neither needs to know about the other."
+
+- id: sd.pubsub.004
+  concept: sd.pubsub
+  type: mc
+  difficulty: 2
+  prompt: "What's the main downside of an event-driven design with many subscribers?"
+  options: ["It's harder to see and debug the whole flow of one request", "Publishers become slower with each subscriber",
+            "Subscribers can't scale", "Events can only be strings"]
+  answer: 0
+  wrong_explanations:
+    "Publishers become slower with each subscriber": "The broker does the fan-out; the publisher sends once."
+    "Subscribers can't scale": "Each subscribing service scales on its own."
+    "Events can only be strings": "Events can be any format: JSON, Avro, protobuf."
+  explanation: "Nobody calls anybody directly, so the flow lives in many places. Correlation ids and distributed tracing are how you follow it."
+
+# ---------- sd.kafka ----------
+- id: sd.kafka.001
+  concept: sd.kafka
+  type: mc
+  difficulty: 2
+  prompt: "The events for each order (created, paid, shipped) must be processed in order. How do you get that in Kafka?"
+  options: ["Use the order id as the message key, so one order's events share a partition", "Use one consumer for the whole cluster",
+            "Give each message a random key", "Set the topic to 1 partition per event type"]
+  answer: 0
+  wrong_explanations:
+    "Use one consumer for the whole cluster": "Order across partitions still isn't guaranteed, and it can't scale."
+    "Give each message a random key": "Then one order's events scatter across partitions, out of order."
+    "Set the topic to 1 partition per event type": "\"paid\" and \"shipped\" would be in different partitions: no order between them."
+  explanation: "Kafka keeps order within a partition. Same key → same partition → in order. Different orders can still be processed in parallel."
+
+- id: sd.kafka.002
+  concept: sd.kafka
+  type: estimate
+  difficulty: 2
+  prompt: "A topic has 6 partitions. The billing consumer group has 10 members. How many of them actually receive messages?"
+  answer: 6
+  tolerance: 0
+  unit: consumers
+  explanation: "Each partition goes to only one member of a group. 6 partitions → at most 6 busy consumers; 4 sit idle. Add partitions to scale further."
+
+- id: sd.kafka.003
+  concept: sd.kafka
+  type: mc
+  difficulty: 2
+  prompt: "A new fraud service starts today and wants to check the last 7 days of payments too. Why is that easy with Kafka but not a classic queue?"
+  options: ["Kafka keeps messages after they're read; the new group can start from an old offset",
+            "Kafka sends every message twice", "Classic queues are slower", "Kafka stores messages in a SQL database"]
+  answer: 0
+  wrong_explanations:
+    "Kafka sends every message twice": "It doesn't; delivery is about offsets."
+    "Classic queues are slower": "Speed isn't the point; a classic queue DELETES a message once it's acknowledged."
+    "Kafka stores messages in a SQL database": "Kafka stores its own log segments on disk."
+  explanation: "Kafka is a retained log. Each consumer group keeps its own offset, so a new group can replay from any point still retained."
+
+- id: sd.kafka.004
+  concept: sd.kafka
+  type: estimate
+  difficulty: 2
+  prompt: "Partition 3's latest offset is 1,250,000. The analytics group has committed offset 1,190,000. What's the consumer lag?"
+  answer: 60000
+  tolerance: 0.05
+  unit: messages
+  explanation: "Lag = latest − committed = 60,000 messages behind. If lag keeps growing, the consumers can't keep up."
+
+- id: sd.kafka.005
+  concept: sd.kafka
+  type: multi
+  difficulty: 3
+  prompt: "Which are true of Kafka topics?"
+  options: ["Order is guaranteed within a partition", "More partitions allow more parallel consumers in a group",
+            "Messages are kept for a retention period even after being read", "Order is guaranteed across all partitions",
+            "A consumer group's members each read every partition"]
+  answers: ["Order is guaranteed within a partition", "More partitions allow more parallel consumers in a group",
+            "Messages are kept for a retention period even after being read"]
+  wrong_explanations:
+    "Order is guaranteed across all partitions": "Only within one partition."
+    "A consumer group's members each read every partition": "They SPLIT the partitions; each partition has one reader per group."
+  explanation: "Partitions are the unit of order and of parallelism; retention makes the log replayable."
+
+# ---------- sd.idempotency ----------
+- id: sd.idempotency.001
+  concept: sd.idempotency
+  type: multi
+  difficulty: 2
+  prompt: "Which operations are idempotent (doing them twice = doing them once)?"
+  options: ["Set the gold balance to 120", "Delete order 42", "Mark invoice 7 as paid", "Add 10 gold to the balance",
+            "Send a welcome raven", "Create a new order"]
+  answers: ["Set the gold balance to 120", "Delete order 42", "Mark invoice 7 as paid"]
+  wrong_explanations:
+    "Add 10 gold to the balance": "Twice adds 20."
+    "Send a welcome raven": "Twice sends two ravens."
+    "Create a new order": "Twice makes two orders."
+  explanation: "Setting a value, deleting a thing, or moving to a named state lands in the same place however often you repeat it."
+
+- id: sd.idempotency.002
+  concept: sd.idempotency
+  type: mc
+  difficulty: 2
+  prompt: "A client sends \"charge 20 gold\", times out, and retries. How does the server avoid charging twice?"
+  options: ["The client sends an idempotency key; the server stores it and returns the first result on a repeat",
+            "The server ignores all retries", "The client waits longer before retrying", "Use UDP instead of TCP"]
+  answer: 0
+  wrong_explanations:
+    "The server ignores all retries": "It can't tell a retry from a new, real charge without some id."
+    "The client waits longer before retrying": "The first charge may still have succeeded; waiting doesn't change that."
+    "Use UDP instead of TCP": "That makes lost messages more likely, not less."
+  explanation: "The key names the operation, not the request. Seeing the same key again, the server replies with the saved result instead of charging."
+
+- id: sd.idempotency.003
+  concept: sd.idempotency
+  type: fix
+  difficulty: 3
+  prompt: "This queue handler credits a reward. Messages can be delivered twice. Which line must change, and to what?"
+  code: |
+    def handle(msg, db):
+        with db.transaction():
+            player = db.get_player(msg.player_id)
+            player.gold = player.gold + msg.amount
+            db.save(player)
+        queue.ack(msg)
+  bug_line: 4
+  fixes:
+    - "(first: if db.already_done(msg.id): return; and record msg.id in the same transaction)"
+    - "player.gold = msg.amount"
+    - "player.gold += msg.amount"
+    - "time.sleep(1)"
+  answer: "(first: if db.already_done(msg.id): return; and record msg.id in the same transaction)"
+  wrong_explanations:
+    "player.gold = msg.amount": "That's idempotent, but wrong: it throws away the player's gold."
+    "player.gold += msg.amount": "The same thing, written shorter: twice still credits twice."
+    "time.sleep(1)": "Waiting doesn't stop a duplicate."
+  explanation: "Record each processed message id in the same transaction as the credit. A redelivered message finds its id and is skipped."
+
+- id: sd.idempotency.004
+  concept: sd.idempotency
+  type: mc
+  difficulty: 2
+  prompt: "Why can't a message queue simply promise \"exactly once\" delivery?"
+  options: ["A consumer can finish the work and crash before its ack arrives, so the message is redelivered",
+            "Queues are too slow to check", "TCP loses packets on purpose", "It can, if the queue is big enough"]
+  answer: 0
+  wrong_explanations:
+    "Queues are too slow to check": "Speed isn't the issue; the queue can't know whether the work happened."
+    "TCP loses packets on purpose": "TCP resends lost packets; the problem is crashes between steps."
+    "It can, if the queue is big enough": "Size doesn't help with a lost ack."
+  explanation: "From the queue's side, \"worked then crashed\" and \"crashed before working\" look the same. It must redeliver; the handler must be idempotent."
+
+# ---------- sd.retries ----------
+- id: sd.retries.001
+  concept: sd.retries
+  type: estimate
+  difficulty: 2
+  prompt: "Exponential backoff: base 0.5 s, doubling each attempt, capped at 8 s. How long is the wait before the 6th retry (2^5 × 0.5, capped)?"
+  answer: 8
+  tolerance: 0
+  unit: seconds
+  explanation: "0.5 × 2^5 = 16 s, which the cap cuts to 8 s. Without a cap, waits grow absurdly long."
+
+- id: sd.retries.002
+  concept: sd.retries
+  type: mc
+  difficulty: 2
+  prompt: "The ledger service blips for 2 seconds. 20,000 clients fail at the same instant and all retry after exactly 1, 2, 4 s. What goes wrong?"
+  options: ["They all retry at the same moments, hitting it in synchronized waves: add jitter",
+            "Nothing: backoff is enough", "The clients run out of memory", "The retries are not idempotent"]
+  answer: 0
+  wrong_explanations:
+    "Nothing: backoff is enough": "Backoff spaces out each client's retries, but 20,000 clients still retry together."
+    "The clients run out of memory": "Waiting costs almost nothing."
+    "The retries are not idempotent": "That's a separate concern."
+  explanation: "Jitter randomizes each wait, so the retries spread out instead of arriving as a thundering herd."
+
+- id: sd.retries.003
+  concept: sd.retries
+  type: multi
+  difficulty: 2
+  prompt: "Which failures are worth retrying (with backoff)?"
+  options: ["503 Service Unavailable", "A connection timeout", "429 Too Many Requests (after Retry-After)",
+            "400 Bad Request", "404 Not Found", "\"Card declined\""]
+  answers: ["503 Service Unavailable", "A connection timeout", "429 Too Many Requests (after Retry-After)"]
+  wrong_explanations:
+    "400 Bad Request": "The request itself is wrong; it'll be wrong next time too."
+    "404 Not Found": "It isn't there. Retrying won't make it appear."
+    "\"Card declined\"": "A business answer, not a glitch. Retrying may even get the card blocked."
+  explanation: "Retry transient failures (timeouts, 503, 429). Don't retry permanent ones (most 4xx and business errors)."
+
+- id: sd.retries.004
+  concept: sd.retries
+  type: estimate
+  difficulty: 3
+  prompt: "Three layers (gateway → api → db client) each retry a failed call up to 3 times (4 attempts each). The database is down. How many database calls does ONE user request cause?"
+  answer: 64
+  tolerance: 0
+  unit: calls
+  explanation: "4 × 4 × 4 = 64. Retries multiply across layers. Retry at one layer only, and use retry budgets."
+
+- id: sd.retries.005
+  concept: sd.retries
+  type: fill
+  difficulty: 1
+  prompt: "Adding a random amount to each backoff delay, so clients don't retry in lockstep, is called ___."
+  answers: ["jitter"]
+  explanation: "Jitter spreads retries out in time. \"Full jitter\" picks a random wait between 0 and the backoff delay."
+
+# ---------- sd.rate_limiting ----------
+- id: sd.rate_limiting.001
+  concept: sd.rate_limiting
+  type: mc
+  difficulty: 2
+  prompt: "Clients should average 10 requests/s but may burst up to 50 at once after being quiet. Which algorithm does exactly that?"
+  options: ["Token bucket: capacity 50, refill 10/s", "Leaky bucket draining at 10/s", "Fixed window of 10 per second",
+            "A queue with 50 workers"]
+  answer: 0
+  wrong_explanations:
+    "Leaky bucket draining at 10/s": "That smooths output to a steady 10/s: bursts wait or overflow."
+    "Fixed window of 10 per second": "That never allows a burst above 10 in one second."
+    "A queue with 50 workers": "That's capacity, not a limit per client."
+  explanation: "A token bucket saves up to 50 tokens while idle (the burst), and refills at 10/s (the average rate)."
+
+- id: sd.rate_limiting.002
+  concept: sd.rate_limiting
+  type: estimate
+  difficulty: 2
+  prompt: "Token bucket: capacity 20, refill 5 tokens/s, starting full. A client sends 30 requests at once, then nothing. After 2 seconds, how many tokens are in the bucket?"
+  answer: 10
+  tolerance: 0
+  unit: tokens
+  explanation: "20 requests take all 20 tokens (10 are rejected). Then 2 s × 5/s = 10 tokens refill."
+
+- id: sd.rate_limiting.003
+  concept: sd.rate_limiting
+  type: mc
+  difficulty: 2
+  prompt: "A fixed-window limit of 100 requests per minute. What can a client do that the limit was meant to stop?"
+  options: ["Send 100 at 12:00:59 and 100 at 12:01:00: 200 in two seconds", "Send 101 in one window",
+            "Send requests slower than the limit", "Use two different API keys"]
+  answer: 0
+  wrong_explanations:
+    "Send 101 in one window": "The 101st is rejected; that's the limit working."
+    "Send requests slower than the limit": "That's allowed and harmless."
+    "Use two different API keys": "A real concern, but not a flaw of fixed windows."
+  explanation: "The counter resets at the boundary, so bursts on either side add up. A sliding window counts the last 60 s from any moment."
+
+- id: sd.rate_limiting.004
+  concept: sd.rate_limiting
+  type: fill
+  difficulty: 1
+  prompt: "Which HTTP status code means \"rate limited, slow down\"?"
+  answers: ["429"]
+  explanation: "429 Too Many Requests, ideally with a Retry-After header saying when to come back."
+
+- id: sd.rate_limiting.005
+  concept: sd.rate_limiting
+  type: mc
+  difficulty: 3
+  prompt: "The API runs on 8 servers behind a load balancer. Each server keeps its own counter, limit 100/min per client. What's the real limit a client sees?"
+  options: ["Up to about 800/min, depending on how requests spread", "Exactly 100/min", "12.5/min", "Unlimited"]
+  answer: 0
+  wrong_explanations:
+    "Exactly 100/min": "Only if every request hits the same server."
+    "12.5/min": "Each server allows 100 on its own; they don't divide the limit."
+    "Unlimited": "Each server still stops the client at 100."
+  explanation: "Local counters multiply the limit by the number of servers. Share the count in Redis, or set each server's share to limit ÷ servers."

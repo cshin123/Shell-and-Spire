@@ -1,0 +1,118 @@
+- id: sd.cache_patterns
+  name: Caching Patterns
+  summary: "Cache-aside, write-through and write-back: who updates the cache, and when."
+  lesson: |
+    A CACHE keeps recent answers in fast memory so you don't ask the
+    slow database again.
+
+    CACHE-ASIDE (lazy loading), the most common:
+      read:  look in the cache → hit? done.
+             miss? read the DB, put the result in the cache, return it.
+      write: write the DB, then DELETE the cache entry.
+      Only what's actually read gets cached. The first read is slow.
+
+    WRITE-THROUGH:
+      write the cache and the DB together, every time.
+      The cache is always fresh; writes are slower; you cache data
+      nobody may read.
+
+    WRITE-BACK (write-behind):
+      write only the cache; it flushes to the DB later, in batches.
+      Very fast writes, but if the cache dies before flushing, those
+      writes are LOST. Use for data you can afford to lose (view
+      counters), never for payments.
+
+    HIT RATIO = hits / all reads. At 90%, the database sees only 1 read
+    in 10.
+
+- id: sd.eviction
+  name: Eviction Policies
+  summary: "When the cache is full: drop the least recently, or least often, used."
+  lesson: |
+    Caches are small. When a new item arrives and the cache is full,
+    something must be EVICTED.
+
+      LRU (least recently used)    drop the item untouched for longest.
+                                   Great default: recent = likely again.
+      LFU (least frequently used)  drop the item used the fewest times.
+                                   Keeps long-term favourites, but slow to
+                                   forget something that WAS popular.
+      FIFO                         drop the oldest inserted. Simple, rarely
+                                   the best.
+
+    Tracing LRU with room for 3:
+      get A, B, C       → [A, B, C]      (C most recent)
+      get A             → [B, C, A]
+      get D (full!)     → evict B        → [C, A, D]
+
+    LRU is built from a hash map (find the item) plus a doubly-linked
+    list (move it to the front in O(1)).
+
+- id: sd.ttl_invalidation
+  name: TTLs and Invalidation
+  summary: "How long a cached answer may live, and how to throw out stale ones."
+  lesson: |
+    "There are only two hard things in computer science: cache
+    invalidation and naming things."
+
+    A cached copy can go STALE: the database changed, the cache didn't.
+
+    TTL (time to live): every entry expires after, say, 60 seconds. Data
+    can be stale for at most the TTL. Short TTL = fresher, more DB load.
+    Long TTL = less load, staler data.
+
+    EXPLICIT INVALIDATION: when you write, delete (or update) the cache
+    entry. Fresher, but every writer must remember to do it.
+
+    Usually both: invalidate on write, AND a TTL as a safety net for
+    anything you missed.
+
+    CACHE STAMPEDE: a popular entry expires and 1,000 requests miss at
+    once and all hit the DB. Fixes: let one request refill it while the
+    others wait (a lock), refresh early, or add random JITTER to TTLs so
+    entries don't all expire together.
+
+- id: sd.hot_keys
+  name: Hot Keys
+  summary: "When everyone wants the same thing, one shard or node takes all the heat."
+  lesson: |
+    Sharding spreads DIFFERENT keys across machines. But when a single
+    key is wildly popular (a viral link, a celebrity's profile), every
+    request for it goes to the ONE shard that holds it. More shards
+    don't help at all.
+
+    Fixes:
+      CACHE IT: a hot key is the easiest thing in the world to cache.
+        Almost every request becomes a cache hit.
+      LOCAL CACHE: keep a tiny copy in each app server's memory for a
+        few seconds, so the cache cluster isn't hammered either.
+      REPLICATE the hot key across several cache nodes and pick one at
+        random.
+      SPLIT writes to a hot counter across "likes:42#1 ... #8" and add
+        them up when reading.
+
+    Watch for hot keys in your metrics: one shard at 100% while the
+    others idle is the classic sign.
+
+- id: sd.redis
+  name: Redis and Memcached
+  summary: "The two classic in-memory stores, and what each is good at."
+  lesson: |
+    MEMCACHED: a plain, very fast key → value cache. Multi-threaded,
+    nothing but strings, no persistence. When it restarts, it's empty.
+
+    REDIS: an in-memory DATA-STRUCTURE server:
+      strings     counters (INCR), cached pages, session tokens
+      hashes      a user's fields
+      lists       queues, recent activity
+      sets        unique visitors, tags
+      sorted sets LEADERBOARDS: members ordered by a score
+      plus TTLs on any key, pub/sub, optional persistence to disk,
+      replication and clustering.
+
+    Typical uses: session store (stateless servers!), rate-limit
+    counters, leaderboards, a cache in front of your database, simple
+    queues.
+
+    Both keep data in RAM, so they're fast (~0.1-1 ms) but memory is
+    limited and costly: cache the hot part of your data, not all of it.

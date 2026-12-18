@@ -1,0 +1,139 @@
+# ----- The Bastion Reef -----
+- id: scn.reef_portcullis
+  concept: ops.sec.least_priv
+  type: config
+  difficulty: 2
+  prompt: |
+    The winch-keeper's key may do anything to anything in the Bastion. Cut it down: it may only raise and lower
+    the sea gate (bastion:RaiseGate and bastion:LowerGate on arn:isles:bastion:reef:gate/sea), and nothing else.
+  kind: iam
+  file: winch-policy.json
+  starter: "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": \"bastion:*\",\n      \"Resource\": \"*\"\n    }\n  ]\n}\n"
+  solution: "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\"bastion:RaiseGate\", \"bastion:LowerGate\"],\n      \"Resource\": \"arn:isles:bastion:reef:gate/sea\"\n    }\n  ]\n}\n"
+  rules:
+    - {rule: allows, action: bastion:RaiseGate, resource: "arn:isles:bastion:reef:gate/sea"}
+    - {rule: allows, action: bastion:LowerGate, resource: "arn:isles:bastion:reef:gate/sea"}
+    - {rule: denies, action: bastion:RaiseGate, resource: "arn:isles:bastion:reef:gate/harbour"}
+    - {rule: denies, action: bastion:OpenArmoury, resource: "arn:isles:bastion:reef:armoury/main"}
+    - {rule: no_wildcard_actions}
+    - {rule: no_wildcard_resources}
+  explanation: "Two actions, one resource. If the key is stolen, the thief can open one gate, not the armoury."
+
+- id: scn.quest_mabli
+  concept: ops.cost.rightsize
+  type: shell
+  difficulty: 2
+  prompt: |
+    Mabli's purse is empty. Look at the cost report: the ledger-replay server is an xlarge that averages 3% CPU
+    (nothing manages it but the console). Shrink it to small with the isles CLI.
+  setup:
+    cwd: /home/hero/infra
+    files:
+      /home/hero/infra/main.tf: "resource \"isles_bucket\" \"purse\" {\n  name = \"mabli-ledgers\"\n}\n"
+    tf:
+      init: true
+      cloud: {isles_server: {ledger-replay: {size: xlarge, image: tallow-os-2}, ledger-main: {size: medium, image: tallow-os-2}}}
+  check:
+    tf: {cloud: {isles_server: {ledger-replay: {size: small}, ledger-main: {size: medium}}}}
+  accepted_examples: ["isles cost\nisles server set ledger-replay size=small"]
+  explanation: "96 gold a month down to 12. (Better still, bring it under Terraform with import, so the next person can see why it's small.)"
+
+# ----- Boss: The Burning Fleet (detect, diagnose, mitigate, fix forward, prevent) -----
+- id: scn.fleet_1
+  concept: ops.obs.dashboards
+  type: mc
+  difficulty: 2
+  prompt: "DETECT: Bookings across the isles are failing. When did it start, and with what?"
+  dashboard:
+    start: "13:40"
+    series:
+      - {name: "5xx %", values: {n: 30, base: 0.3, noise: 0.3, at: {18: 11}}, warn: 2, unit: "%"}
+      - {name: "p99 ms", values: {n: 30, base: 180, noise: 0.06}}
+      - {name: "req/s", values: {n: 30, base: 310, noise: 0.05}}
+    events:
+      - {at: 5, text: "config: tariff table v12"}
+      - {at: 18, text: "deploy booking 2.4.0"}
+    logs: ["13:58:04 INFO booking 2.4.0 started", "13:58:12 ERROR booking v=2.4.0 /book ValueError: tariff rounding"]
+  options: ["13:58, with the booking 2.4.0 deploy", "13:45, with the tariff table change", "14:05, when traffic grew", "It's been failing all day"]
+  answer: 0
+  explanation: "Errors jump at 13:58, the minute of the 2.4.0 deploy. The tariff change at 13:45 moved nothing, and traffic is flat."
+
+- id: scn.fleet_2
+  concept: ops.obs.logs
+  type: shell
+  difficulty: 2
+  prompt: |
+    DIAGNOSE: Half the fleet runs booking 2.3.0 and half 2.4.0 (the rollout was half-way). Count the ERROR lines
+    in /var/log/booking/app.log by version (the v= field), to be sure which one is failing.
+  setup:
+    cwd: /var/log/booking
+    files:
+      /var/log/booking/app.log: "13:58:02 INFO v=2.3.0 /book ok\n13:58:12 ERROR v=2.4.0 /book ValueError: tariff rounding\n13:58:13 INFO v=2.4.0 /health ok\n13:58:20 ERROR v=2.4.0 /book ValueError: tariff rounding\n13:58:31 INFO v=2.3.0 /book ok\n13:58:40 ERROR v=2.4.0 /book ValueError: tariff rounding\n13:59:02 ERROR v=2.3.0 /book timeout talking to ledger\n13:59:05 ERROR v=2.4.0 /book ValueError: tariff rounding\n13:59:30 INFO v=2.3.0 /book ok\n13:59:41 ERROR v=2.4.0 /book ValueError: tariff rounding\n"
+  check:
+    output_contains: ["5 v=2.4.0", "1 v=2.3.0"]
+  accepted_examples: ["grep ERROR app.log | grep -o 'v=[^ ]*' | sort | uniq -c", "grep ERROR app.log | awk '{print $3}' | sort | uniq -c"]
+  explanation: "Five errors from 2.4.0, all the same ValueError; one unrelated timeout from 2.3.0. It's the new version."
+
+- id: scn.fleet_3
+  concept: ops.k8s.deployments
+  type: shell
+  difficulty: 2
+  prompt: |
+    MITIGATE: booking 2.4.0 is fully rolled out now, and failing one booking in three. Stop the harm: put
+    the previous version back, and make sure every pod is ready.
+  setup:
+    k8s:
+      images:
+        tallow/booking:2.3.0: {listens: 8000, health: /health, responds: '{"status": "ok", "version": "2.3.0"}', start: 3, memory: 120, cpu: 100}
+        tallow/booking:2.4.0: {listens: 8000, health: /health, responds: '{"status": "ok", "version": "2.4.0"}', start: 3, memory: 120, cpu: 100, errors: 0.33}
+      objects:
+        - apiVersion: apps/v1
+          kind: Deployment
+          metadata: {name: booking}
+          spec:
+            replicas: 4
+            selector: {matchLabels: {app: booking}}
+            template:
+              metadata: {labels: {app: booking}}
+              spec:
+                containers:
+                  - name: booking
+                    image: tallow/booking:2.3.0
+                    readinessProbe: {httpGet: {path: /health, port: 8000}}
+      history: {booking: [tallow/booking:2.4.0]}
+  check:
+    k8s: {deployment: {name: booking, ready: 4, image: tallow/booking:2.3.0}}
+  accepted_examples: ["kubectl rollout undo deploy/booking", "kubectl rollout history deploy/booking\nkubectl rollout undo deploy/booking"]
+  explanation: "Roll back first; understand later. The bookings work again within a minute, and the fire stops spreading."
+
+- id: scn.fleet_4
+  concept: ops.k8s.probes
+  type: config
+  difficulty: 3
+  prompt: |
+    FIX FORWARD: The tariff bug is fixed in booking 2.4.1. Ship it, safer than last time: give it a readiness
+    probe on /health (port 8000), CPU and memory requests with a memory limit, and a rolling update that never
+    takes a ready pod away before its replacement is ready (maxUnavailable: 0).
+  kind: k8s
+  file: k8s/booking.yaml
+  context:
+    images:
+      tallow/booking:2.4.1: {listens: 8000, health: /health, responds: '{"status": "ok", "version": "2.4.1"}', start: 3, memory: 120, cpu: 100}
+  starter: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: booking}\nspec:\n  replicas: 4\n  selector: {matchLabels: {app: booking}}\n  template:\n    metadata: {labels: {app: booking}}\n    spec:\n      containers:\n        - name: booking\n          image: tallow/booking:2.3.0\n"
+  solution: "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: booking}\nspec:\n  replicas: 4\n  strategy:\n    type: RollingUpdate\n    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}\n  selector: {matchLabels: {app: booking}}\n  template:\n    metadata: {labels: {app: booking}}\n    spec:\n      containers:\n        - name: booking\n          image: tallow/booking:2.4.1\n          readinessProbe:\n            httpGet: {path: /health, port: 8000}\n          resources:\n            requests: {cpu: 100m, memory: 128Mi}\n            limits: {memory: 256Mi}\n"
+  rules:
+    - {rule: image, deployment: booking, image: "tallow/booking:2.4.1"}
+    - {rule: probe, deployment: booking, type: readiness, path: /health}
+    - {rule: resources, deployment: booking}
+    - {rule: strategy, deployment: booking, max_unavailable: 0}
+    - {rule: ready, deployment: booking}
+  explanation: "The fix, plus the guard rails: a new pod takes traffic only once ready, and no ready pod leaves until its replacement is."
+
+- id: scn.fleet_5
+  concept: ops.obs.postmortem
+  type: multi
+  difficulty: 2
+  prompt: "PREVENT: Write the post-mortem's action items. Which ones belong?"
+  options: ["Release booking as a 5% canary with automatic rollback on error rate", "Alert on booking's error rate, not just CPU", "Add a test for the tariff rounding case that broke", "Tell the team to be more careful", "Find out who approved 2.4.0", "Silence all alerts during deploys"]
+  answers: ["Release booking as a 5% canary with automatic rollback on error rate", "Alert on booking's error rate, not just CPU", "Add a test for the tariff rounding case that broke"]
+  explanation: "Catch it in tests, limit it with a canary, detect it by symptom. 'Be careful' and blame change nothing; silencing alerts makes the next one worse."

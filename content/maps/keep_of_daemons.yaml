@@ -1,0 +1,98 @@
+# The Keep of Daemons (Linux, Tier 6): the Rootlands' last hall, where the services sleep.
+id: keep_of_daemons
+name: The Keep of Daemons
+label: "/etc/systemd, where daemons sleep"
+theme: keep
+region: linux
+music: dungeon
+respawn_map: rootholm
+layout: |
+  ########################
+  #..........#..........>#
+  #.##....##.#..#.....#..#
+  #.##....##.#...........#
+  #......................#
+  #.##....##.#...........#
+  #.##....##.#..#.....#..#
+  #..........#...........#
+  ##########.#############
+  #......................#
+  #.##.##.##....##.##.##.#
+  #......................#
+  #.##.##.##....##.##.##.#
+  #...........<..........#
+  ########################
+start: {x: 12, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [hung_daemon, log_wyrm, masked_unit]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [linux.sys.packages, linux.sys.units, linux.sys.systemctl, linux.sys.journal, linux.sys.boot]
+npcs:
+  - id: brune
+    name: Castellan Brune
+    x: 2
+    y: 11
+    color: [210, 170, 140]
+    robe: [140, 40, 50]
+    action: quest
+    quest: brune_bells
+objects:
+  - type: obstacle
+    id: keep_portcullis
+    x: 10
+    y: 8
+    name: Portcullis
+    art: gate
+    companion: maren
+    requires: [linux.sys.systemctl, linux.sys.units]
+    challenge: scn.keep_portcullis
+    lines: ["An iron portcullis, lowered. A plaque says it is run by the portcullis service.",
+            "Maren: \"It's down, and it'll be down again after every restart. Two problems, one command.\""]
+    cleared_lines: ["Chains rattle, and the portcullis rises, and stays risen.", "Maren: \"Started for now, enabled for always.\""]
+  - type: gate
+    id: daemon_gate
+    x: 11
+    y: 4
+    name: The Daemon Gate
+    tiers: [linux.t5, linux.t6]
+    threshold: 0.8
+    lines: ["Thirteen banners hang over the inner gate, each for an art of scripts and services.", "A banner lifts for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The banners rise together. Within, something enormous is standing perfectly still."]
+  - type: boss
+    id: unwaking_daemon
+    x: 17
+    y: 3
+    enemy: unwaking_daemon
+    taunt: "The Unwaking Daemon says nothing. Its beacon is cold. Somewhere, a log is waiting to be read."
+  - type: savepoint
+    x: 9
+    y: 7
+  - type: sign
+    x: 13
+    y: 13
+    lines: ["\"When a daemon won't wake, read its log before you shout at it.\"", "(a Warden's note, nailed to the door)"]
+  - type: chest
+    id: kd_chest_a
+    x: 1
+    y: 1
+    item: tonic
+    qty: 3
+  - type: chest
+    id: kd_chest_b
+    x: 22
+    y: 13
+    item: potion
+    qty: 2
+warps:
+  - {x: 12, y: 13, to: scriptorium, tx: 19, ty: 2, facing: down}
+  - x: 22
+    y: 1
+    to: signal_towers
+    tx: 12
+    ty: 12
+    facing: up
+    requires_flag: boss_unwaking_daemon_defeated
+    blocked_lines: ["A narrow stair climbs towards the Signal Towers, but the Daemon's cold beacon bars the way.",
+                    "Not while the Unwaking Daemon still sleeps."]

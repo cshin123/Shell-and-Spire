@@ -1,0 +1,172 @@
+- id: ops.k8s.pods
+  name: Pods and kubectl
+  summary: "A pod is one or more containers Kubernetes runs together; kubectl asks the cluster about them."
+  lesson: |
+    Kubernetes runs containers across many machines (nodes) and keeps
+    them running. Its smallest unit is the POD: one container (or a
+    few that belong together) with its own IP.
+
+    kubectl talks to the cluster:
+
+      kubectl get pods                 list, with STATUS and RESTARTS
+      kubectl get pods -o wide         ...and which node, which IP
+      kubectl describe pod NAME        details, and EVENTS at the end
+      kubectl logs NAME                the container's output
+      kubectl logs NAME --previous     the output before its last crash
+      kubectl get events               recent goings-on, cluster-wide
+
+    STATUS tells the story: Running, Pending (not scheduled yet),
+    ContainerCreating, CrashLoopBackOff (keeps crashing),
+    ImagePullBackOff (can't get the image), OOMKilled (out of memory).
+    When stuck: describe first, then logs.
+
+- id: ops.k8s.deployments
+  name: Deployments and Rollouts
+  summary: "A Deployment keeps N copies of a pod running and rolls out new versions step by step."
+  lesson: |
+    You rarely make pods yourself. A Deployment says "keep 3 pods
+    like this running": if one dies, another is made.
+
+      kubectl apply -f deploy.yaml          create or update from a file
+      kubectl scale deploy/scales --replicas=5
+      kubectl set image deploy/scales scales=tallow/scales:1.1
+
+    Changing the pod template starts a ROLLOUT: a new ReplicaSet
+    grows while the old one shrinks, never dropping below what
+    maxUnavailable allows. A new version that never gets ready
+    STALLS the rollout, with the old pods still serving.
+
+      kubectl rollout status deploy/scales     wait for it / see it stuck
+      kubectl rollout history deploy/scales    the revisions
+      kubectl rollout undo deploy/scales       back to the previous one
+      kubectl rollout undo deploy/scales --to-revision=2
+
+- id: ops.k8s.services
+  name: Services and Ingress
+  summary: "A Service gives a changing set of pods one stable name and address, chosen by labels."
+  lesson: |
+    Pods come and go, and so do their IPs. A Service is a stable name
+    in front of them:
+
+      kind: Service
+      metadata: {name: scales}
+      spec:
+        selector: {app: scales}       every READY pod with this label
+        ports: [{port: 80, targetPort: 8000}]
+
+    Other pods reach it at http://scales (port 80 → the pods' 8000).
+    kubectl get endpoints scales  lists the pod IPs behind it: if it's
+    empty, the selector doesn't match the pods' labels, or none of
+    them is ready.
+
+    To try it from your machine:  kubectl port-forward svc/scales 8080:80
+    then curl localhost:8080. An Ingress routes outside traffic by
+    host and path (scales.tallow.isles/ → service scales).
+
+- id: ops.k8s.probes
+  name: Probes
+  summary: "Liveness restarts stuck containers; readiness keeps traffic away until a pod can serve."
+  lesson: |
+    Probes are the health checks of Kubernetes:
+
+      readinessProbe:                 not ready = removed from the
+        httpGet: {path: /health, port: 8000}      Service's endpoints
+      livenessProbe:                  failing = container restarted
+        httpGet: {path: /health, port: 8000}
+        initialDelaySeconds: 10       wait before the first check
+
+    Classic mistakes:
+      - the probe checks the wrong port or path: never ready, or
+        restarted forever
+      - a liveness probe that fires before a slow app has started:
+        it's killed while booting, again and again (CrashLoopBackOff
+        with "Liveness probe failed" in the events). Give it an
+        initialDelaySeconds longer than start-up.
+      - no readiness probe: traffic arrives before the app is ready
+
+- id: ops.k8s.config
+  name: ConfigMaps and Secrets
+  summary: "Config and secrets live outside the image, in ConfigMaps and Secrets, and reach pods as env or files."
+  lesson: |
+    Make them with kubectl (or from YAML files):
+
+      kubectl create configmap scales-config --from-literal=LOG_LEVEL=info
+      kubectl create secret generic db --from-literal=password=...
+
+    In the pod template:
+
+      env:
+        - name: LOG_LEVEL
+          valueFrom: {configMapKeyRef: {name: scales-config, key: LOG_LEVEL}}
+        - name: DB_PASSWORD
+          valueFrom: {secretKeyRef: {name: db, key: password}}
+      envFrom:
+        - configMapRef: {name: scales-config}     every key at once
+
+    A missing ConfigMap or Secret stops the pod starting
+    (CreateContainerConfigError). Env vars are read at start: change
+    the ConfigMap, then  kubectl rollout restart deploy/NAME.
+    Secrets are only base64-encoded, not encrypted: control who can
+    read them, and never put them in git as plain YAML.
+
+- id: ops.k8s.resources
+  name: Requests and Limits
+  summary: "Requests reserve CPU and memory for scheduling; limits cap them. Too little memory means OOMKilled."
+  lesson: |
+    Each container says what it needs, in its resources:
+
+      resources:
+        requests: {cpu: 250m, memory: 256Mi}   reserved: used to choose
+        limits:   {memory: 512Mi}               a node. The most it may use.
+
+    CPU is in millicores (1000m = 1 core); memory in Mi/Gi.
+
+    A pod whose requests don't fit on any node stays PENDING
+    (describe says "Insufficient cpu" or "Insufficient memory").
+    A container that uses more memory than its limit is killed:
+    OOMKilled, then restarted, then CrashLoopBackOff.
+    Going over a CPU limit only slows it down (throttling).
+
+    Set requests to what the app normally uses (kubectl top pods
+    shows it), and a memory limit above its peak.
+
+- id: ops.k8s.scaling
+  name: Autoscaling
+  summary: "A HorizontalPodAutoscaler adds or removes pods to keep average CPU near a target."
+  lesson: |
+    Let Kubernetes choose the number of replicas:
+
+      kubectl autoscale deploy/scales --min=2 --max=10 --cpu-percent=60
+
+    makes an HPA that keeps the pods' average CPU use near 60% OF
+    THEIR REQUEST. Roughly:
+
+      desired = ceil(current × actual% / target%)
+
+    4 pods at 90% with a 60% target → ceil(4 × 90/60) = 6 pods.
+
+    It needs CPU requests on the pods: without them, the target shows
+    <unknown> and nothing scales. min keeps capacity for spikes; max
+    protects the budget (and whatever is downstream, like the database).
+
+- id: ops.k8s.namespaces
+  name: Namespaces and Contexts
+  summary: "Namespaces divide a cluster; a context says which cluster and namespace kubectl talks to."
+  lesson: |
+    A namespace is a folder inside a cluster: harbour, ledger,
+    monitoring. Names only need to be unique within one.
+
+      kubectl get pods -n harbour         one namespace
+      kubectl get pods -A                 all of them
+      kubectl create namespace harbour
+
+    A CONTEXT is a cluster + user + default namespace in your
+    kubeconfig:
+
+      kubectl config get-contexts         * marks the current one
+      kubectl config current-context
+      kubectl config use-context hive-staging
+
+    Before any command that changes things, CHECK THE CONTEXT. The
+    most famous Kubernetes outage is someone deleting staging... in
+    production.

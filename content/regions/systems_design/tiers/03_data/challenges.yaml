@@ -1,0 +1,160 @@
+# Systems Design, Tier 3: Data. Most variety comes from generators_sd.py; these are the hand-written core.
+
+# ---------- sd.sql_nosql ----------
+- id: sd.sql_nosql.001
+  concept: sd.sql_nosql
+  type: mc
+  difficulty: 1
+  prompt: "The Spire's bank moves gold between accounts. A transfer must never debit one account without crediting the other. Which store fits best?"
+  options: ["A relational (SQL) database with transactions", "A key-value store", "A wide-column store", "A cache"]
+  answer: 0
+  wrong_explanations:
+    A key-value store: "Fast lookups, but usually no multi-row transactions: a crash between the two updates could lose gold."
+    A wide-column store: "Built for huge write volumes, not for all-or-nothing updates across rows."
+    A cache: "A cache can lose data at any moment. Never the source of truth for money."
+  explanation: "ACID transactions make the debit and the credit happen together or not at all. That's what relational databases are best at."
+
+- id: sd.sql_nosql.002
+  concept: sd.sql_nosql
+  type: multi
+  difficulty: 2
+  prompt: "Which of these are good reasons to pick a NoSQL store over SQL? Choose all that apply."
+  options:
+    - "Simple lookups by key at enormous scale"
+    - "Records whose fields vary a lot from one to the next"
+    - "A firehose of sensor writes that must spread across many machines"
+    - "You need joins across many tables"
+    - "Every update must be all-or-nothing across several rows"
+  answers:
+    - "Simple lookups by key at enormous scale"
+    - "Records whose fields vary a lot from one to the next"
+    - "A firehose of sensor writes that must spread across many machines"
+  wrong_explanations:
+    "You need joins across many tables": "Joins are exactly what relational databases do well, and most NoSQL stores avoid."
+    "Every update must be all-or-nothing across several rows": "Multi-row transactions are a relational strength."
+  explanation: "NoSQL stores trade joins and some transaction guarantees for easy scaling and flexible shapes."
+
+# ---------- sd.indexes ----------
+- id: sd.indexes.001
+  concept: sd.indexes
+  type: mc
+  difficulty: 1
+  prompt: "Looking up a courier by name scans all 2 million rows every time. What's the usual fix?"
+  options: ["Add an index on the name column", "Add a read replica", "Buy a bigger disk", "Use a CDN"]
+  answer: 0
+  explanation: "An index on name turns a full scan (2 million rows) into a B-tree search (about 21 steps)."
+
+- id: sd.indexes.002
+  concept: sd.indexes
+  type: mc
+  difficulty: 2
+  prompt: "A table has an index on (city, name). Which query can NOT use it efficiently?"
+  options: ["WHERE name = 'Odile'", "WHERE city = 'Lowtown'", "WHERE city = 'Lowtown' AND name = 'Odile'", "WHERE city = 'Lowtown' ORDER BY name"]
+  answer: 0
+  explanation: "The index is sorted by city first. Searching by name alone is like looking for a first name in a phone book sorted by surname: the leftmost-prefix rule."
+
+- id: sd.indexes.003
+  concept: sd.indexes
+  type: mc
+  difficulty: 2
+  prompt: "Why not just index every column?"
+  options: ["Each index slows down every insert and update, and takes space", "Indexes make reads slower", "A table can only have one index", "Indexes only work on numbers"]
+  answer: 0
+  explanation: "Every write must update every index. Index what you search, sort and join by."
+
+# ---------- sd.replication ----------
+- id: sd.replication.001
+  concept: sd.replication
+  type: mc
+  difficulty: 1
+  prompt: "Tamsin posts a notice, refreshes the page, and it's gone. A minute later it reappears. What happened?"
+  options: ["The refresh read a replica that hadn't caught up yet (replication lag)", "The post was deleted and restored", "The CDN was down", "The index was missing"]
+  answer: 0
+  explanation: "Asynchronous followers lag slightly behind the leader. A common fix is 'read your own writes': send a user's reads to the leader for a little while after they write."
+
+- id: sd.replication.002
+  concept: sd.replication
+  type: mc
+  difficulty: 2
+  prompt: "Writes are overwhelming your single primary database. Will adding read replicas help?"
+  options: ["No: every replica must still apply every write", "Yes: replicas share the writes", "Yes, but only with a cache", "Only with synchronous replication"]
+  answer: 0
+  explanation: "Replication copies data; it doesn't split it. Replicas help reads and survival. To split writes, shard."
+
+- id: sd.replication.003
+  concept: sd.replication
+  type: design
+  difficulty: 2
+  prompt: "The Archive catalogue: 2,000 requests/s, 95% of them reads. p99 under 200 ms, budget 25."
+  spec: {peak_rps: 2000, read_ratio: 0.95, p99_ms: 200, budget: 25, palette: [lb, app, replicas]}
+  solution: {lb: true, app: 7, replicas: 1}
+  explanation: "7 app servers carry 2,000/s. The primary alone can't take 1,900 reads/s, so one read replica shares them: LB → 7 app → DB + 1 replica, cost 23."
+  hint: "Which tier turns red after a run?"
+
+# ---------- sd.sharding ----------
+- id: sd.sharding.001
+  concept: sd.sharding
+  type: fill
+  difficulty: 1
+  label: Compute
+  prompt: "Orders are sharded by order_id % 4. Which shard (0-3) holds order 1,042?"
+  answers: ["2"]
+  explanation: "1042 ÷ 4 = 260 remainder 2, so shard 2."
+
+- id: sd.sharding.002
+  concept: sd.sharding
+  type: mc
+  difficulty: 2
+  prompt: "Messages are sharded by the FIRST LETTER of the sender's name. What's the risk?"
+  options: ["Hot shards: some letters are far more common than others", "Messages will be lost", "Range queries become impossible", "Nothing: letters spread evenly"]
+  answer: 0
+  explanation: "Names aren't spread evenly across letters, so a few shards get most of the load. Hashing the key spreads it much more evenly."
+
+- id: sd.sharding.003
+  concept: sd.sharding
+  type: design
+  difficulty: 3
+  prompt: "The Ledger of Tolls: 2,400 requests/s, only 25% reads (it's mostly recording tolls). p99 under 200 ms, budget 28."
+  spec: {peak_rps: 2400, read_ratio: 0.25, p99_ms: 200, budget: 28, palette: [lb, app, replicas, shards]}
+  solution: {lb: true, app: 8, shards: 2}
+  explanation: "1,800 writes/s is more than one primary can take, and replicas don't share writes. Two shards split them: LB → 8 app → 2 DB shards, cost 26."
+  hint: "Replicas copy writes; what splits them?"
+
+# ---------- sd.consistent_hashing ----------
+- id: sd.consistent_hashing.001
+  concept: sd.consistent_hashing
+  type: mc
+  difficulty: 1
+  prompt: "Why use consistent hashing instead of hash(key) % N?"
+  options: ["Adding or removing a node moves only a small share of keys", "It's faster to compute", "It never has collisions", "It keeps keys sorted"]
+  answer: 0
+  explanation: "With % N, changing N remaps nearly everything. On a ring, a new node only takes keys from its neighbour: about 1/(N+1) of them."
+
+- id: sd.consistent_hashing.002
+  concept: sd.consistent_hashing
+  type: fill
+  difficulty: 2
+  label: Trace
+  prompt: "A ring runs 0-359. Nodes sit at A=40, B=150, C=260. Keys go to the first node clockwise (upward, wrapping past 359 to 0). Which node owns a key at position 300?"
+  answers: ["A"]
+  case_insensitive: true
+  explanation: "From 300, going up: no node until 359, then wrap to 0 and reach A at 40."
+
+# ---------- sd.id_generation ----------
+- id: sd.id_generation.001
+  concept: sd.id_generation
+  type: fill
+  difficulty: 2
+  label: Compute
+  prompt: "How many base62 characters do you need for at least 50 billion unique short codes? (62^5 ≈ 916 million, 62^6 ≈ 57 billion)"
+  answers: ["6"]
+  explanation: "62^6 ≈ 57 billion ≥ 50 billion, and 62^5 is far too few, so 6 characters."
+
+- id: sd.id_generation.002
+  concept: sd.id_generation
+  type: mc
+  difficulty: 2
+  prompt: "Many servers must create IDs without talking to each other, and the IDs should sort roughly by time and fit in 64 bits. Which scheme?"
+  options: ["Snowflake-style: timestamp + machine id + sequence", "Auto-increment from one database", "Random UUIDs", "Hash of the row's contents"]
+  answer: 0
+  explanation: "Snowflake IDs need no coordination (the machine id keeps them unique), start with the time (so they sort), and fit in 64 bits. UUIDs are 128 bits and random."

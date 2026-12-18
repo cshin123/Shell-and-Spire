@@ -1,0 +1,35 @@
+- id: barrow_ghoul
+  name: Barrow Ghoul
+  concepts: [linux.proc.ps, linux.proc.signals, linux.proc.states]
+  hp: 30
+  atk: 9
+  xp: 16
+  gold: 13
+  color: [120, 150, 110]
+  shape: ghoul
+  riddle_chance: 0.5
+  flavor: A process that was never reaped. It shambles about, waiting for its parent to notice.
+
+- id: orphan_shade
+  name: Orphan Shade
+  concepts: [linux.proc.states, linux.proc.jobs, linux.proc.env]
+  hp: 28
+  atk: 9
+  xp: 16
+  gold: 12
+  color: [110, 100, 150]
+  shape: shade
+  riddle_chance: 0.5
+  flavor: Its parent died long ago. PID 1 took it in, as PID 1 takes everyone in.
+
+- id: fork_mite
+  name: Fork Mite
+  concepts: [linux.proc.ps, linux.proc.jobs, linux.proc.signals, linux.proc.env]
+  hp: 26
+  atk: 10
+  xp: 15
+  gold: 12
+  color: [200, 160, 80]
+  shape: mite
+  riddle_chance: 0.5
+  flavor: One mite forks two, two fork four. Kill them before the process table fills.

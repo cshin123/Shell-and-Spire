@@ -1,0 +1,254 @@
+# ---------- linux.proc.ps ----------
+- id: linux.proc.ps.001
+  concept: linux.proc.ps
+  type: shell
+  difficulty: 1
+  prompt: "Something called \"grubworm\" is chewing the CPU. Find its PID: print the process list filtered to its line."
+  setup:
+    procs:
+      - {pid: 4711, cmd: "/usr/bin/grubworm --dig", user: hero, cpu: 97.5, state: R}
+      - {pid: 4800, cmd: "lanternd", user: root}
+  check:
+    output_contains: ["4711"]
+    output_excludes: ["lanternd"]
+  accepted_examples: ["ps aux | grep grubworm", "pgrep grubworm", "pgrep -l grubworm", "ps -ef | grep grubworm"]
+  explanation: "ps aux lists every process; grep keeps the line you want. pgrep grubworm prints just the PID."
+
+- id: linux.proc.ps.002
+  concept: linux.proc.ps
+  type: mc
+  difficulty: 1
+  prompt: "Which process always has PID 1?"
+  options: ["init (systemd): the first process the kernel starts", "Your login shell", "The kernel itself", "Whichever process started first today"]
+  answer: 0
+  wrong_explanations:
+    "Your login shell": "Your shell has a much bigger PID. It was started long after boot."
+    "The kernel itself": "The kernel isn't a process with a PID. It starts PID 1."
+    "Whichever process started first today": "PID 1 is fixed at boot and lives until shutdown."
+  explanation: "The kernel starts init (on most systems, systemd) as PID 1. Every other process descends from it."
+
+- id: linux.proc.ps.003
+  concept: linux.proc.ps
+  type: fill
+  difficulty: 2
+  prompt: "In ps -ef, which column tells you which process STARTED this one?"
+  answers: ["PPID"]
+  case_insensitive: true
+  explanation: "PPID is the parent's PID. Following PPIDs upward always leads to PID 1."
+
+- id: linux.proc.ps.004
+  concept: linux.proc.ps
+  type: shell
+  difficulty: 2
+  prompt: "List only the processes owned by the user \"wren\"."
+  setup:
+    procs:
+      - {pid: 5101, cmd: "inkwell", user: wren}
+      - {pid: 5102, cmd: "quill --sharpen", user: wren}
+      - {pid: 5200, cmd: "anvil", user: bram}
+  check:
+    output_contains: ["inkwell", "quill"]
+    output_excludes: ["anvil", "sshd"]
+  accepted_examples: ["ps -u wren", "ps aux | grep wren", "ps -ef | grep wren", "ps -u wren -o pid,cmd"]
+  explanation: "ps -u USER shows one user's processes. (ps aux | grep wren works too, but would also catch a process named wren.)"
+
+# ---------- linux.proc.signals ----------
+- id: linux.proc.signals.001
+  concept: linux.proc.signals
+  type: shell
+  difficulty: 1
+  prompt: "The grubworm (PID 4711) is yours and misbehaving. Ask it politely to stop: send the default signal."
+  setup:
+    procs:
+      - {pid: 4711, cmd: "grubworm", user: hero, cpu: 97.5, state: R}
+  check:
+    proc_absent: [grubworm]
+  accepted_examples: ["kill 4711", "kill -TERM 4711", "kill -15 4711", "pkill grubworm"]
+  explanation: "kill PID sends TERM (15): a request to finish up and exit. Most programs obey."
+
+- id: linux.proc.signals.002
+  concept: linux.proc.signals
+  type: shell
+  difficulty: 2
+  prompt: "The barrow-wight (PID 6066, yours) ignores polite requests: `kill 6066` does nothing. End it for certain."
+  setup:
+    procs:
+      - {pid: 6066, cmd: "barrow-wight", user: hero, cpu: 40.0, state: R, ignores: [TERM, INT, HUP]}
+  check:
+    proc_absent: [barrow-wight]
+  accepted_examples: ["kill -9 6066", "kill -KILL 6066", "kill -SIGKILL 6066", "pkill -9 barrow-wight"]
+  explanation: "KILL (9) can't be caught or ignored: the kernel ends the process. Use it only after TERM fails, since it skips the clean-up."
+
+- id: linux.proc.signals.003
+  concept: linux.proc.signals
+  type: mc
+  difficulty: 2
+  prompt: "Why try `kill PID` before `kill -9 PID`?"
+  options: ["TERM lets the program clean up (save, close files); KILL stops it dead", "TERM is faster", "kill -9 only works for root", "kill -9 restarts the program"]
+  answer: 0
+  wrong_explanations:
+    "TERM is faster": "Speed isn't the point. KILL is actually the more abrupt one."
+    "kill -9 only works for root": "You can KILL your own processes without root."
+    "kill -9 restarts the program": "Nothing restarts it (unless a service manager does)."
+  explanation: "A program can catch TERM and shut down cleanly. KILL gives it no chance: half-written files stay half-written."
+
+- id: linux.proc.signals.004
+  concept: linux.proc.signals
+  type: shell
+  difficulty: 3
+  prompt: "lanternd (PID 800, run by root) re-reads its config when it gets a HUP signal. You just changed the config: tell it to reload WITHOUT stopping it."
+  setup:
+    services:
+      lanternd: {description: "Lantern daemon", active: active, enabled: true, pid: 800}
+  check:
+    proc_present: [lanternd]
+    service: {lanternd: {reloaded: true}}
+  accepted_examples: ["sudo kill -HUP 800", "sudo kill -1 800", "sudo pkill -HUP lanternd", "sudo systemctl reload lanternd"]
+  explanation: "Many daemons treat HUP as \"reload your configuration\". It's root's process, so you need sudo."
+  hint: "Which signal means \"reload\"? And whose process is it?"
+
+- id: linux.proc.signals.005
+  concept: linux.proc.signals
+  type: fill
+  difficulty: 1
+  prompt: "What signal NUMBER is KILL, the one that can't be ignored?  kill -___ 4242"
+  answers: ["9"]
+  explanation: "KILL is 9. TERM, the default, is 15. HUP is 1."
+
+# ---------- linux.proc.jobs ----------
+- id: linux.proc.jobs.001
+  concept: linux.proc.jobs
+  type: shell
+  difficulty: 1
+  prompt: "Start `sleep 600` in the BACKGROUND, so you get your prompt back at once."
+  check:
+    jobs: 1
+    proc_present: [sleep]
+  accepted_examples: ["sleep 600 &"]
+  explanation: "A trailing & runs the command as a background job. The shell prints its job number and PID."
+
+- id: linux.proc.jobs.002
+  concept: linux.proc.jobs
+  type: shell
+  difficulty: 2
+  prompt: "Job 1 (./sift.sh) is STOPPED: you pressed Ctrl+Z by mistake. Let it carry on running, in the background."
+  setup:
+    procs:
+      - {pid: 4300, cmd: "./sift.sh", user: hero, state: T, job: 1}
+  check:
+    proc_state: {sift.sh: S}
+  accepted_examples: ["bg %1", "bg", "bg 1"]
+  explanation: "bg resumes a stopped job in the background. fg would bring it to the front instead."
+
+- id: linux.proc.jobs.003
+  concept: linux.proc.jobs
+  type: shell
+  difficulty: 2
+  prompt: "You'll log out soon, but ./dig.sh must keep running after you leave. Start it in the background so a hang-up won't kill it."
+  setup:
+    files:
+      /home/hero/dig.sh: {content: "#!/bin/bash\nsleep 9999\n", mode: "755"}
+  check:
+    nohup: [dig.sh]
+  accepted_examples: ["nohup ./dig.sh &"]
+  explanation: "nohup makes the command ignore HUP, the signal sent when your session ends. & puts it in the background."
+
+- id: linux.proc.jobs.004
+  concept: linux.proc.jobs
+  type: order
+  difficulty: 2
+  prompt: "A long build is running in front of you. Put the steps in order to move it to the background without restarting it."
+  items: ["Press Ctrl+Z (the job stops)", "Type bg (it resumes in the background)", "Type jobs (check it's Running)"]
+  explanation: "Ctrl+Z stops the front job, bg lets it continue in the background, and jobs shows its state."
+
+# ---------- linux.proc.states ----------
+- id: linux.proc.states.001
+  concept: linux.proc.states
+  type: mc
+  difficulty: 2
+  prompt: "ps shows `[scribe] <defunct>` with STAT Z. What's going on?"
+  options: ["scribe has exited, but its parent hasn't collected its exit status yet", "scribe is stuck waiting for the disk", "scribe is paused by Ctrl+Z", "scribe is using all the memory"]
+  answer: 0
+  wrong_explanations:
+    "scribe is stuck waiting for the disk": "That's state D (uninterruptible sleep)."
+    "scribe is paused by Ctrl+Z": "That's state T (stopped)."
+    "scribe is using all the memory": "A zombie uses almost nothing: it's just an exit record."
+  explanation: "A zombie is a finished process whose parent hasn't called wait() for it yet."
+
+- id: linux.proc.states.002
+  concept: linux.proc.states
+  type: shell
+  difficulty: 3
+  prompt: "A zombie scribe (PID 7002) won't go away, and kill -9 on it does nothing. Its parent, the buggy ledgerd (PID 7000, yours), never collects it. Get rid of the zombie."
+  setup:
+    procs:
+      - {pid: 7000, cmd: "ledgerd", user: hero}
+      - {pid: 7002, cmd: "scribe", user: hero, ppid: 7000, state: Z}
+  check:
+    proc_absent: ["7002"]
+  accepted_examples: ["kill 7000", "kill -9 7000", "pkill ledgerd"]
+  explanation: "A zombie is already dead; signals can't touch it. End the PARENT and init adopts the zombie and reaps it."
+  hint: "Look at the zombie's parent."
+
+- id: linux.proc.states.003
+  concept: linux.proc.states
+  type: fill
+  difficulty: 2
+  prompt: "When a parent process dies before its children, the orphans are adopted. What PID do they get as their new PPID?"
+  answers: ["1"]
+  explanation: "init (PID 1) adopts orphans, and it reaps them when they exit."
+
+- id: linux.proc.states.004
+  concept: linux.proc.states
+  type: multi
+  difficulty: 2
+  prompt: "Match the STAT letters correctly. Which of these are TRUE?"
+  options: ["S means sleeping (waiting for something)", "T means stopped", "D means waiting on I/O and can't be interrupted", "Z means the process is running too hot", "R means the process was removed"]
+  answers: ["S means sleeping (waiting for something)", "T means stopped", "D means waiting on I/O and can't be interrupted"]
+  explanation: "R running, S sleeping, D uninterruptible I/O wait, T stopped, Z zombie (exited, not yet reaped)."
+
+# ---------- linux.proc.env ----------
+- id: linux.proc.env.001
+  concept: linux.proc.env
+  type: shell
+  difficulty: 1
+  prompt: "Set the variable GUILD to wardens so that programs you start can see it too."
+  check:
+    env: {GUILD: wardens}
+  accepted_examples: ["export GUILD=wardens", "GUILD=wardens; export GUILD"]
+  explanation: "export puts the variable in the environment, which every child process copies."
+
+- id: linux.proc.env.002
+  concept: linux.proc.env
+  type: shell
+  difficulty: 2
+  prompt: "You installed a tool in /opt/compass/bin, but `compass` says \"command not found\". Add that folder to the END of your PATH (keep what's there)."
+  setup:
+    files:
+      /opt/compass/bin/compass: {content: "#!/bin/bash\necho 'north is that way'\n", mode: "755"}
+  check:
+    env: {PATH: "/usr/local/bin:/usr/bin:/bin:/opt/compass/bin"}
+  accepted_examples: ["export PATH=\"$PATH:/opt/compass/bin\"", "export PATH=$PATH:/opt/compass/bin", "PATH=$PATH:/opt/compass/bin"]
+  explanation: "The shell searches the folders in $PATH, in order. \"$PATH:new\" keeps the old list and adds one."
+  hint: "PATH is a :-separated list. Build the new one from the old one."
+
+- id: linux.proc.env.003
+  concept: linux.proc.env
+  type: mc
+  difficulty: 2
+  prompt: "setup.sh contains `export REALM=north`. You run `./setup.sh`, then `echo $REALM`. What prints?"
+  options: ["Nothing (an empty line)", "north", "An error", "REALM"]
+  answer: 0
+  wrong_explanations:
+    "north": "The script ran in a CHILD shell. Its variables die with it, exported or not."
+    "An error": "An unset variable just expands to nothing."
+    "REALM": "$REALM is replaced by its value, which is empty here."
+  explanation: "Children get copies of the parent's environment, never the other way round. `source setup.sh` would run it in YOUR shell."
+
+- id: linux.proc.env.004
+  concept: linux.proc.env
+  type: fill
+  difficulty: 1
+  prompt: "Which variable holds the list of folders the shell searches for commands?"
+  answers: ["PATH", "$PATH"]
+  explanation: "PATH, a :-separated list like /usr/local/bin:/usr/bin:/bin."

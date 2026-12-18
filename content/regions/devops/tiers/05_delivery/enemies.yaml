@@ -1,0 +1,35 @@
+- id: half_launch
+  name: Half-Launched Hull
+  concepts: [ops.cd.strategies, ops.cd.health, ops.cd.rollback]
+  hp: 64
+  atk: 17
+  xp: 34
+  gold: 27
+  color: [170, 120, 70]
+  shape: golem
+  riddle_chance: 0.5
+  flavor: Half of it is the new ship. The other half is still the old one, and they disagree about which way is forward.
+
+- id: staging_phantom
+  name: Staging Phantom
+  concepts: [ops.cd.artifacts, ops.cd.environments, ops.cd.flags]
+  hp: 58
+  atk: 18
+  xp: 33
+  gold: 27
+  color: [150, 200, 160]
+  shape: shade
+  riddle_chance: 0.5
+  flavor: Everything passed in staging. Staging ran a different database, a different config, and a different year.
+
+- id: schema_eel
+  name: Schema Eel
+  concepts: [ops.cd.migrations, ops.cd.rollback, ops.cd.health]
+  hp: 62
+  atk: 18
+  xp: 35
+  gold: 28
+  color: [90, 140, 210]
+  shape: serpent
+  riddle_chance: 0.5
+  flavor: It renamed a column in one step. Everyone who read the old name is still looking for it.

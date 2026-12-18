@@ -1,0 +1,39 @@
+# Enemies are manifestations of concepts. When you fight one, its challenges
+# come from its concepts, weighted toward concepts that are due for review.
+# shape: wisp | mite | leech | gargoyle | shade | blob
+
+- id: stray_pointer
+  name: Stray Pointer
+  concepts: [linux.fs.hierarchy, linux.fs.paths, linux.nav.pwd_cd, linux.nav.ls]
+  hp: 14
+  atk: 4
+  xp: 7
+  gold: 5
+  color: [120, 200, 255]
+  shape: wisp
+  riddle_chance: 0.45
+  flavor: A lost path-spirit, forever asking where it is.
+
+- id: burrow_mite
+  name: Burrow Mite
+  concepts: [linux.files.create, linux.files.copy_move, linux.files.remove, linux.nav.ls]
+  hp: 16
+  atk: 5
+  xp: 8
+  gold: 6
+  color: [200, 150, 90]
+  shape: mite
+  riddle_chance: 0.4
+  flavor: It digs tunnels, copies them, then forgets which one is real.
+
+- id: ink_leech
+  name: Ink Leech
+  concepts: [linux.view.files, linux.help.man, linux.files.copy_move]
+  hp: 16
+  atk: 5
+  xp: 8
+  gold: 6
+  color: [150, 90, 200]
+  shape: leech
+  riddle_chance: 0.4
+  flavor: It drinks the words from old scrolls, the last lines first.

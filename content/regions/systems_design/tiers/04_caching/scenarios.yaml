@@ -1,0 +1,116 @@
+# ----- Obstacle: the Shattered Mirror (Ilias) -----
+- id: scn.shattered_mirror
+  concept: sd.hot_keys
+  type: design
+  difficulty: 2
+  prompt: |
+    The Great Mirror answers 2,000 requests/s, 95% reads, and 40% of those reads ask for
+    the same thing: the Spire's own reflection. It cracked under the strain. Rebuild it:
+    p99 under 180 ms, budget 23.
+  spec: {peak_rps: 2000, read_ratio: 0.95, hot_key_share: 0.4, p99_ms: 180, budget: 23, palette: [lb, app, cache, replicas]}
+  solution: {lb: true, app: 6, cache: true}
+  explanation: "A cache absorbs the hot reflection and most other reads, so the database barely notices: LB → 6 app → cache → DB."
+
+# ----- Quest: Signalwright Tamsin's LRU riddle -----
+- id: scn.quest_lru
+  concept: sd.eviction
+  type: fill
+  difficulty: 2
+  label: Trace
+  prompt: |
+    Mirror-keeper Ysolde: "My mirror remembers only 3 faces. Today it saw, in order:
+    Odile, Bram, Kip, Odile, Wren, Bram, Tamsin. It forgets whoever it saw least recently.
+    Whose faces does it hold now? (List them in any order, separated by commas.)"
+  answers: ["Wren, Bram, Tamsin"]
+  any_order: true
+  case_insensitive: true
+  explanation: "After Odile, Bram, Kip, Odile: [Bram, Kip, Odile]. Wren evicts Bram → [Kip, Odile, Wren]. Bram evicts Kip → [Odile, Wren, Bram]. Tamsin evicts Odile → [Wren, Bram, Tamsin]."
+
+# ----- Capstone boss: The Abridger, Lord of the Shortened Road -----
+- id: scn.cap_1
+  concept: sd.client_server
+  type: multi
+  difficulty: 2
+  prompt: |
+    PHASE 1, REQUIREMENTS. The Abridger: "You would build a road-shortener? Then say what
+    it must DO and BE." Choose every requirement a URL shortener really has.
+  options:
+    - "Turn a long URL into a short code"
+    - "Redirect anyone who opens the short URL to the long one"
+    - "Redirects must be fast, and the service highly available"
+    - "Short codes must be hard to guess in sequence"
+    - "Let users edit the content of the destination page"
+    - "Answer emails sent to the linked site"
+  answers:
+    - "Turn a long URL into a short code"
+    - "Redirect anyone who opens the short URL to the long one"
+    - "Redirects must be fast, and the service highly available"
+    - "Short codes must be hard to guess in sequence"
+  wrong_explanations:
+    "Let users edit the content of the destination page": "The shortener only points at pages; it doesn't own them."
+    "Answer emails sent to the linked site": "Nothing to do with shortening links."
+  explanation: "Functional: shorten, redirect. Non-functional: fast, highly available, unguessable codes. Pinning these down first is step one of every design."
+
+- id: scn.cap_2
+  concept: sd.estimation
+  type: estimate
+  difficulty: 2
+  prompt: |
+    PHASE 2, ESTIMATION. "100 million new links every month, each record about 500 bytes,
+    kept for 5 years. How much storage, Architect?" (Units like 3TB are fine.)
+  answer: 3000000000000
+  tolerance: 0.5
+  unit: bytes
+  explanation: "100M × 12 × 5 = 6 billion links; × 500 bytes = 3 × 10^12 bytes = 3 TB. Small enough for one big database, if reads are handled well."
+
+- id: scn.cap_3
+  concept: sd.http_methods
+  type: mc
+  difficulty: 2
+  prompt: |
+    PHASE 3, THE API. "Name your gates!" Which API fits a URL shortener?
+  options:
+    - "POST /urls {long_url} → 201 {code}; GET /{code} → redirect to the long URL"
+    - "GET /create?url=... → code; POST /{code} → redirect"
+    - "PUT /urls/{long_url} → code; DELETE /{code} → redirect"
+    - "POST /{code} → the long URL as JSON for the browser to follow"
+  answer: 0
+  explanation: "Creating a link makes something new: POST, returning 201 Created. Following a link is a read: a GET that answers with a redirect, so it works from any browser or chat app."
+
+- id: scn.cap_4
+  concept: sd.id_generation
+  type: fill
+  difficulty: 2
+  label: Compute
+  prompt: |
+    PHASE 4, THE KEYS. "Six billion links in five years. How many base62 characters must
+    each code have, at minimum?" (62^5 ≈ 916 million, 62^6 ≈ 57 billion, 62^7 ≈ 3.5 trillion)
+  answers: ["6"]
+  explanation: "62^6 ≈ 57 billion comfortably covers 6 billion links; 62^5 doesn't come close. Generate them from a counter scrambled into base62, or a hash with collision checks."
+
+- id: scn.cap_5
+  concept: sd.cache_patterns
+  type: design
+  difficulty: 3
+  prompt: |
+    PHASE 5, ARCHITECTURE. The Abridger unleashes the crowd: 3,000 requests/s, 99% of
+    them redirects (reads), 30% of reads for a handful of viral links, and it WILL break
+    one of your servers. p99 under 150 ms, budget 31.
+  spec: {peak_rps: 3000, read_ratio: 0.99, hot_key_share: 0.3, p99_ms: 150, survive_failure: true, budget: 31, palette: [lb, app, cache, replicas, shards]}
+  solution: {lb: true, app: 10, cache: true}
+  explanation: "Redirects are reads, and the viral links are hot keys: a cache absorbs both. 10 app servers behind a load balancer carry the traffic even after one falls: LB → 10 app → cache → DB."
+
+- id: scn.cap_6
+  concept: sd.http_status
+  type: mc
+  difficulty: 2
+  prompt: |
+    PHASE 6, THE DEEP DIVE. "Your patrons want to COUNT every click on their links.
+    Which redirect do you send?"
+  options:
+    - "302 Found: browsers ask you again every time, so every click is counted"
+    - "301 Moved Permanently: browsers cache it, so fewer requests reach you"
+    - "404 Not Found, then a link in the page"
+    - "200 OK with the long URL in the body"
+  answer: 0
+  explanation: "A 301 is cached by browsers, so repeat clicks never reach you (less load, but uncountable). A 302 is temporary, so every click comes back through you and can be counted."

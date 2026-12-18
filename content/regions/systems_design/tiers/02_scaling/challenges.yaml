@@ -1,0 +1,128 @@
+# Systems Design, Tier 2: scaling out.
+
+# ---------- sd.scaling ----------
+- id: sd.scaling.001
+  concept: sd.scaling
+  type: mc
+  difficulty: 1
+  prompt: Which is a downside of VERTICAL scaling (buying a bigger machine)?
+  options: ["There's a biggest machine, and it's still a single point of failure", "You need a load balancer", "The app must be rewritten to be stateless", "Requests take a network hop between servers"]
+  answer: 0
+  explanation: Scaling up is simple, but it has a ceiling and leaves you with one box that can take everything down. The other three are costs of scaling OUT.
+
+- id: sd.scaling.002
+  concept: sd.scaling
+  type: estimate
+  difficulty: 2
+  prompt: Peak is 4,000 requests/s. Each server handles 1,000/s and you run them at most at 80%. How many servers, plus one spare so you survive a failure?
+  answer: 6
+  tolerance: 0.1
+  unit: servers
+  explanation: 1,000 × 80% = 800 per server; 4,000 ÷ 800 = 5. Add one spare (N+1) to get 6.
+
+- id: sd.scaling.003
+  concept: sd.scaling
+  type: design
+  difficulty: 2
+  prompt: "The aqueduct dashboard gets 1,000 requests/s and must survive one server dying. p99 under 200 ms, budget 16."
+  spec: {peak_rps: 1000, read_ratio: 0.8, static_ratio: 0.0, p99_ms: 200, max_error: 0.001, survive_failure: true, budget: 16, palette: [lb, app]}
+  solution: {lb: true, app: 4}
+  explanation: "Each server takes 400/s, so 1,000/s needs 3 (at 83%, a bit slow), and surviving a failure needs a 4th: LB → 4 app servers, cost 14."
+  hint: How many servers would carry the load if one of them died?
+
+# ---------- sd.stateless ----------
+- id: sd.stateless.001
+  concept: sd.stateless
+  type: mc
+  difficulty: 1
+  prompt: After adding a second server, travelers keep getting logged out at random. What's the likely cause?
+  options: ["Sessions are stored in each server's memory", "The load balancer uses round-robin", "The database is too slow", "DNS points to the wrong IP"]
+  answer: 0
+  explanation: When a request lands on the server that didn't log you in, it has no session for you. Move sessions to a shared store and every server knows you.
+
+- id: sd.stateless.002
+  concept: sd.stateless
+  type: mc
+  difficulty: 2
+  prompt: Why does making servers stateless help you survive failures?
+  options: ["Any server can take over any request, so losing one loses nothing", "Stateless servers never crash", "It makes each request faster", "It removes the need for a database"]
+  answer: 0
+  explanation: When no user data lives on a server, losing it only loses capacity, never anyone's session or work.
+
+# ---------- sd.load_balancer ----------
+- id: sd.load_balancer.001
+  concept: sd.load_balancer
+  type: mc
+  difficulty: 1
+  prompt: You add three new app servers, but none of them gets any traffic. What's missing?
+  options: ["A load balancer in front of them", "A CDN", "More RAM", "A bigger database"]
+  answer: 0
+  explanation: Clients only know one address. A load balancer gives them one front door and spreads requests over every healthy server behind it.
+
+- id: sd.load_balancer.002
+  concept: sd.load_balancer
+  type: design
+  difficulty: 2
+  prompt: "The courier tracker: 1,500 requests/s, 60% static (maps and icons). p99 under 150 ms, budget 17."
+  spec: {peak_rps: 1500, read_ratio: 0.8, static_ratio: 0.6, p99_ms: 150, max_error: 0.001, survive_failure: false, budget: 17, palette: [cdn, lb, app]}
+  solution: {cdn: true, lb: true, app: 3}
+  explanation: "A CDN takes the 900/s of static files; the remaining 600/s need 2 servers, but at 75% they're too slow for 150 ms, so 3: CDN → LB → 3 app, cost 15."
+  hint: Some of that traffic never needs to touch your servers.
+
+# ---------- sd.lb_algorithms ----------
+- id: sd.lb_algorithms.001
+  concept: sd.lb_algorithms
+  type: mc
+  difficulty: 1
+  prompt: Round-robin across servers A, B and C. Where do requests 1 to 5 go?
+  options: ["A, B, C, A, B", "A, A, B, B, C", "A, B, C, C, B", "C, B, A, C, B"]
+  answer: 0
+  explanation: Round-robin just takes turns in order and wraps around.
+
+- id: sd.lb_algorithms.002
+  concept: sd.lb_algorithms
+  type: mc
+  difficulty: 2
+  prompt: Some report requests take 20 seconds, most take 20 ms. With round-robin, one server keeps falling behind. Which algorithm fixes this?
+  options: [Least connections, Weighted round-robin, Random, Hash of client IP]
+  answer: 0
+  explanation: Least connections sends new work to the server with the fewest requests in progress, so a server stuck on slow reports gets fewer new ones.
+
+# ---------- sd.cdn ----------
+- id: sd.cdn.001
+  concept: sd.cdn
+  type: mc
+  difficulty: 1
+  prompt: Travelers on the far side of the sea say the Spire's map images load slowly. What helps most?
+  options: ["Serve the images from a CDN with edges near them", "Buy a bigger app server", "Add a database replica", "Switch the images to POST requests"]
+  answer: 0
+  explanation: The slowness is distance (~150 ms per round trip). A CDN edge near them cuts that to a few ms, and takes the load off your servers too.
+
+- id: sd.cdn.002
+  concept: sd.cdn
+  type: estimate
+  difficulty: 2
+  prompt: 20,000 static requests/s reach a CDN with a 95% hit ratio. How many per second reach your origin servers?
+  answer: 1000
+  tolerance: 0.2
+  unit: requests/second
+  explanation: "Only the 5% that miss reach you: 20,000 × 0.05 = 1,000/s."
+
+# ---------- sd.reverse_proxy ----------
+- id: sd.reverse_proxy.001
+  concept: sd.reverse_proxy
+  type: mc
+  difficulty: 1
+  prompt: Which describes a REVERSE proxy?
+  options: ["It sits in front of servers and receives clients' requests for them", "It sits in front of clients and sends their requests out", "It stores data on disk for the database", "It turns names into IP addresses"]
+  answer: 0
+  explanation: Reverse proxies act for servers (nginx in front of your app). Forward proxies act for clients (an office web filter).
+
+- id: sd.reverse_proxy.002
+  concept: sd.reverse_proxy
+  type: mc
+  difficulty: 2
+  prompt: Why terminate TLS at the reverse proxy instead of on every app server?
+  options: ["Certificates and decryption are handled in one place", "It makes the traffic more encrypted", "It removes the need for HTTPS", "It makes DNS faster"]
+  answer: 0
+  explanation: One place manages certificates and does the decrypting; the app servers behind it on the private network just handle plain requests.

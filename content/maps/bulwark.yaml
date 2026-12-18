@@ -1,0 +1,90 @@
+# The Bulwark (Systems Design, Tier 7): the Spire's outer rampart, where failure is planned for.
+id: bulwark
+name: The Bulwark
+label: "where everything fails, and nothing falls"
+theme: bulwark
+region: sd
+music: dungeon
+respawn_map: spire_lowtown
+layout: |
+  ######################
+  #.........#..........#
+  #..##..##.#...##..##.#
+  #.........#..........#
+  #....................#
+  #..##..##.#...##..##.#
+  #.........#..........#
+  ########.#############
+  #....................#
+  #..##...##....##..##.#
+  #....................#
+  #.........>..........#
+  ######################
+start: {x: 10, y: 10, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [single_point, retry_storm, silent_pager]
+  group: [1, 2]
+  area: [1, 1, 20, 11]
+  concepts: [sd.nines, sd.slos, sd.failover, sd.circuit_breakers, sd.observability, sd.disaster_recovery]
+npcs:
+  - id: sorrel
+    name: Captain Sorrel
+    x: 17
+    y: 10
+    color: [220, 200, 180]
+    robe: [70, 100, 90]
+    action: quest
+    quest: sorrel_budget
+objects:
+  - type: obstacle
+    id: bulwark_breach
+    x: 8
+    y: 7
+    name: Breach in the Rampart
+    art: breach
+    companion: ilias
+    requires: [sd.failover]
+    challenge: scn.bulwark_breach
+    lines: ["A whole section of the rampart has fallen in. One stone was holding everything, and when it cracked, all of it came down.",
+            "Ilias: \"Find every stone there's only one of. Those are the ones that will fall next.\""]
+    cleared_lines: ["Masons rebuild the breach in pairs: two gates, two wells, two of every stone that matters.",
+                    "Ilias: \"No single points of failure. Now one stone can crack, and the wall just shrugs.\""]
+  - type: gate
+    id: bulwark_gate
+    x: 10
+    y: 4
+    name: The Rampart Gate
+    tiers: [sd.t6, sd.t7]
+    threshold: 0.8
+    lines: ["Twelve shields hang on the gate: six of the Council, six of the Bulwark.",
+            "A shield brightens for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The shields blaze. On the rampart beyond, a tower of servers sways, already falling."]
+  - type: boss
+    id: cascade
+    x: 17
+    y: 3
+    enemy: cascade
+    taunt: "The Cascade: \"One slow stone. Then the next, waiting on it. Then the next. I don't break walls, Architect. I let them break each other.\""
+  - type: savepoint
+    x: 3
+    y: 10
+  - type: sign
+    x: 11
+    y: 10
+    lines: ["\"Everything fails. Plan for it, measure it, practise it.\"",
+            "(the Bulwark's motto, above the armoury door)"]
+  - type: chest
+    id: bw_chest_a
+    x: 1
+    y: 1
+    item: potion
+    qty: 3
+  - type: chest
+    id: bw_chest_b
+    x: 20
+    y: 1
+    item: echo
+    qty: 2
+warps:
+  - {x: 10, y: 11, to: council_of_nodes, tx: 19, ty: 1, facing: left}

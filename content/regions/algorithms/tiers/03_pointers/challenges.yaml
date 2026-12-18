@@ -1,0 +1,193 @@
+# Algorithms, Tier 3: Two Pointers & Sliding Windows.
+
+# ---------- alg.opposite_pointers ----------
+- id: alg.opposite_pointers.001
+  concept: alg.opposite_pointers
+  type: mc
+  label: Name the pattern
+  difficulty: 1
+  prompt: "A SORTED list of n ≤ 500,000 weights. Is there a pair that sums to the target? Use O(1) extra memory. What fits?"
+  options:
+    - "Two pointers, one at each end, moving inwards"
+    - "A dict of complements"
+    - "Check every pair"
+    - "A fixed-size sliding window"
+  answer: 0
+  wrong_explanations:
+    "A dict of complements": "That works in O(n) time, but uses O(n) memory. Sorted input lets you do better."
+    "Check every pair": "O(n²) is far too slow for 500,000."
+  explanation: "Sorted + pair sum + O(1) memory → opposite-end pointers: move lo up if the sum is too small, hi down if too big."
+
+- id: alg.opposite_pointers.002
+  concept: alg.opposite_pointers
+  type: code
+  problem: sorted_pair_exists
+
+- id: alg.opposite_pointers.003
+  concept: alg.opposite_pointers
+  type: trace
+  difficulty: 2
+  prompt: "How many times does the while loop's body run for a = [1, 2, 3, 4, 5, 6]?"
+  code: |
+    lo, hi = 0, len(a) - 1
+    while lo < hi:
+        a[lo], a[hi] = a[hi], a[lo]
+        lo += 1
+        hi -= 1
+  answers: ["3"]
+  explanation: "It swaps (0,5), (1,4), (2,3), then lo = 3 > hi = 2 and it stops: 3 swaps, reversing the list in place."
+
+- id: alg.opposite_pointers.004
+  concept: alg.opposite_pointers
+  type: parsons
+  problem: is_mirror_rune
+
+# ---------- alg.fast_slow ----------
+- id: alg.fast_slow.001
+  concept: alg.fast_slow
+  type: mc
+  difficulty: 1
+  prompt: "Why use a fast and a slow pointer to detect a loop, instead of a set of visited places?"
+  options:
+    - "It uses O(1) extra memory instead of O(n)"
+    - "It's the only way that finds loops at all"
+    - "It's O(log n) instead of O(n)"
+    - "Sets can't hold numbers"
+  answer: 0
+  explanation: "Both are O(n) time. The set remembers every place visited (O(n) memory); the tortoise and hare need just two variables."
+
+- id: alg.fast_slow.002
+  concept: alg.fast_slow
+  type: code
+  problem: caravan_loops
+
+- id: alg.fast_slow.003
+  concept: alg.fast_slow
+  type: trace
+  difficulty: 2
+  prompt: "nxt = [1, 2, 3, 4, -1] (oasis 0 → 1 → 2 → 3 → 4, the end). slow and fast both start at 0; each round, slow takes 1 step and fast takes 2, while fast can still take 2 steps. Where is slow when it stops?"
+  answers: ["2"]
+  explanation: "Round 1: slow 1, fast 2. Round 2: slow 2, fast 4. Now nxt[4] = -1, so fast can't move. slow is at 2: the middle of the chain."
+
+# ---------- alg.fixed_window ----------
+- id: alg.fixed_window.001
+  concept: alg.fixed_window
+  type: code
+  problem: best_window
+
+- id: alg.fixed_window.002
+  concept: alg.fixed_window
+  type: fix
+  difficulty: 2
+  prompt: "best_window([1, 4, 6, 6, 6], 2) should be 12, but this returns 7. Which line is wrong?"
+  code: |
+    def best_window(sightings, k):
+        window = sum(sightings[:k])
+        best = window
+        for i in range(k, len(sightings)):
+            window += sightings[i] - sightings[i - k + 1]
+            best = max(best, window)
+        return best
+  bug_line: 5
+  fixes:
+    - "window += sightings[i] - sightings[i - k]"
+    - "window += sightings[i] - sightings[i - 1]"
+    - "window += sightings[i + 1] - sightings[i - k]"
+    - "window = sightings[i] - sightings[i - k]"
+  answer: "window += sightings[i] - sightings[i - k]"
+  explanation: "When the window ends at i, it starts at i - k + 1, so the item that just LEFT is sightings[i - k]. Subtracting i - k + 1 removes an item that's still inside."
+
+- id: alg.fixed_window.003
+  concept: alg.fixed_window
+  type: trace
+  difficulty: 1
+  prompt: "sightings = [2, 6, 1, 5, 3] and k = 3. List the sum of each window of 3, in order (comma-separated)."
+  answers: ["9, 12, 9", "9,12,9", "[9, 12, 9]"]
+  explanation: "2+6+1 = 9; slide: +5 -2 = 12; slide: +3 -6 = 9."
+
+# ---------- alg.variable_window ----------
+- id: alg.variable_window.001
+  concept: alg.variable_window
+  type: mc
+  label: Name the pattern
+  difficulty: 1
+  prompt: "The longest stretch of a message that uses at most 2 different glyphs. n ≤ 300,000. What fits?"
+  options:
+    - "A variable sliding window with a dict of glyph counts"
+    - "Two pointers from opposite ends"
+    - "Try every start and end"
+    - "Prefix sums"
+  answer: 0
+  wrong_explanations:
+    "Try every start and end": "O(n²) or worse: too slow at 300,000."
+    "Two pointers from opposite ends": "The answer could be anywhere in the middle; walking in from both ends doesn't find it."
+  explanation: "'Longest stretch where a rule holds' → grow the window on the right, shrink from the left while there are more than 2 glyphs."
+
+- id: alg.variable_window.002
+  concept: alg.variable_window
+  type: code
+  problem: longest_distinct
+
+- id: alg.variable_window.003
+  concept: alg.variable_window
+  type: complexity
+  difficulty: 2
+  prompt: "It has a while loop inside a for loop. What's the time complexity?"
+  code: |
+    lo = total = best = 0
+    for hi in range(len(costs)):
+        total += costs[hi]
+        while total > budget:
+            total -= costs[lo]
+            lo += 1
+        best = max(best, hi - lo + 1)
+  answers: ["n"]
+  wrong_explanations:
+    "n^2": "Look at lo: it only ever moves forward, at most n times in TOTAL across the whole run."
+  explanation: "hi moves n times and lo moves at most n times overall, so the inner loop runs at most n times in total: O(n)."
+
+# ---------- alg.dedup_inplace ----------
+- id: alg.dedup_inplace.001
+  concept: alg.dedup_inplace
+  type: code
+  problem: dedupe_sorted
+
+- id: alg.dedup_inplace.002
+  concept: alg.dedup_inplace
+  type: fix
+  difficulty: 2
+  prompt: "This should keep each value AT MOST TWICE in a sorted list, in place, and return the new length. For [1, 2, 2, 3] it returns 3 instead of 4. Which line is wrong?"
+  code: |
+    def keep_two(a):
+        k = 0
+        for x in a:
+            if k < 2 or x != a[k - 1]:
+                a[k] = x
+                k += 1
+        return k
+  bug_line: 4
+  fixes:
+    - "if k < 2 or x != a[k - 2]:"
+    - "if k < 1 or x != a[k - 1]:"
+    - "if k < 2 and x != a[k - 1]:"
+    - "if x != a[k]:"
+  answer: "if k < 2 or x != a[k - 2]:"
+  explanation: "To allow two copies, compare with the item TWO places back in the kept part: if x equals a[k - 2], there are already two of it."
+
+- id: alg.dedup_inplace.003
+  concept: alg.dedup_inplace
+  type: trace
+  difficulty: 1
+  prompt: "After dedupe_sorted runs on relics = [2, 2, 3, 5, 5], what does it return?"
+  code: |
+    def dedupe_sorted(relics):
+        if not relics:
+            return 0
+        k = 1
+        for i in range(1, len(relics)):
+            if relics[i] != relics[k - 1]:
+                relics[k] = relics[i]
+                k += 1
+        return k
+  answers: ["3"]
+  explanation: "The distinct values are 2, 3 and 5, written to the front: k = 3."

@@ -1,0 +1,396 @@
+# ---------- ops.ctr.images ----------
+- id: ops.ctr.images.001
+  concept: ops.ctr.images
+  type: mc
+  difficulty: 1
+  prompt: "What's the difference between an image and a container?"
+  options: ["An image is the packaged template; a container is a running instance of it", "They're the same thing", "A container is stored in a registry; an image runs", "An image is a virtual machine"]
+  answer: 0
+  explanation: "Like a program and a process: one image, as many containers from it as you like."
+
+- id: ops.ctr.images.002
+  concept: ops.ctr.images
+  type: shell
+  difficulty: 1
+  prompt: "Download the image python:3.12-slim from the registry, so builds can use it."
+  setup: {docker: {}}
+  check:
+    docker: {images: ["python:3.12-slim"]}
+  accepted_examples: ["docker pull python:3.12-slim", "docker image pull python:3.12-slim"]
+  explanation: "docker pull fetches an image (all its layers) from a registry."
+
+- id: ops.ctr.images.003
+  concept: ops.ctr.images
+  type: mc
+  difficulty: 2
+  prompt: "Why do containers start in a blink while virtual machines take a minute?"
+  options: ["Containers are isolated processes sharing the host's kernel; a VM boots a whole OS", "Containers have no files", "Containers skip the CPU", "VMs are written in Java"]
+  answer: 0
+  explanation: "No OS to boot: starting a container is starting a process in its own namespaces."
+
+- id: ops.ctr.images.004
+  concept: ops.ctr.images
+  type: shell
+  difficulty: 1
+  prompt: "Which containers are running right now? List them."
+  setup:
+    docker:
+      run: [{image: "nginx:1.27-alpine", name: gatehouse, ports: {8080: 80}}]
+  check:
+    output_contains: ["gatehouse"]
+  accepted_examples: ["docker ps", "docker container ls", "docker ps -a"]
+  explanation: "docker ps lists running containers; -a includes stopped ones."
+
+# ---------- ops.ctr.dockerfile ----------
+- id: ops.ctr.dockerfile.001
+  concept: ops.ctr.dockerfile
+  type: config
+  difficulty: 2
+  prompt: |
+    Write a Dockerfile for the lantern app (app.py, with its libraries in requirements.txt).
+    Start from python:3.12-slim, work in /app, install the requirements, copy the app in,
+    and run it with python app.py (exec form). The app listens on port 8000: say so with EXPOSE.
+  kind: dockerfile
+  file: Dockerfile
+  context:
+    app.py: "from flask import Flask\n# listens: 8000\n# responds: The lantern is lit\nprint('lantern starting')\n"
+    requirements.txt: "flask==3.0.3\n"
+  starter: "FROM python:3.12-slim\n"
+  solution: "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY app.py .\nEXPOSE 8000\nCMD [\"python\", \"app.py\"]\n"
+  rules:
+    - {rule: builds}
+    - {rule: base, prefix: "python:3.12-slim", label: "Built on python:3.12-slim"}
+    - {rule: files, paths: [/app/app.py], label: "app.py is in /app"}
+    - {rule: packages, names: [flask], label: "The requirements are installed"}
+    - {rule: exposes, port: 8000, label: "EXPOSE 8000"}
+    - {rule: cmd, pattern: "python app.py", exec_form: true, label: "Runs python app.py (exec form)"}
+    - {rule: runs, port: 8000, responds: "lantern", label: "The container serves the lantern on 8000"}
+  explanation: "FROM, WORKDIR, COPY the dependency list, RUN the install, COPY the code, EXPOSE, CMD in JSON form."
+
+- id: ops.ctr.dockerfile.002
+  concept: ops.ctr.dockerfile
+  type: mc
+  difficulty: 2
+  prompt: "When does a RUN instruction execute, and when does CMD?"
+  options: ["RUN once, while building the image; CMD every time a container starts", "Both every time a container starts", "RUN at start; CMD at build", "Both only while building"]
+  answer: 0
+  explanation: "RUN bakes its result into a layer. CMD is the default command each new container runs."
+
+- id: ops.ctr.dockerfile.003
+  concept: ops.ctr.dockerfile
+  type: shell
+  difficulty: 2
+  prompt: "The Dockerfile in /home/hero/lantern is ready. Build it into an image tagged lantern:1.0."
+  setup:
+    cwd: /home/hero/lantern
+    files:
+      /home/hero/lantern/Dockerfile: "FROM python:3.12-slim\nWORKDIR /app\nCOPY app.py .\nCMD [\"python\", \"app.py\"]\n"
+      /home/hero/lantern/app.py: "# listens: 8000\n# responds: The lantern is lit\n"
+    docker: {}
+  check:
+    docker: {images: ["lantern:1.0"]}
+  accepted_examples: ["docker build -t lantern:1.0 .", "docker build . -t lantern:1.0", "docker build --tag lantern:1.0 ."]
+  explanation: "-t names the result; the final . is the build context (the folder COPY reads from)."
+
+- id: ops.ctr.dockerfile.004
+  concept: ops.ctr.dockerfile
+  type: fill
+  difficulty: 2
+  prompt: "Which instruction sets the folder that later COPY, RUN and CMD instructions work in?  ___ /app"
+  answers: ["WORKDIR"]
+  explanation: "WORKDIR creates the folder if needed and makes it the current directory for what follows."
+
+# ---------- ops.ctr.layers ----------
+- id: ops.ctr.layers.001
+  concept: ops.ctr.layers
+  type: config
+  difficulty: 2
+  prompt: |
+    Every one-line change to app.py makes this build re-install every dependency (four minutes).
+    Reorder the Dockerfile so that editing app.py reuses the cached install.
+  kind: dockerfile
+  file: Dockerfile
+  context:
+    app.py: "from flask import Flask\n# listens: 8000\n# responds: The lantern is lit\n"
+    requirements.txt: "flask==3.0.3\nrequests==2.32.3\n"
+  starter: "FROM python:3.12-slim\nWORKDIR /app\nCOPY . .\nRUN pip install --no-cache-dir -r requirements.txt\nCMD [\"python\", \"app.py\"]\n"
+  solution: "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCMD [\"python\", \"app.py\"]\n"
+  rules:
+    - {rule: builds}
+    - {rule: cache_friendly, change: app.py}
+    - {rule: runs, port: 8000, label: "It still serves on 8000"}
+  explanation: "Copy only requirements.txt, install, THEN copy the code. A code edit now only busts the last layers."
+
+- id: ops.ctr.layers.002
+  concept: ops.ctr.layers
+  type: mc
+  difficulty: 2
+  prompt: "A Dockerfile has 8 steps. You change the file copied at step 3. Which steps are rebuilt?"
+  options: ["Step 3 and everything after it", "Only step 3", "All 8 steps", "Only step 8"]
+  answer: 0
+  explanation: "A layer is reused only if its instruction and all the layers below it are unchanged."
+
+- id: ops.ctr.layers.003
+  concept: ops.ctr.layers
+  type: multi
+  difficulty: 2
+  prompt: "Which belong in .dockerignore for a Python app?"
+  options: [".git", ".venv", ".env", "__pycache__", "app.py", "requirements.txt"]
+  answers: [".git", ".venv", ".env", "__pycache__"]
+  explanation: "Keep history, local virtualenvs, secrets and caches out of the context: faster builds, smaller images, no leaks."
+
+- id: ops.ctr.layers.004
+  concept: ops.ctr.layers
+  type: shell
+  difficulty: 2
+  prompt: "The lantern:1.0 image is surprisingly big. Show its layers and the size of each."
+  setup:
+    cwd: /home/hero/lantern
+    files:
+      /home/hero/lantern/Dockerfile: "FROM python:3.12\nWORKDIR /app\nCOPY . .\nRUN pip install -r requirements.txt\nCMD [\"python\", \"app.py\"]\n"
+      /home/hero/lantern/app.py: "# listens: 8000\n"
+      /home/hero/lantern/requirements.txt: "flask==3.0.3\n"
+    docker:
+      build: [{dockerfile: /home/hero/lantern/Dockerfile, tag: "lantern:1.0"}]
+  check:
+    output_contains: ["pip install", "FROM python:3.12"]
+  accepted_examples: ["docker history lantern:1.0", "docker image history lantern:1.0"]
+  explanation: "docker history lists each layer, the instruction that made it, and its size. The 1 GB base is the culprit here."
+
+# ---------- ops.ctr.multistage ----------
+- id: ops.ctr.multistage.001
+  concept: ops.ctr.multistage
+  type: config
+  difficulty: 3
+  prompt: |
+    The ferry router is a Go program. Building it needs golang:1.23 (820 MB), but the result is one
+    static binary. Write a multi-stage Dockerfile: build with `go build -o /out/ferry .` in a golang:1.23
+    stage, then copy only /out/ferry into a gcr.io/distroless/static-debian12:nonroot image as /ferry,
+    and make /ferry the ENTRYPOINT. The final image must be under 50 MB.
+  kind: dockerfile
+  file: Dockerfile
+  context:
+    main.go: "package main\n// listens: 9000\n// responds: ferry routes ready\n"
+    go.mod: "module ferry\n\ngo 1.23\n"
+  starter: "FROM golang:1.23\nWORKDIR /src\nCOPY . .\nRUN go build -o /out/ferry .\nENTRYPOINT [\"/out/ferry\"]\n"
+  solution: "FROM golang:1.23 AS build\nWORKDIR /src\nCOPY . .\nRUN go build -o /out/ferry .\n\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /out/ferry /ferry\nENTRYPOINT [\"/ferry\"]\n"
+  rules:
+    - {rule: builds}
+    - {rule: stages, min: 2, label: "Two stages"}
+    - {rule: max_mb, mb: 50}
+    - {rule: files, paths: [/ferry], label: "/ferry is in the final image"}
+    - {rule: no_files, paths: [/src/main.go], label: "The source stays behind"}
+    - {rule: cmd, pattern: "/ferry", label: "Starts /ferry"}
+  explanation: "The golang stage does the work; COPY --from=build carries just the binary into a tiny runtime image."
+
+- id: ops.ctr.multistage.002
+  concept: ops.ctr.multistage
+  type: mc
+  difficulty: 2
+  prompt: "In a multi-stage build, which stage becomes the final image?"
+  options: ["The last one (unless you pick another with --target)", "The first one", "All of them, merged", "The biggest one"]
+  answer: 0
+  explanation: "Earlier stages are scaffolding; only what you COPY --from them reaches the final stage."
+
+- id: ops.ctr.multistage.003
+  concept: ops.ctr.multistage
+  type: fill
+  difficulty: 2
+  prompt: "Copy the built jar out of a stage named build:  COPY ___=build /src/target/app.jar /app.jar"
+  answers: ["--from"]
+  explanation: "COPY --from=STAGE takes files from an earlier stage (or even another image)."
+
+# ---------- ops.ctr.secure ----------
+- id: ops.ctr.secure.001
+  concept: ops.ctr.secure
+  type: config
+  difficulty: 2
+  prompt: |
+    The tide-gauge image runs as root. Change the Dockerfile so it creates a user called gauge and runs as it.
+    Keep everything else working.
+  kind: dockerfile
+  file: Dockerfile
+  context:
+    gauge.py: "# listens: 7000\n# responds: tide 3.2m\n"
+  starter: "FROM python:3.12-slim\nWORKDIR /app\nCOPY gauge.py .\nCMD [\"python\", \"gauge.py\"]\n"
+  solution: "FROM python:3.12-slim\nWORKDIR /app\nCOPY gauge.py .\nRUN useradd -m gauge\nUSER gauge\nCMD [\"python\", \"gauge.py\"]\n"
+  rules:
+    - {rule: builds}
+    - {rule: non_root}
+    - {rule: user_exists, label: "The user exists in the image"}
+    - {rule: runs, port: 7000, label: "It still serves on 7000"}
+  explanation: "RUN useradd creates the user (as root, at build time); USER switches to it for everything after, including CMD."
+
+- id: ops.ctr.secure.002
+  concept: ops.ctr.secure
+  type: mc
+  difficulty: 2
+  prompt: "A Dockerfile does COPY .env . and, two steps later, RUN rm .env. Is the secret gone from the image?"
+  options: ["No: it's still in the earlier layer, readable by anyone who pulls the image", "Yes: rm deletes it", "Only if you also run docker system prune", "Yes, if the image is private"]
+  answer: 0
+  explanation: "Layers are stacked, never edited. Keep secrets out of the build context (.dockerignore) and pass them at run time."
+
+- id: ops.ctr.secure.003
+  concept: ops.ctr.secure
+  type: multi
+  difficulty: 2
+  prompt: "Which of these make a container image safer?"
+  options: ["Run as a non-root USER", "Use a slim or distroless base", "Scan it for known vulnerabilities in CI", "Pin the base image's version", "Bake the database password into an ENV line", "Use :latest so you always get fixes"]
+  answers: ["Run as a non-root USER", "Use a slim or distroless base", "Scan it for known vulnerabilities in CI", "Pin the base image's version"]
+  explanation: "Least privilege, less software, known versions, and scanning. Secrets in ENV are visible in docker inspect and history."
+
+# ---------- ops.ctr.tags ----------
+- id: ops.ctr.tags.001
+  concept: ops.ctr.tags
+  type: shell
+  difficulty: 2
+  prompt: |
+    Publish lantern:1.4.0 to the Forge registry as registry.tallow.port/forge/lantern:1.4.0.
+    (You're already logged in to registry.tallow.port.)
+  setup:
+    cwd: /home/hero/lantern
+    files:
+      /home/hero/lantern/Dockerfile: "FROM python:3.12-slim\nWORKDIR /app\nCOPY app.py .\nCMD [\"python\", \"app.py\"]\n"
+      /home/hero/lantern/app.py: "# listens: 8000\n"
+    docker:
+      build: [{dockerfile: /home/hero/lantern/Dockerfile, tag: "lantern:1.4.0"}]
+      login: [registry.tallow.port]
+  check:
+    docker: {pushed: ["registry.tallow.port/forge/lantern:1.4.0"]}
+  accepted_examples: ["docker tag lantern:1.4.0 registry.tallow.port/forge/lantern:1.4.0 && docker push registry.tallow.port/forge/lantern:1.4.0"]
+  explanation: "The tag says where the image goes. docker tag adds the registry name; docker push uploads it."
+
+- id: ops.ctr.tags.002
+  concept: ops.ctr.tags
+  type: mc
+  difficulty: 2
+  prompt: "Production runs lantern:latest. Yesterday it worked; today it crashes, and nobody changed the deployment. Why is that likely?"
+  options: [":latest moved to a newer build overnight", ":latest is always the oldest image", "Tags expire after a day", "The registry deletes old images"]
+  answer: 0
+  explanation: ":latest is just a tag name, and it moves. Deploy unique, immutable tags (1.4.0, sha-3f9a2c1) or digests."
+
+- id: ops.ctr.tags.003
+  concept: ops.ctr.tags
+  type: fill
+  difficulty: 2
+  prompt: "Which part of `registry.tallow.port/forge/lantern:1.4.0` is the TAG?"
+  answers: ["1.4.0"]
+  explanation: "REGISTRY/NAMESPACE/NAME:TAG. The tag comes after the last colon."
+
+# ---------- ops.ctr.run ----------
+- id: ops.ctr.run.001
+  concept: ops.ctr.run
+  type: shell
+  difficulty: 2
+  prompt: |
+    Run the lantern:1.0 image in the background, named lamp, so that http://localhost:8080 reaches the app.
+    (The app inside listens on port 8000. Check with curl localhost:8080 if you like.)
+  setup:
+    cwd: /home/hero/lantern
+    files:
+      /home/hero/lantern/Dockerfile: "FROM python:3.12-slim\nWORKDIR /app\nCOPY app.py .\nCMD [\"python\", \"app.py\"]\n"
+      /home/hero/lantern/app.py: "# listens: 8000\n# responds: The lantern is lit\n"
+    docker:
+      build: [{dockerfile: /home/hero/lantern/Dockerfile, tag: "lantern:1.0"}]
+  check:
+    docker: {running: [{image: "lantern:1.0", name: lamp, port: 8080}], serves: {8080: "lantern is lit"}}
+  accepted_examples: ["docker run -d --name lamp -p 8080:8000 lantern:1.0"]
+  hint: "-p HOST:CONTAINER. The app listens on 8000 inside."
+  explanation: "-d backgrounds it, --name names it, -p 8080:8000 forwards your port 8080 to the container's 8000."
+
+- id: ops.ctr.run.002
+  concept: ops.ctr.run
+  type: shell
+  difficulty: 2
+  prompt: "The harbour-log container keeps dying. Show its output to find out why."
+  setup:
+    cwd: /home/hero/hlog
+    files:
+      /home/hero/hlog/Dockerfile: "FROM python:3.12-slim\nWORKDIR /app\nCOPY log.py .\nCMD [\"python\", \"log.py\"]\n"
+      /home/hero/hlog/log.py: "# needs-env: HARBOUR_ID\n# listens: 6000\n"
+    docker:
+      build: [{dockerfile: /home/hero/hlog/Dockerfile, tag: "hlog:1"}]
+      run: [{image: "hlog:1", name: harbour-log}]
+  check:
+    output_contains: ["HARBOUR_ID"]
+  accepted_examples: ["docker logs harbour-log"]
+  explanation: "docker logs shows what the container printed, even after it exited. Here: a missing environment variable."
+
+- id: ops.ctr.run.003
+  concept: ops.ctr.run
+  type: shell
+  difficulty: 3
+  prompt: |
+    The harbour-log app needs the environment variable HARBOUR_ID=tallow-7. Start a new container from hlog:1,
+    in the background, named hlog-2, with that variable set, so it stays up.
+  setup:
+    cwd: /home/hero/hlog
+    files:
+      /home/hero/hlog/Dockerfile: "FROM python:3.12-slim\nWORKDIR /app\nCOPY log.py .\nCMD [\"python\", \"log.py\"]\n"
+      /home/hero/hlog/log.py: "# needs-env: HARBOUR_ID\n# listens: 6000\n"
+    docker:
+      build: [{dockerfile: /home/hero/hlog/Dockerfile, tag: "hlog:1"}]
+  check:
+    docker: {running: [{image: "hlog:1", name: hlog-2, env: {HARBOUR_ID: tallow-7}}]}
+  accepted_examples: ["docker run -d --name hlog-2 -e HARBOUR_ID=tallow-7 hlog:1"]
+  explanation: "Config comes in at run time with -e (or --env-file), so one image works in every environment."
+
+- id: ops.ctr.run.004
+  concept: ops.ctr.run
+  type: mc
+  difficulty: 2
+  prompt: "You run `docker run -d -p 9090:80 lantern:1.0` but curl localhost:9090 is refused. The app listens on 8000. What's wrong?"
+  options: ["-p points at container port 80, but the app listens on 8000: use -p 9090:8000", "9090 is a forbidden port", "-d hides the port", "curl can't reach containers"]
+  answer: 0
+  explanation: "-p HOST:CONTAINER: the right-hand side must be the port the app inside actually listens on."
+
+# ---------- ops.ctr.compose ----------
+- id: ops.ctr.compose.001
+  concept: ops.ctr.compose
+  type: config
+  difficulty: 3
+  prompt: |
+    Write compose.yaml for the Inn's booking app: a service web built from this folder (.), published on
+    host port 8000 (the app listens on 5000 inside), and a service db using postgres:16. web needs DB_HOST
+    set to the db service's name, and must start after db. Keep the database's files in a named volume
+    called dbdata mounted at /var/lib/postgresql/data.
+  kind: compose
+  file: compose.yaml
+  context:
+    Dockerfile: "FROM python:3.12-slim\nWORKDIR /app\nCOPY app.py .\nCMD [\"python\", \"app.py\"]\n"
+    app.py: "# needs-env: DB_HOST\n# needs-host: db:5432\n# listens: 5000\n# responds: Welcome to the inn\n"
+  starter: "services:\n  web:\n    build: .\n"
+  solution: "services:\n  web:\n    build: .\n    ports: [\"8000:5000\"]\n    environment:\n      DB_HOST: db\n    depends_on: [db]\n  db:\n    image: postgres:16\n    volumes: [\"dbdata:/var/lib/postgresql/data\"]\nvolumes:\n  dbdata:\n"
+  rules:
+    - {rule: service, name: web}
+    - {rule: service, name: db}
+    - {rule: depends, service: web, on: db}
+    - {rule: named_volume, service: db, path: /var/lib/postgresql/data, label: "db keeps its data in a named volume"}
+    - {rule: up, running: [web, db], serves: {8000: "Welcome to the inn"}, label: "docker compose up: the inn answers on 8000"}
+  explanation: "Services find each other by name on compose's network; depends_on orders startup; a named volume outlives the containers."
+
+- id: ops.ctr.compose.002
+  concept: ops.ctr.compose
+  type: mc
+  difficulty: 2
+  prompt: "Inside compose, the web container connects to its database at localhost:5432 and fails. Why?"
+  options: ["localhost is the web container itself; the database is at host db (its service name)", "Postgres doesn't use 5432", "Compose blocks databases", "It needs -p 5432:5432"]
+  answer: 0
+  explanation: "Each container has its own localhost. Compose gives each service a DNS name on the shared network."
+
+- id: ops.ctr.compose.003
+  concept: ops.ctr.compose
+  type: shell
+  difficulty: 2
+  prompt: "Start every service in the Inn's compose.yaml, in the background."
+  setup:
+    cwd: /home/hero/inn
+    files:
+      /home/hero/inn/compose.yaml: "services:\n  web:\n    build: .\n    ports: [\"8000:5000\"]\n    environment:\n      DB_HOST: db\n    depends_on: [db]\n  db:\n    image: postgres:16\n"
+      /home/hero/inn/Dockerfile: "FROM python:3.12-slim\nWORKDIR /app\nCOPY app.py .\nCMD [\"python\", \"app.py\"]\n"
+      /home/hero/inn/app.py: "# needs-env: DB_HOST\n# needs-host: db:5432\n# listens: 5000\n# responds: Welcome to the inn\n"
+    docker: {}
+  check:
+    docker: {compose: [web, db], serves: {8000: "Welcome"}}
+  accepted_examples: ["docker compose up -d", "docker compose up --build -d", "docker-compose up -d"]
+  explanation: "docker compose up -d builds what's needed and starts everything in dependency order."

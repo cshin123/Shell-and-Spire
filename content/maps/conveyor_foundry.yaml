@@ -1,0 +1,90 @@
+# The Conveyor Foundry (DevOps, Tier 4: continuous integration): the Great Conveyor, stalled and red.
+id: conveyor_foundry
+name: The Conveyor Foundry
+label: "the Great Conveyor, red for a month"
+theme: foundry
+region: ops
+music: dungeon
+respawn_map: port_tallow
+layout: |
+  ########################
+  #..........#..........>#
+  #.###..###.#..........##
+  #..........#...........#
+  #.###..###.............#
+  #..........#...........#
+  #.###..###.#..........##
+  #..........#...........#
+  ######.#################
+  #......................#
+  #.##.##.##....##.##.##.#
+  #......................#
+  #.##.##.##....##.##.##.#
+  #...........<..........#
+  ########################
+start: {x: 12, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [red_build, leak_sprite, canary_wraith]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [ops.ci.triggers, ops.ci.jobs, ops.ci.cache, ops.ci.secrets, ops.ci.flaky, ops.ci.protection,
+             ops.ci.pipeline, ops.ci.release]
+objects:
+  - type: obstacle
+    id: foundry_belt
+    x: 6
+    y: 8
+    name: Stalled Feeder Belt
+    art: conveyor
+    companion: bryn
+    requires: [ops.ci.jobs, ops.ci.triggers]
+    challenge: scn.foundry_belt
+    lines: ["The feeder belt has stalled across the stair. A card on it reads: WORKFLOW NEVER RAN ON A PULL REQUEST.",
+            "Bryn: \"Its workflow starts with no code, never checks PRs, and deploys before testing. Three faults.\""]
+    cleared_lines: ["The belt lurches forward, and its lamp turns green for the first time in a month.",
+                    "Bryn: \"Checked on every PR, code first, tests before deploys. Now it means something when it's green.\""]
+  - type: gate
+    id: conveyor_gate
+    x: 11
+    y: 4
+    name: The Conveyor Gate
+    tiers: [ops.t3, ops.t4]
+    threshold: 0.8
+    lines: ["Sixteen signal lamps hang over the Foundry's inner gate, one for each art of crating and conveying.", "A lamp turns green for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The lamps turn green together. Within, something enormous grinds, and stops, and burns red."]
+  - type: boss
+    id: broken_conveyor
+    x: 17
+    y: 3
+    enemy: broken_conveyor
+    taunt: "The Broken Conveyor shudders. Its lamp burns red. A month of crates are piled against it, waiting."
+  - type: savepoint
+    x: 9
+    y: 7
+  - type: sign
+    x: 13
+    y: 13
+    lines: ["\"Detect. Mitigate. Fix forward. Prevent. In that order.\"", "(Bryn's handwriting, on a slate)"]
+  - type: chest
+    id: cf_chest_a
+    x: 1
+    y: 1
+    item: tonic
+    qty: 3
+  - type: chest
+    id: cf_chest_b
+    x: 22
+    y: 13
+    item: potion
+    qty: 2
+warps:
+  - {x: 12, y: 13, to: crate_yards, tx: 19, ty: 2, facing: down}
+  - x: 22
+    y: 1
+    to: shipwrights_slip
+    tx: 12
+    ty: 12
+    facing: up
+    requires_flag: boss_broken_conveyor_defeated
+    blocked_lines: ["A stair climbs north towards the Shipwright's Slip, but the Conveyor's crates are piled against it.", "Not while the Broken Conveyor still stands."]

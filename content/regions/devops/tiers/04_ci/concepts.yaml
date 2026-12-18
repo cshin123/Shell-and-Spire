@@ -1,0 +1,185 @@
+- id: ops.ci.triggers
+  name: Workflows and Triggers
+  summary: "CI runs your checks automatically on events: push, pull_request, a schedule, or a button."
+  lesson: |
+    CONTINUOUS INTEGRATION: every change is built and tested
+    automatically, so a broken main is found in minutes, not weeks.
+
+    A GitHub Actions workflow lives in .github/workflows/ci.yml:
+
+      name: ci
+      on:
+        push:
+          branches: [main]        pushes to main
+        pull_request:
+          branches: [main]        PRs that target main
+        schedule:
+          - cron: "0 3 * * *"     every night at 03:00 UTC
+        workflow_dispatch:        a "Run" button
+
+    Filters narrow it down:
+      tags: ["v*"]              pushes of release tags
+      paths: ["src/**"]         only when these files change
+      branches-ignore: [docs]   everything except these
+
+- id: ops.ci.jobs
+  name: Jobs and Steps
+  summary: "A workflow has jobs (run in parallel unless they `needs:` another); each job is steps on a fresh runner."
+  lesson: |
+    Under jobs:, each job lists its steps:
+
+      jobs:
+        test:
+          runs-on: ubuntu-latest           a fresh machine, every run
+          steps:
+            - uses: actions/checkout@v4    get the code (always first!)
+            - uses: actions/setup-python@v5
+              with:
+                python-version: "3.12"
+            - run: pip install -r requirements.txt
+            - run: pytest -q
+        deploy:
+          needs: test                      wait for test to pass
+          if: github.ref == 'refs/heads/main'
+          runs-on: ubuntu-latest
+          steps: [...]
+
+    Jobs run IN PARALLEL unless one `needs:` another. Each job starts
+    from an empty machine: nothing carries over unless you upload
+    an artifact or use a cache. A step that exits non-zero fails the job.
+
+    A MATRIX runs one job many ways:
+      strategy:
+        matrix:
+          python: ["3.11", "3.12"]
+      ... python-version: ${{ matrix.python }}
+
+- id: ops.ci.cache
+  name: Caching and Speed
+  summary: "Cache dependencies keyed on the lockfile; fail fast; run cheap checks first."
+  lesson: |
+    Slow CI gets skipped, so speed matters.
+
+    CACHE downloaded dependencies between runs, keyed on the lockfile
+    (a changed lockfile = a fresh cache):
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip                 the easy way
+      - uses: actions/cache@v4       the general way
+        with:
+          path: ~/.npm
+          key: npm-${{ hashFiles('package-lock.json') }}
+
+    More speed:
+      - lint first: fails in seconds on silly mistakes
+      - split slow test suites into parallel jobs
+      - only run expensive jobs when relevant paths change
+      - concurrency: cancel-in-progress, so a new push stops the old run
+      - timeout-minutes, so a hung job doesn't burn an hour
+
+- id: ops.ci.secrets
+  name: Secrets in CI
+  summary: "Store secrets in the CI's secret store, read them as ${{ secrets.NAME }}, never commit them, and grant least privilege."
+  lesson: |
+    Deploying needs credentials. They must NEVER be in the repo:
+    anyone who can read the code (or its history!) could use them.
+
+      - run: ./deploy.sh
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+
+    Secrets are stored encrypted in the repository settings, hidden
+    from logs (***), and NOT given to pull requests from forks.
+
+    Least privilege:
+      permissions:
+        contents: read             the default token can only read
+    Pin third-party actions to a version (or a commit SHA): a
+    compromised action could read your secrets.
+
+    Leaked one? Revoke and rotate it FIRST, then clean the history.
+    Secret scanners (gitleaks, GitHub push protection) catch most
+    leaks before they land.
+
+- id: ops.ci.flaky
+  name: Flaky Builds
+  summary: "Diagnose red builds: read the log, reproduce locally, and treat flaky tests as bugs."
+  lesson: |
+    When CI goes red, work like a detective:
+
+      1. READ the failing step's log, top error first.
+      2. REPRODUCE: run the same command locally, same versions
+         (that's what lockfiles and containers are for).
+      3. Is it the CODE (fails every time) or FLAKY (sometimes)?
+
+    Common flake causes:
+      - timing: sleep(1) and hope; use waits on real conditions
+      - order: tests that share state or a database row
+      - the network: real external calls in tests
+      - unpinned versions: "it worked yesterday"
+
+    Re-running until green hides the problem and teaches everyone
+    that red means nothing. Quarantine the flaky test (still runs,
+    can't block), open a ticket, fix the cause.
+
+- id: ops.ci.protection
+  name: Protected Branches
+  summary: "Gate merges: required status checks and reviews mean main only ever gets green, reviewed code."
+  lesson: |
+    CI only helps if red builds can't sneak in. BRANCH PROTECTION
+    on main:
+
+      - no direct pushes: every change arrives through a pull request
+      - REQUIRED STATUS CHECKS: the ci workflow must pass
+      - require the branch to be up to date with main before merging
+      - require at least one approving REVIEW
+      - CODEOWNERS: changes to /deploy need the ops team's approval
+      - no force pushes, no deletion
+
+    With that, main is ALWAYS green, so it's always releasable.
+    A merge queue runs the checks on the combined result, so two
+    PRs that pass separately can't break main together.
+
+- id: ops.ci.pipeline
+  name: Delivery Pipelines
+  summary: "A pipeline chains stages (lint, test, build, scan, deploy): catch each problem at the earliest, cheapest stage."
+  lesson: |
+    CONTINUOUS DELIVERY extends CI to "every green build could ship":
+
+      checkout -> lint -> unit tests -> build image -> scan image
+               -> push -> deploy to staging -> smoke tests -> production
+
+    Each stage catches different problems:
+      lint            syntax and style           seconds
+      unit tests      broken logic               minutes
+      secret scan     committed passwords        seconds
+      image scan      known-vulnerable packages  minutes
+      integration     pieces that don't fit      ~10 min
+      staging + smoke "does it even start?"      minutes
+
+    Order matters: cheap and early first. A problem caught at lint
+    costs seconds; the same problem in production costs users.
+    LEAD TIME (commit to production) is the price of every gate,
+    so each one must earn its place.
+
+- id: ops.ci.release
+  name: Release Strategies
+  summary: "Canary, blue-green and rolling releases limit how many users a bad release reaches; automatic rollback limits how long."
+  lesson: |
+    Some problems only show up in production. The release strategy
+    decides how many users see them, and for how long:
+
+      ALL AT ONCE   everyone gets it. Fast. A bad release hits 100%.
+      ROLLING       replace servers in batches; a crash on start stops it.
+      BLUE-GREEN    start the new version beside the old, switch all
+                    traffic over; switching BACK is instant.
+      CANARY        send 1-10% of traffic to the new version, WATCH the
+                    error rate, then go wider (or roll back).
+
+    A canary only helps if the watch is long enough to see the
+    problem (a slow memory leak needs hours) and something acts on
+    it: AUTOMATIC ROLLBACK on error alarms beats a human noticing.
+
+    Shared things (the database!) aren't protected by any of these:
+    migrations must work with BOTH the old and new code.

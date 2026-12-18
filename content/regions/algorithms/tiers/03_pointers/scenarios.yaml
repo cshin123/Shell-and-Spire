@@ -1,0 +1,109 @@
+# ----- Obstacle: the Glyph-Lock of the Twin Colonnades (Sefa) -----
+- id: scn.glyph_colonnade
+  concept: alg.variable_window
+  type: fix
+  difficulty: 2
+  prompt: "The lock should open for the longest stretch of columns whose weights total at most the budget. For costs [4, 1, 1, 3] and budget 5 it should say 3, but it says 2. Which line is wrong?"
+  code: |
+    def longest_within_budget(costs, budget):
+        best = total = lo = 0
+        for hi, c in enumerate(costs):
+            total += c
+            while total > budget:
+                total -= costs[lo]
+                lo += 1
+            best = max(best, hi - lo)
+        return best
+  bug_line: 8
+  fixes:
+    - "best = max(best, hi - lo + 1)"
+    - "best = max(best, hi + 1)"
+    - "best = max(best, hi - lo - 1)"
+    - "best = hi - lo"
+  answer: "best = max(best, hi - lo + 1)"
+  wrong_explanations:
+    "best = max(best, hi + 1)": "That's the length from day 0, ignoring where the window really starts."
+    "best = hi - lo": "That forgets the best so far, and it's still one short."
+  explanation: "A window from lo to hi, inclusive, holds hi - lo + 1 columns. [1, 1, 3] runs from 1 to 3: 3 columns, not 2."
+
+# ----- Quest: Twin-keeper Ossa's balance -----
+- id: scn.quest_balance
+  concept: alg.opposite_pointers
+  type: code
+  problem: closest_sum
+  label: "Write the code: Ossa's Balance"
+
+# ----- Tier boss: The Mirage Engine (the interview loop) -----
+- id: scn.mirage_1
+  concept: alg.constraints
+  type: multi
+  difficulty: 2
+  prompt: "PHASE 1, CLARIFY. The Mirage Engine: \"Find the longest run of days whose water use stays within the budget.\" Before solving, which questions are worth asking? Choose all that apply."
+  options:
+    - "Can a day's water use be negative?"
+    - "What should I return if no single day fits?"
+    - "How many days can there be?"
+    - "Can the list of days be empty?"
+    - "Should the days be sorted first?"
+    - "What colour is the water?"
+  answers:
+    - "Can a day's water use be negative?"
+    - "What should I return if no single day fits?"
+    - "How many days can there be?"
+    - "Can the list of days be empty?"
+  wrong_explanations:
+    "Should the days be sorted first?": "The days are in order for a reason: sorting would destroy the 'consecutive' part of the question."
+    "What colour is the water?": "Nothing in the answer depends on it."
+  explanation: "Negatives decide whether a sliding window works at all; the size tells you which complexity you need; empty input and 'nothing fits' are the edge cases."
+
+- id: scn.mirage_2
+  concept: alg.variable_window
+  type: trace
+  difficulty: 2
+  prompt: "PHASE 2, EXAMPLES. \"Prove you understand me.\" costs = [3, 1, 2, 1, 4], budget = 4. What's the length of the longest run of consecutive days within budget?"
+  answers: ["3"]
+  explanation: "[1, 2, 1] totals 4: three days. Any four consecutive days total at least 7."
+
+- id: scn.mirage_3
+  concept: alg.big_o
+  type: mc
+  difficulty: 2
+  prompt: "PHASE 3, BRUTE FORCE. \"The obvious way: try every start day, and extend to every end day while keeping a running total.\" What does it cost?"
+  options: ["O(n²)", "O(n)", "O(n log n)", "O(n³)"]
+  answer: 0
+  wrong_explanations:
+    "O(n³)": "With a running total, each extension is O(1); it would be O(n³) only if you re-summed each range."
+  explanation: "n starts × up to n ends, with an O(1) running total: O(n²). Correct, but at n = 100,000 that's 10¹⁰ steps."
+
+- id: scn.mirage_4
+  concept: alg.variable_window
+  type: mc
+  label: Name the pattern
+  difficulty: 2
+  prompt: "PHASE 4, OPTIMISE. The costs are never negative and n can be 200,000. Which pattern makes it O(n)?"
+  options:
+    - "A variable sliding window: grow on the right, shrink from the left while over budget"
+    - "Two pointers from opposite ends"
+    - "Sort the days, then take the cheapest ones"
+    - "A fixed window of size budget"
+  answer: 0
+  wrong_explanations:
+    "Sort the days, then take the cheapest ones": "The days must be CONSECUTIVE; sorting breaks that."
+    "A fixed window of size budget": "The budget is an amount of water, not a number of days."
+  explanation: "With non-negative costs, adding a day can only raise the total and removing one can only lower it, so a variable window works: each day enters and leaves once."
+
+- id: scn.mirage_5
+  concept: alg.variable_window
+  type: code
+  problem: longest_within_budget
+  label: "Write the code: the Water Budget"
+
+- id: scn.mirage_6
+  concept: alg.loop_counting
+  type: complexity
+  difficulty: 2
+  prompt: "PHASE 6, COMPLEXITY. \"Your procedure has a loop inside a loop. Surely it is slow?\" What is its real time complexity?"
+  answers: ["n"]
+  wrong_explanations:
+    "n^2": "The left edge only moves forward: at most n moves in TOTAL, not n per day."
+  explanation: "hi moves n times and lo moves at most n times overall: O(n) time, O(1) extra space."

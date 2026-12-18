@@ -1,0 +1,127 @@
+# Map legend (every row must be the same length):
+#   T tree   , grass   = path   f flowers   ~ water   F fence
+#   R roof   H house wall   d door   # rock wall   . floor
+#   C cave mouth   < stairs up   > stairs down
+# Solid: T ~ F R H d #      Walkable: , = f . C < >
+id: rootholm
+name: Rootholm
+label: "village of the Wardens"
+theme: town
+music: town
+respawn: {x: 6, y: 7, facing: up, line: "You wake in the inn at Rootholm. Hollis found you on the road."}
+layout: |
+  ##############################
+  TTT###########C##########TTTTT
+  TT,,,,,,,,,,,,=,,,,,,,,,,,,,TT
+  T,,RRRRR,,,,,,=,,,,,,RRRRR,,,T
+  T,,RRRRR,,,,,,=,,,,,,RRRRR,,,T
+  T,,HHdHH,,,,,,=,,,,,,HHdHH,,,T
+  T,,,,=,,,,,,,,=,,,,,,,,=,,,,,T
+  =,============================
+  T,,ff,,,,,,,,,=,,,,,,,,,ff,,,T
+  T,,,,,,,,,,,,,=,,,,,,,,,,,,,,T
+  T,,,,,,,,,,=========,,,,,,,,,T
+  T,,,,,,,,,,=========,,,,,,,,,T
+  T,,,,,,,,,,=========,,,,,,,,,T
+  T,~~~~,,,,,,,,=,,,,,,,,,,,,,,T
+  T,~~~~,,,,,,,,=,,,,,,,,,,,,,,T
+  T,,,,,,,,,,,,,=,,,,,,,,,,,,,,T
+  TFFFFFFFFFFFFF=FFFFFFFFFFFFFFT
+  TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+start: {x: 14, y: 14, facing: up}
+npcs:
+  - id: thessaly
+    name: Thessaly
+    x: 15
+    y: 11
+    color: [220, 220, 240]
+    robe: [70, 60, 140]
+    action: mentor
+  - id: hollis
+    name: Innkeeper Hollis
+    x: 6
+    y: 6
+    color: [230, 190, 150]
+    robe: [150, 80, 50]
+    action: inn
+  - id: ivo
+    name: Merchant Ivo
+    x: 24
+    y: 6
+    color: [230, 200, 160]
+    robe: [60, 130, 70]
+    action: shop
+    stock: [potion, tonic, scroll, lens, echo]
+  - id: maren
+    name: Maren
+    x: 15
+    y: 2
+    color: [240, 210, 170]
+    robe: [40, 110, 90]
+    action: recruit
+  - id: wren
+    name: Archivist Wren
+    x: 8
+    y: 12
+    color: [240, 220, 190]
+    robe: [120, 100, 60]
+    action: quest
+    quest: wren_log
+  - id: bram
+    name: Bram
+    x: 20
+    y: 13
+    color: [200, 160, 120]
+    robe: [100, 100, 110]
+    action: quest
+    quest: bram_script
+  - id: pell
+    name: Pell
+    x: 4
+    y: 9
+    color: [250, 220, 180]
+    robe: [200, 120, 60]
+    action: talk
+    lines:
+      - "My gran says the creatures in the Hollow are made of forgotten words."
+      - "She says if you KNOW the word, they fall apart. Neat, huh?"
+objects:
+  - type: board
+    x: 12
+    y: 9
+  - type: sign
+    x: 28
+    y: 6
+    lines: ["East road: to Duneward and the Cipher Wastes.", "\"Bring water. And a good procedure.\""]
+  - type: sign
+    x: 1
+    y: 6
+    lines: ["West road: the ferry to Port Tallow and the Forge Isles."]
+  - type: sign
+    x: 15
+    y: 15
+    lines: ["South road: to the Spire of Architects.", "\"The waters have fallen. The road is open.\""]
+  - type: sign
+    x: 13
+    y: 2
+    lines: ["The Hollow Directory.", "\"Enter only with one who speaks the old tongue.\""]
+warps:
+  - {x: 14, y: 16, to: spire_lowtown, tx: 14, ty: 14, facing: up}
+  - {x: 29, y: 7, to: duneward, tx: 1, ty: 8, facing: right}
+  - x: 0
+    y: 7
+    to: port_tallow
+    tx: 28
+    ty: 7
+    facing: left
+    requires_flag: boss_gatekeeper_defeated
+    blocked_lines: ["The west road ends at a ferry slip. The ferryman shakes his head.",
+                    "\"Port Tallow? Not for anyone who hasn't faced the Gatekeeper. The Forge Isles want people who know the shell.\""]
+  - x: 14
+    y: 1
+    to: hollow_1
+    tx: 5
+    ty: 13
+    facing: up
+    requires_flag: maren_joined
+    blocked_lines: ["A cold wind pushes you back.", "Maybe someone nearby knows the way in..."]

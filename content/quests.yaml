@@ -1,0 +1,251 @@
+# Side quests: an NPC asks for help, you answer a scenario challenge, you get a reward.
+- id: wren_log
+  giver: Archivist Wren
+  challenge: scn.quest_wren
+  intro:
+    - "My expedition log! I need the first part for the guild report."
+  done_line: "Thank you! The guild will finally stop asking. Take this."
+  after_line: "Two lines. That's all the guild ever reads anyway."
+  reward: {gold: 30, items: {scroll: 1}}
+- id: bram_script
+  giver: Bram
+  challenge: scn.quest_bram
+  intro:
+    - "This blasted script won't run. It says 'Permission denied' to me AND my guildmates."
+  done_line: "Ha! Listen to it sing. You're a proper Warden. Here's something for your trouble."
+  after_line: "The whetstone's never been sharper."
+  reward: {gold: 25, items: {lens: 1, potion: 1}}
+- id: odile_estimate
+  giver: Quartermaster Odile
+  challenge: scn.quest_odile
+  intro:
+    - "Ilias says you can count a crowd before it arrives. Prove it."
+  done_line: "Three and a half thousand a second... I'd have guessed three hundred. We'd have drowned. Take these."
+  after_line: "The ferry servers are ordered. Five of them, plus a spare."
+  reward: {gold: 40, items: {tonic: 2}}
+- id: tamsin_tiles
+  giver: Signalwright Tamsin
+  challenge: scn.quest_tamsin
+  intro:
+    - "The harbor map crashes every evening bell. Can you lay out something that holds?"
+  done_line: "The tiles fly out from the edge now! The servers barely notice. Here, for your trouble."
+  after_line: "Caching the things that never change. Obvious, once someone says it."
+  reward: {gold: 35, items: {lens: 1, scroll: 1}}
+- id: catalogue_replicas
+  giver: Archivist Pell-Ruun
+  challenge: scn.quest_catalogue
+  intro:
+    - "Shh. Scholars are reading. They are ALWAYS reading. And our catalogue can't keep up."
+  done_line: "A second copy to read from! The scholars will never know how close it came. Take these, quietly."
+  after_line: "Reads on the replica, writes on the primary. Even I can remember that."
+  reward: {gold: 50, items: {tonic: 2, scroll: 1}}
+- id: mirror_lru
+  giver: Mirror-keeper Ysolde
+  challenge: scn.quest_lru
+  intro:
+    - "My mirror has a poor memory. Three faces, no more. Can you tell me whose it holds?"
+  done_line: "Wren, Bram, Tamsin. Exactly right. You think like a cache. Here."
+  after_line: "Least recently seen, first forgotten. A cruel rule, but a fair one."
+  reward: {gold: 45, items: {lens: 1, potion: 2}}
+- id: hadi_survey
+  giver: Surveyor Hadi
+  challenge: scn.quest_survey
+  intro:
+    - "Every dune in the Wastes, measured against every other dune! My survey is thorough. And slow. So slow."
+    - "Tell me how it grows, and maybe I'll know whether to buy a faster camel or a better method."
+  done_line: "n squared, times log n. No camel is that fast. A better method, then! Take these for your trouble."
+  after_line: "Count the loops inside loops. That's what my old teacher said. I should have listened."
+  reward: {gold: 40, items: {scroll: 2, potion: 1}}
+- id: lutfa_jars
+  giver: Spice-merchant Lutfa
+  challenge: scn.quest_spice
+  intro:
+    - "Every jar of spice has a number. Two jars with the same number are a matching pair, and I sell pairs."
+    - "But I have a hundred thousand jars! Comparing every jar with every other takes my apprentice all month."
+    - "You speak to the engines, yes? Write me a procedure that counts the pairs before the caravan leaves."
+  done_line: "One pass with a little ledger of what you've seen! My apprentice weeps with joy. Take these."
+  after_line: "Each new jar pairs with every earlier jar of its number. So simple, once you see it."
+  reward: {gold: 60, items: {tonic: 2, lens: 1}}
+- id: ossa_balance
+  giver: Twin-keeper Ossa
+  challenge: scn.quest_balance
+  intro:
+    - "The twin scales of the Colonnade must be balanced as near to the sacred weight as two stones allow."
+    - "The stones are sorted, lightest to heaviest. There are very many. Find me the nearest balance."
+  done_line: "Nearer than any keeper before me has managed. From both ends at once. Clever. These are yours."
+  after_line: "Too light, move up from the light end. Too heavy, move down from the heavy end."
+  reward: {gold: 70, items: {tonic: 2, scroll: 2}}
+- id: hollis_barges
+  giver: Sluicewarden Hollis
+  challenge: scn.quest_hollis
+  intro:
+    - "Barges, barges, barges. Every one written down. The guild wants a number and I've only got a list."
+  done_line: "Heron, four times! I'd have sworn it was Marlin. Here, for your trouble."
+  after_line: "Sort, count, sort again. The guild thinks I'm a genius now."
+  reward: {gold: 40, items: {tonic: 1, scroll: 1}}
+- id: corvin_lamp
+  giver: Gravekeeper Corvin
+  challenge: scn.quest_corvin
+  intro:
+    - "My grave-lamp goes out the moment I go home. Every night. The dead don't like the dark."
+  done_line: "It's still burning, and I've logged off twice to check. You've a gift. Take these."
+  after_line: "Hang-ups. Who knew the lamp was listening for them?"
+  reward: {gold: 45, items: {potion: 2, lens: 1}}
+- id: ottoline_ink
+  giver: Scribe Ottoline
+  challenge: scn.quest_ottoline
+  intro:
+    - "Six o'clock, every morning, for eleven years. The inkwells don't fill themselves. Do they?"
+  done_line: "It ran at six without me! I slept until seven. SEVEN. Please, take these."
+  after_line: "Minute, hour, day, month, weekday. I've written it on my wall."
+  reward: {gold: 50, items: {scroll: 2, tonic: 1}}
+- id: brune_bells
+  giver: Castellan Brune
+  challenge: scn.quest_brune
+  intro:
+    - "The night watch wants bells on the hour. There's a package for it, apparently. Everything's a package now."
+  done_line: "Listen to that: the ninth hour, right on time. You've earned these."
+  after_line: "sudo apt install. I'll remember it. Probably."
+  reward: {gold: 55, items: {tonic: 2, lens: 1}}
+
+# ----- The Forge Isles -----
+- id: sabine_manifest
+  giver: Clerk Sabine
+  challenge: scn.quest_sabine
+  intro:
+    - "Bryn says you've a steady hand with ledgers. Good, because mine's a mess."
+  done_line: "One clean commit, and my notes still mine. That's how a ledger should read."
+  after_line: "Small commits, one idea each. I tell the apprentices that every morning."
+  reward: {gold: 60, items: {tonic: 2}}
+
+- id: quill_tides
+  giver: Harbourmaster Quill
+  challenge: scn.quest_quill
+  intro:
+    - "The winter tide tables are done, and the whole coast is waiting on them."
+  done_line: "Tagged and pushed. Wren's already got them. Every ferry captain will sleep better tonight."
+  after_line: "A tag nobody pushed is a promise nobody heard."
+  reward: {gold: 70, items: {potion: 2, scroll: 1}}
+
+- id: fenn_scales
+  giver: Assayer Fenn
+  challenge: scn.quest_fenn
+  intro:
+    - "Monday it weighed true. Friday it weighed nothing at all, and nobody touched a line of code!"
+  done_line: "Pinned. Monday and Friday install the same thing now. The scales agree with themselves."
+  after_line: "If you don't pin it, the world will choose for you. Usually on a Friday."
+  reward: {gold: 75, items: {tonic: 2, lens: 1}}
+
+- id: kesh_manifest
+  giver: Yardmaster Kesh
+  challenge: scn.quest_kesh
+  intro:
+    - "A gigabyte crate for one small service, running as root, with our password painted on the side."
+  done_line: "Small, safe, and keeping its secrets. That crate'll go anywhere now."
+  after_line: "Every layer's forever. Remember that before you COPY anything."
+  reward: {gold: 85, items: {potion: 2, echo: 1}}
+
+- id: corra_berths
+  giver: Shipwright Corra
+  challenge: scn.quest_corra
+  intro:
+    - "We're moving every berth booking to the new table, and the slip can't close for even an hour."
+  done_line: "Both tables until the very end. So if the new one sinks, the old one's still afloat. Take these."
+  after_line: "We dropped the old table last week. Nobody noticed. That's how you know it went well."
+  reward: {gold: 70, items: {tonic: 2}}
+
+- id: venn_buckets
+  giver: Cartographer Venn
+  challenge: scn.quest_venn
+  intro:
+    - "A chart bucket for each island, and the list keeps changing. I copy-paste the blocks and get it wrong."
+  done_line: "One block, keyed by name. When the reef sinks, only the reef's bucket goes. Here, for your trouble."
+  after_line: "The hive got its bucket this morning. I added one word to a list."
+  reward: {gold: 70, items: {scroll: 1, lens: 1}}
+
+- id: isolde_swarm
+  giver: Keeper Isolde
+  challenge: scn.quest_isolde
+  intro:
+    - "On market days the swarm drowns, and its autoscaler just says <unknown>. It never grows."
+  done_line: "It can measure itself now. Twelve cells, if it needs them. Take these."
+  after_line: "Seven replicas at the noon bell, three by evening. It breathes."
+  reward: {gold: 75, items: {potion: 2}}
+
+- id: brannock_logbook
+  giver: Keeper Brannock
+  challenge: scn.quest_brannock
+  intro:
+    - "Eight pages last night. EIGHT. I haven't slept since the Sundering."
+  done_line: "Five of them about a disk at sixty percent... I'll make those tickets. Thank you. Truly."
+  after_line: "One page last night, and it was real. I got up for it gladly."
+  reward: {gold: 75, items: {tonic: 2, scroll: 1}}
+
+- id: mabli_ledger
+  giver: Purser Mabli
+  challenge: scn.quest_mabli
+  intro:
+    - "The Bastion's cloud bill doubled and nobody knows why. My purse is empty. Can you find the leak?"
+  done_line: "Eighty-four gold a month, saved by one word. I could kiss you. Take these instead."
+  after_line: "I've tagged everything with an owner now. The bill reads like a register."
+  reward: {gold: 90, items: {potion: 2, lens: 1}}
+
+# ----- The deep Rootlands (M5) -----
+- id: oriel_schedule
+  giver: Signalwright Oriel
+  challenge: scn.quest_oriel
+  intro:
+    - "The relay keeper on the far ridge needs tonight's beacon schedule, and my legs are too old for that climb."
+    - "You've a key on the relay. Send it over the wire, would you?"
+  done_line: "There: the relay's lamp just blinked twice. That means \"received\". You've earned these."
+  after_line: "scp, user, host, colon, path. Like addressing a letter."
+  reward: {gold: 70, items: {lens: 1, tonic: 2}}
+
+- id: hask_shaft
+  giver: Delver Hask
+  challenge: scn.quest_hask
+  intro:
+    - "Every morning, the same long path down: /srv/strata/shafts/deep. My fingers ache before I've even started digging."
+  done_line: "~/shaft, and I'm there. Oh, that's lovely. Take these, with a delver's thanks."
+  after_line: "If the shaft ever moves, the shortcut will dangle. I'll know who to ask."
+  reward: {gold: 70, items: {potion: 2}}
+
+- id: ilse_swappiness
+  giver: Forgekeeper Ilse
+  challenge: scn.quest_ilse
+  intro:
+    - "This forge swaps to disk the moment it breaks a sweat, and then everything crawls."
+    - "Tell the kernel to prefer keeping things in memory. And make it remember, after every restart."
+  done_line: "Ten. Good. And it's in sysctl.d, where the next keeper will find it. Here."
+  after_line: "sysctl -w for now, a file in /etc/sysctl.d for always."
+  reward: {gold: 80, items: {tonic: 2, echo: 1}}
+
+# ----- The upper Spire (M5) -----
+- id: wynn_tokens
+  giver: Postmistress Wynn
+  challenge: scn.quest_wynn
+  intro:
+    - "My gate runs on tokens: a bucket for each district, refilling a little every minute."
+    - "The merchants want to know how long they must wait after their dawn rush. Can you work it out?"
+  done_line: "Five minutes! I'll paint it on the gate. Take these for your trouble."
+  after_line: "A bucket lets them burst, the refill keeps them honest."
+  reward: {gold: 70, items: {lens: 1, potion: 1}}
+
+- id: corwen_clocks
+  giver: Elder Corwen
+  challenge: scn.quest_corwen
+  intro:
+    - "No two clocks in this hall agree, so we stopped trusting them. Each scribe keeps a tally of what they've seen."
+    - "Two scribes wrote on the same page. Tell me which came first, or whether they quarrelled."
+  done_line: "Just so. Bors had seen Aelin's note, so his stands. No quarrel at all. Take these."
+  after_line: "Order by what each scribe had seen, never by what the clocks say."
+  reward: {gold: 75, items: {scroll: 1, tonic: 2}}
+
+- id: sorrel_budget
+  giver: Captain Sorrel
+  challenge: scn.quest_sorrel
+  intro:
+    - "We promised the Spire: 99.95% of gate passes succeed. I need to know how many failures that promise allows."
+  done_line: "Two thousand. And my ledger says three thousand one hundred already. No new drills on the gate this month, then. Take these."
+  after_line: "The budget is for spending, Architect. Just not twice."
+  reward: {gold: 80, items: {potion: 2, echo: 1}}

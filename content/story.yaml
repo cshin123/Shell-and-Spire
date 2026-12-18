@@ -1,0 +1,81 @@
+prologue:
+  - "Long ago, the realm of Hollowmere ran on the Lattice: a web of runes that carried messages, kept memory, and held the cities together."
+  - "Those who could speak its tongues were called Wardens. With a single spoken line they could raise halls, move archives, and seal vaults."
+  - "Then came the Sundering. The Lattice fractured, and its broken pieces took shape as creatures that roam the land, each one a fragment of forgotten knowledge."
+  - "The Wardens scattered. Their tongues were nearly lost."
+  - "Nearly. In the village of Rootholm, an old Lorekeeper has been waiting for someone who can still learn."
+name_prompt: "What is your name, initiate?"
+ending:
+  - "The last seal shatters. The Gatekeeper's stone body softens into dust, and the Sealed Vault opens."
+  - "Inside, carved in living root, is a map. It shows a Spire far to the south, a city of towers built by the Architects."
+  - "Thessaly (from the waystone): \"You've done well. The Rootlands remember you now. But the Lattice runs deeper than one vault...\""
+  - "~ End of Chapter One: The Hollow Directory ~"
+  - "(The south road from Rootholm now leads to Chapter Two: the Spire of Architects.)"
+ending_spire:
+  - "The Tide crashes against the new Gatehouse, and for the first time in a generation, the gate holds."
+  - "The CDN lanterns along the walls take the weight of the banners and maps. Behind a single load balancer, five servers share what's left. When one cracks, the others don't even notice."
+  - "The Thronging Tide slows, thins, and becomes what it always was: travelers, each with one small request."
+  - "Ilias: \"They exiled me for the arithmetic. You just proved it in front of the whole city.\""
+  - "Thessaly (from the waystone): \"An Architect AND a Warden. The upper Spire will want to meet you. Its halls are older, and its data far harder to keep.\""
+  - "~ End of Chapter Two: The Gatehouse ~"
+  - "(Keep playing: the Bounty Board brings back concepts as they fall due. The upper Spire, with caching and databases, comes next.)"
+ending_shortener:
+  - "The Abridger's endless scroll snaps, and settles into neat, short lines: one for every road in the Spire."
+  - "Requests flow through your load balancer, bounce off the cache in a fraction of a millisecond, and the shortened roads lead true again."
+  - "Ilias, quietly: \"Requirements, estimates, API, keys, architecture, and the deep dive. You did the whole thing. That's the job.\""
+  - "Thessaly (from the waystone): \"The upper Spire stirs: messengers, queues, and the Council of Nodes. And far to the east, the Cipher Wastes have begun to hum.\""
+  - "~ End of Chapter Three: The Shortened Road ~"
+  - "(Behind the Abridger, a stair winds up to the Messenger Guild. Fight the Abridger again any time to practise the whole design.)"
+ending_wastes1:
+  - "The Mirage Engine's wheels slow, and stop, and the shimmer over the Colonnade fades. Beneath it, a stair of real stone leads down."
+  - "Sefa runs a hand over the Engine's brass: \"It wasn't evil. It was checking procedures, the way it was built to. Nobody had given it a fast one in a thousand years.\""
+  - "\"Grow on the right, shrink from the left. You made it O(n). It's been waiting for that.\""
+  - "Thessaly (from the waystone): \"The Caravan Road lies beyond, where the stacks and queues of the old couriers still run. The Wastes are waking, initiate.\""
+  - "~ The Cipher Wastes: the first seal is broken ~"
+  - "(Keep playing: the Bounty Board brings concepts back as they fall due. Fight the Engine again any time to practise the whole interview loop.)"
+ending_barrows:
+  - "The last grey head sinks into the earth, and the Hydra's heart, alone at last, stops forking."
+  - "Maren: \"It never waited for its children. That's all it was. A parent that never called wait.\""
+  - "In the quiet, PID 1 gathers up the orphans, one by one, and lays them to rest."
+  - "Beyond the Hydra's mound, a stair leads up into candlelight: the Scriptorium of the Wardens."
+  - "~ The Restless Barrows are quiet ~"
+  - "(Keep playing: the Scriptorium is open. Fight the Hydra again any time to practise processes.)"
+ending_rootlands:
+  - "The beacon in the Daemon's chest flickers, catches, and blazes. For the first time since the Sundering, the Keep is lit."
+  - "The Daemon opens its eye, looks at you, and says nothing. It goes back to work. That's all a daemon ever wanted."
+  - "Maren: \"Read the log, fix the config, free the port, start it, enable it. You made it look like a checklist.\""
+  - "Thessaly (from the waystone): \"You know the Rootlands now, from the root to the last daemon. No Warden since the Sundering can say that.\""
+  - "~ End of the Rootlands: the Keep of Daemons is lit ~"
+  - "(Behind the Daemon, a narrow stair climbs to the Signal Towers: the deep Rootlands are waking. Fight the Daemon again any time to practise the whole incident.)"
+
+ending_forge:
+  - "The red lamp flickers, and turns green. Somewhere deep in the Foundry, the Great Conveyor begins to hum."
+  - "Crate after crate rolls out: each one built the same way, checked the same way, shipped the same way."
+  - "Bryn: \"Find the fault, stop the bleeding, fix it for real, then make sure it can't happen again. That's the whole trade.\""
+  - "Thessaly (from the waystone): \"The Forge Isles run again. Version, build, crate, conveyor: you know them all now.\""
+  - "~ The Great Conveyor runs green ~"
+  - "(North of the Foundry, a stair climbs to the Shipwright's Slip. The outer isles are waking. Face the Conveyor again any time to practise the whole incident.)"
+
+ending_fleet:
+  - "The last flames gutter out. On the reef, three blackened hulls settle into the water, and the bookings start to flow again."
+  - "One by one, the Lighthouse's lamps turn from red to green, all the way back to Port Tallow."
+  - "Bryn: \"Detect it, find it, stop the bleeding, fix it properly, and make sure it can't happen again. You did the whole watch.\""
+  - "Thessaly (from the waystone): \"The Forge Isles are yours now, from the first commit to the last beacon. Every crate ships, every ship sails, and someone is always watching.\""
+  - "~ End of the Forge Isles: the Burning Fleet is out ~"
+  - "(Keep playing: the Bounty Board brings concepts back as they fall due. Face the Fleet again any time to practise the whole incident.)"
+
+ending_kernel:
+  - "The Reaper's scythe falls from its hands and clatters on the furnace floor. It looks smaller, suddenly. Just a mechanism, doing a hard job badly."
+  - "The furnace roars. Up the shafts and up the masts, every daemon in the Rootlands wakes, and stays awake."
+  - "Maren: \"Read the kernel's log, free the disk, fix the name, set the limit, shut the doors. From the root to the Heart.\""
+  - "Thessaly (from the waystone): \"There is nothing left in the Rootlands you haven't touched. The Heart beats because you understand it.\""
+  - "~ End of the deep Rootlands: the Kernel's Heart beats again ~"
+  - "(Keep playing: the Bounty Board brings concepts back as they fall due. Face the Reaper again any time to practise the whole incident.)"
+
+ending_bulwark:
+  - "The Cascade's tower stops swaying. One by one, its servers stand up straight, each on its own feet."
+  - "Along the rampart the lamps come back: two of every one, each able to stand when its twin falls."
+  - "Ilias: \"Timeouts, breakers, backoff, idempotency, majorities, a standby. Not one big fix. A hundred small refusals to fall together.\""
+  - "Thessaly (from the waystone): \"The Spire stands, from its first request to its outermost wall. You've designed it whole.\""
+  - "~ End of the upper Spire: the Bulwark holds ~"
+  - "(Keep playing: the Bounty Board brings concepts back as they fall due. Face the Cascade again any time to practise the whole incident.)"

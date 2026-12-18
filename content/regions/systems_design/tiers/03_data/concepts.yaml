@@ -1,0 +1,141 @@
+- id: sd.sql_nosql
+  name: SQL vs NoSQL
+  summary: "Tables with joins and transactions, or simpler stores built to spread out."
+  lesson: |
+    RELATIONAL (SQL) databases (PostgreSQL, MySQL) store rows in tables
+    with a fixed schema, JOIN tables together, and give you ACID
+    TRANSACTIONS: a transfer of gold debits one account and credits the
+    other, or does neither. Strong choice by default.
+
+    NoSQL is a family of simpler stores, each built for one shape:
+      key-value     get/put by key, very fast        (Redis, DynamoDB)
+      document      JSON-like records, flexible      (MongoDB)
+      wide-column   huge write volumes, by key range (Cassandra)
+      graph         things and their links           (Neo4j)
+
+    They usually give up joins and some transaction guarantees in
+    exchange for spreading easily across many machines.
+
+    How to choose:
+      relationships, money, "must never be inconsistent"  → SQL
+      simple lookups by key at enormous scale             → key-value
+      records whose fields vary a lot                     → document
+      firehose of writes (logs, sensor readings)          → wide-column
+      "friends of friends", routes, recommendations       → graph
+
+- id: sd.indexes
+  name: Indexes
+  summary: "A sorted lookup structure that turns a full scan into a quick search."
+  lesson: |
+    Without an index, "find the courier named Odile" means reading EVERY
+    row: a full table scan, O(n).
+
+    An INDEX on a column keeps a sorted structure (usually a B-tree)
+    pointing at the rows. Finding a value takes about log₂(n) steps:
+    1,000,000 rows → about 20 comparisons instead of a million.
+
+    The cost: every INSERT or UPDATE must also update every index on the
+    table, and indexes take disk space. So index the columns you SEARCH,
+    SORT or JOIN by, not everything.
+
+    A COMPOSITE index on (city, name) is sorted by city, then by name.
+    It helps queries on city, or city AND name, but not on name alone:
+    the LEFTMOST-PREFIX rule. Like a phone book sorted by surname: great
+    for "Smith", useless for "everyone called Ana".
+
+- id: sd.replication
+  name: Replication
+  summary: "Copies of the data on several machines: for reads, and for survival."
+  lesson: |
+    REPLICATION keeps copies of the same data on several machines.
+
+    LEADER-FOLLOWER (primary-replica):
+      every write goes to the leader, which streams changes to followers.
+      Reads can go to any follower, so reads scale out.
+      If the leader dies, a follower is promoted (failover).
+
+    Copies are usually ASYNCHRONOUS: a follower can be a little behind.
+    That's REPLICATION LAG. You post a message, refresh, and it's gone,
+    because the refresh read a follower that hadn't caught up.
+      Fix: "read your own writes" from the leader for a short while.
+
+    SYNCHRONOUS replication waits for followers before confirming a
+    write: no lag, but slower writes, and a slow follower stalls you.
+
+    MULTI-LEADER: several leaders accept writes (e.g., one per region).
+    Writes are local and fast, but two leaders can change the same row
+    at once, and you must resolve CONFLICTS.
+
+    Replicas help READS and AVAILABILITY. They don't help writes: every
+    replica still has to apply every write.
+
+- id: sd.sharding
+  name: Partitioning and Sharding
+  summary: "Splitting the data itself across machines, by a shard key."
+  lesson: |
+    When one machine can't hold all the data, or take all the writes,
+    split the data: each SHARD (partition) holds part of it, on its own
+    machine.
+
+    Choose a SHARD KEY that decides where each row lives:
+      HASH of the key (user_id % 4 → shard 0-3): spreads evenly, but a
+        range query ("all orders this week") must ask every shard.
+      RANGE of the key (A-F, G-M, ...): good for range scans, but can
+        create hot spots (everyone's name starts with S?).
+
+    Good shard keys spread load evenly and keep things you read together
+    on the same shard. Bad ones create HOT SHARDS.
+
+    Costs: queries across shards are slower; joins across shards are
+    painful; re-sharding (going from 4 to 5 shards) moves data around.
+
+    Sharding splits WRITES and STORAGE. Replication copies data for
+    READS and survival. Big systems do both: each shard has replicas.
+
+- id: sd.consistent_hashing
+  name: Consistent Hashing
+  summary: "Placing keys on a ring so adding a node moves only a few of them."
+  lesson: |
+    Plain hashing: shard = hash(key) % N. Change N from 4 to 5 and almost
+    every key maps somewhere new (about 4/5 of them move). Painful.
+
+    CONSISTENT HASHING puts the nodes and the keys on a RING (say
+    positions 0-359). Each key belongs to the first node clockwise from
+    it.
+
+            0
+       A(40) ●
+      .            ● B(150)
+       key 95 → goes clockwise → B
+      .            ● C(260)
+
+    Add a node, and it only takes keys from its clockwise neighbour:
+    about 1/(N+1) of the keys move instead of nearly all of them.
+
+    VIRTUAL NODES: each machine appears at many points on the ring, so
+    load evens out, and a bigger machine can take more points.
+
+    Used by caches (memcached clients), Cassandra, DynamoDB, and CDNs.
+
+- id: sd.id_generation
+  name: ID Generation
+  summary: "Auto-increment, UUIDs, Snowflake IDs, and base62 short codes."
+  lesson: |
+    Every record needs a unique ID. Options:
+
+      AUTO-INCREMENT (1, 2, 3...)  simple, short, sortable; but one
+        database must hand them out (a bottleneck), and they reveal
+        your volume ("order #1042").
+      UUID (128 random bits)  any machine can make one, no coordination;
+        but long (36 chars) and random, which scatters index writes.
+      SNOWFLAKE-style (64 bits)  timestamp (41 bits of ms) + machine id
+        (10 bits) + sequence (12 bits): unique without coordination,
+        roughly time-sorted, fits in a 64-bit integer.
+
+    SHORT CODES (like a URL shortener's "aZ3k9"): BASE62 uses 0-9, a-z,
+    A-Z. Each character has 62 options, so k characters give 62^k codes:
+      62^6 ≈ 57 billion, 62^7 ≈ 3.5 trillion.
+
+    Making codes: encode a counter in base62 (no collisions, but
+    guessable), or hash the long URL and take some characters (handle
+    COLLISIONS: if taken, try again with a salt).

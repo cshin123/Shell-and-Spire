@@ -1,0 +1,174 @@
+- id: ops.ctr.images
+  name: Images and Containers
+  summary: "An image is a packaged filesystem plus a start command; a container is a running instance of one."
+  lesson: |
+    A container packages an app WITH everything it needs (the right
+    Python, libraries, files), so it runs the same everywhere.
+
+      IMAGE       a read-only template: files + settings + a start command
+      CONTAINER   a running (or stopped) instance of an image
+      REGISTRY    where images are stored and shared (Docker Hub, GHCR...)
+
+      docker pull python:3.12-slim    download an image
+      docker images                   list local images
+      docker run IMAGE                start a container from it
+      docker ps / docker ps -a        running / all containers
+
+    Containers are NOT virtual machines: they share the host's kernel,
+    and are just isolated processes. So they start in a blink and are
+    small. Throw one away and start a fresh one: that's normal.
+
+- id: ops.ctr.dockerfile
+  name: Writing a Dockerfile
+  summary: "FROM, WORKDIR, COPY, RUN, ENV, EXPOSE, USER, CMD: the recipe docker build follows."
+  lesson: |
+    A Dockerfile is the recipe for an image:
+
+      FROM python:3.12-slim          start from a base image
+      WORKDIR /app                   cd (and create) /app
+      COPY requirements.txt .        copy files from the build context
+      RUN pip install --no-cache-dir -r requirements.txt   run at BUILD time
+      COPY . .
+      ENV PORT=8000                  environment variable
+      EXPOSE 8000                    documents the port the app listens on
+      USER app                       who the process runs as
+      CMD ["python", "app.py"]       what runs when a container STARTS
+
+    docker build -t lantern:1.0 .    the . is the build CONTEXT: the
+                                     folder whose files COPY can see.
+
+    RUN happens once, while building. CMD happens every start.
+    Use the JSON "exec form" for CMD so signals reach your app.
+
+- id: ops.ctr.layers
+  name: Layers and the Build Cache
+  summary: "Each instruction makes a layer; unchanged layers come from cache, so order the slow, stable steps first."
+  lesson: |
+    Every RUN, COPY and ADD makes a LAYER. On the next build, docker
+    reuses a layer from cache if that instruction AND everything
+    before it are unchanged. The first change busts the cache for
+    every step after it.
+
+    So order steps from rarely-changing to often-changing:
+
+      COPY requirements.txt .        changes rarely
+      RUN pip install -r requirements.txt   slow, but now cached
+      COPY . .                       your code: changes every build
+
+    Copying all the code BEFORE installing means every code edit
+    re-installs every dependency. Minutes, every build.
+
+    .dockerignore keeps junk out of the context (.git, .venv,
+    node_modules, .env): faster builds, smaller images, no secrets.
+    docker history IMAGE shows the layers and their sizes.
+
+- id: ops.ctr.multistage
+  name: Multi-stage Builds
+  summary: "Build in one stage with all the tools; copy only the result into a small final image."
+  lesson: |
+    Compilers and build tools are big, and the running app doesn't
+    need them. A MULTI-STAGE build uses two FROMs:
+
+      FROM golang:1.23 AS build                 stage 1: all the tools
+      WORKDIR /src
+      COPY . .
+      RUN go build -o /out/ferry .
+
+      FROM gcr.io/distroless/static-debian12    stage 2: tiny runtime
+      COPY --from=build /out/ferry /ferry       only the binary crosses
+      USER nonroot
+      ENTRYPOINT ["/ferry"]
+
+    Only the LAST stage becomes the image: 820 MB of Go toolchain
+    stays behind, and the result is a few MB. Smaller images pull
+    faster and have fewer things to attack.
+
+    docker build --target build ... stops at a named stage (handy for tests).
+
+- id: ops.ctr.secure
+  name: Container Security
+  summary: "Don't run as root, keep secrets out of images, use small pinned bases, and scan for known vulnerabilities."
+  lesson: |
+    A container image is a package you ship to production. Keep it tight:
+
+      - NON-ROOT: RUN useradd -m app, then USER app. If the app is
+        broken into, the intruder isn't root.
+      - NO SECRETS in the image: every layer is readable by anyone who
+        pulls it, even a file you "deleted" in a later layer. Pass
+        secrets at RUN time (-e, env files, a secret manager).
+      - SMALL BASES: slim / alpine / distroless images have fewer
+        packages, so fewer known vulnerabilities (CVEs).
+      - PIN the base: python:3.12-slim, not python:latest (or pin the
+        digest @sha256:... for exact reproducibility).
+      - SCAN images in CI (trivy, docker scout, grype) and rebuild
+        often to pick up patched bases.
+
+- id: ops.ctr.tags
+  name: Tags and Registries
+  summary: "name:tag names an image; push it to a registry under your namespace; never rely on :latest."
+  lesson: |
+    An image reference: REGISTRY/NAMESPACE/NAME:TAG
+
+      python:3.12-slim                        Docker Hub, official image
+      registry.tallow.port/forge/lantern:1.4.0   a private registry
+
+      docker tag lantern:1.4.0 registry.tallow.port/forge/lantern:1.4.0
+      docker login registry.tallow.port
+      docker push registry.tallow.port/forge/lantern:1.4.0
+
+    :latest is just the default tag name. It does NOT mean newest,
+    and it moves, so "it worked yesterday" can't be reproduced.
+    Tag every build with something unique: the version (1.4.0) and/or
+    the git commit (sha-3f9a2c1). A DIGEST (@sha256:...) names exact
+    content and can never change.
+
+- id: ops.ctr.run
+  name: Running Containers
+  summary: "docker run with -d, --name, -p host:container, -e, -v; then ps, logs, exec, stop, rm."
+  lesson: |
+    One command starts a container, and its flags say how:
+
+      docker run -d --name lamp -p 8080:8000 -e MODE=prod lantern:1.4.0
+        -d           run in the background (detached)
+        --name lamp  a name to refer to it by
+        -p 8080:8000 HOST port 8080 -> CONTAINER port 8000
+        -e K=V       an environment variable (config, not baked in)
+        -v data:/app/data   a VOLUME: data that outlives the container
+        --rm         delete the container when it stops
+
+      docker ps                running containers
+      docker logs lamp         its output (-f to follow)
+      docker exec lamp whoami  run a command inside it
+      docker stop lamp / docker rm lamp
+
+    The app inside must listen on 0.0.0.0, and -p must point at the
+    port it ACTUALLY listens on. Containers are disposable: anything
+    written inside (not in a volume) is gone when it's removed.
+
+- id: ops.ctr.compose
+  name: Docker Compose
+  summary: "compose.yaml describes several containers (app, database, cache) and how they connect; docker compose up starts them all."
+  lesson: |
+    Real apps are several containers. compose.yaml describes them:
+
+      services:
+        web:
+          build: .
+          ports: ["8000:5000"]
+          environment:
+            DB_HOST: db              services reach each other BY NAME
+          depends_on: [db]
+        db:
+          image: postgres:16
+          environment:
+            POSTGRES_PASSWORD_FILE: /run/secrets/db_pw
+          volumes: ["dbdata:/var/lib/postgresql/data"]
+      volumes:
+        dbdata:
+
+      docker compose up -d     build and start everything
+      docker compose ps        what's running
+      docker compose logs web  one service's output
+      docker compose down      stop and remove (volumes stay)
+
+    Inside the network, web talks to db at host "db", not localhost.

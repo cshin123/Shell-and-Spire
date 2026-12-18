@@ -1,0 +1,59 @@
+id: hollow_1
+name: The Hollow Directory
+label: /hollow
+theme: cave
+music: dungeon
+respawn_map: rootholm
+layout: |
+  ########################
+  #..........#...........#
+  #..........#...........#
+  #..##......#....>......#
+  #..##......#...........#
+  #..........#...##......#
+  #..............##......#
+  #..........#...........#
+  #......##..#...........#
+  #......##..#......##...#
+  #..........#......##...#
+  #..##......#...........#
+  #..##......#...........#
+  #..........#...........#
+  #....<.....#...........#
+  ########################
+start: {x: 5, y: 13, facing: up}
+encounters:
+  rate: 0.08
+  enemies: [stray_pointer, burrow_mite]
+  group: [1, 2]
+  concepts: [linux.fs.hierarchy, linux.fs.paths, linux.nav.pwd_cd, linux.nav.ls, linux.files.create]
+objects:
+  - type: obstacle
+    id: rune_door
+    x: 11
+    y: 6
+    name: Sealed Rune-Door
+    companion: maren
+    challenge: scn.rune_door
+    requires: [linux.nav.pwd_cd]
+    lines: ["A door of stone, carved with glowing runes. It hums when you come near."]
+    cleared_lines: ["The runes flare and fade. The door grinds open!"]
+  - type: chest
+    id: h1_chest_a
+    x: 9
+    y: 1
+    item: potion
+    qty: 2
+  - type: chest
+    id: h1_chest_b
+    x: 21
+    y: 13
+    item: scroll
+    qty: 1
+  - type: sign
+    x: 2
+    y: 14
+    lines: ["Carved into the stone: \"/hollow\"", "\"Every hall has a path. Know where you stand.\""]
+warps:
+  - {x: 5, y: 14, to: rootholm, tx: 14, ty: 2, facing: down}
+  - {x: 16, y: 3, to: hollow_2, tx: 18, ty: 13, facing: up}

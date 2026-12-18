@@ -1,0 +1,35 @@
+- id: inode_swarm
+  name: Inode Swarm
+  concepts: [linux.store.inodes, linux.store.space, linux.store.devices]
+  hp: 38
+  atk: 13
+  xp: 23
+  gold: 18
+  color: [170, 150, 110]
+  shape: mite
+  riddle_chance: 0.5
+  flavor: A million tiny files, each one too small to notice. Together, they ate the disk.
+
+- id: dangling_link
+  name: Dangling Link
+  concepts: [linux.store.links, linux.store.inodes, linux.store.mount]
+  hp: 40
+  atk: 12
+  xp: 23
+  gold: 18
+  color: [90, 160, 140]
+  shape: serpent
+  riddle_chance: 0.5
+  flavor: It still points at a file that was deleted last spring, and it won't stop pointing.
+
+- id: phantom_mount
+  name: Phantom Mount
+  concepts: [linux.store.mount, linux.store.lvm, linux.store.space]
+  hp: 42
+  atk: 13
+  xp: 24
+  gold: 18
+  color: [120, 110, 140]
+  shape: gargoyle
+  riddle_chance: 0.5
+  flavor: A disk that was mounted on top of a folder, hiding everything that was there before.

@@ -1,0 +1,25 @@
+# ----- Obstacle: the Toppled Ledger-Stacks (Ilias) -----
+- id: scn.ledger_stacks
+  concept: sd.sharding
+  type: design
+  difficulty: 2
+  prompt: |
+    The Archive's toll ledger takes 2,000 requests/s, and 70% of them are WRITES: every
+    ferry, every gate, every bridge records a toll. Its single primary toppled under the
+    weight. Rebuild it: p99 under 220 ms, survive one app server dying, budget 24.
+  spec: {peak_rps: 2000, read_ratio: 0.3, p99_ms: 220, survive_failure: true, budget: 24, palette: [lb, app, replicas, shards]}
+  solution: {lb: true, app: 6, shards: 2}
+  explanation: "1,400 writes/s is too much for one primary, and replicas only copy writes. Two shards split them; 6 app servers leave room for one to fail."
+
+# ----- Quest: Archivist Pell-Ruun's catalogue -----
+- id: scn.quest_catalogue
+  concept: sd.replication
+  type: design
+  difficulty: 2
+  prompt: |
+    Archivist Pell-Ruun: "Scholars read the catalogue all day: 1,600 requests a second,
+    97 in every 100 just reading. Our one database is gasping. p99 under 200 ms, and
+    the Archive can spare a budget of 21."
+  spec: {peak_rps: 1600, read_ratio: 0.97, p99_ms: 200, budget: 21, palette: [lb, app, replicas, shards]}
+  solution: {lb: true, app: 5, replicas: 1}
+  explanation: "Almost everything is a read, so a read replica shares the load with the primary: LB → 5 app → DB + 1 replica."

@@ -1,0 +1,154 @@
+- id: sd.client_server
+  name: Clients and Servers
+  summary: "A client asks; a server answers, owns the data and enforces the rules."
+  lesson: |
+    Almost every system is a conversation:
+
+      client  ── request ──►  server
+      client  ◄── response ──  server
+
+    The CLIENT starts it: a browser, a phone app, another program.
+    The SERVER waits for requests, does the work, and replies.
+
+    Split the jobs carefully:
+      client: draws the screen, collects input, gives quick feedback
+      server: stores the data, checks who you are, ENFORCES the rules
+
+    Never trust the client. Anyone can change code running on their own
+    machine, so a rule that only lives in the browser isn't a rule.
+
+    One page usually means many requests: the HTML first, then one for
+    every image, script and stylesheet it mentions.
+
+- id: sd.http_methods
+  name: HTTP Methods
+  summary: "GET reads, POST creates, PUT replaces, PATCH edits, DELETE removes."
+  lesson: |
+    HTTP requests carry a METHOD that says what you want done:
+
+      GET     read something. Changes nothing ("safe").
+      POST    create something new, or trigger an action
+      PUT     replace a whole resource with what you send
+      PATCH   change part of a resource
+      DELETE  remove a resource
+
+      GET /scrolls/42        → fetch scroll 42
+      POST /scrolls          → create a new scroll
+      PATCH /scrolls/42      → change one field of scroll 42
+
+    IDEMPOTENT means doing it twice ends the same as doing it once.
+    GET, PUT and DELETE are idempotent; POST is not. That matters when a
+    network hiccup makes a client retry: a retried POST can create a
+    duplicate order.
+
+- id: sd.http_status
+  name: HTTP Status Codes
+  summary: "2xx success, 3xx redirect, 4xx your mistake, 5xx the server's."
+  lesson: |
+    Every response starts with a three-digit status. The first digit
+    tells you the family:
+
+      2xx  success        200 OK · 201 Created · 204 No Content
+      3xx  redirect       301 Moved Permanently · 302 Found (temporary)
+                          304 Not Modified (use your cached copy)
+      4xx  client error   400 Bad Request · 401 Unauthorized (log in)
+                          403 Forbidden (logged in, still not allowed)
+                          404 Not Found · 409 Conflict
+                          429 Too Many Requests (rate-limited)
+      5xx  server error   500 Internal Server Error (a bug)
+                          502 Bad Gateway · 503 Service Unavailable
+                          504 Gateway Timeout
+
+    A 4xx means "fix your request". A 5xx means "it's not you, it's us":
+    retrying later might work.
+
+- id: sd.dns
+  name: DNS
+  summary: "The internet's phone book: it turns names into addresses."
+  lesson: |
+    Computers connect to IP addresses (like 203.0.113.7), but people
+    type names (spire.city). DNS translates.
+
+    A lookup walks down a tree, from general to specific:
+      1. browser and OS caches  (already know it? done)
+      2. the recursive resolver (your ISP's or 1.1.1.1) asks...
+      3. a ROOT server:          "ask the .city servers"
+      4. the TLD server (.city): "ask spire.city's name server"
+      5. the AUTHORITATIVE server answers with the IP
+
+    Record types:
+      A      name → IPv4 address      AAAA  name → IPv6 address
+      CNAME  name → another name      MX    where email goes
+      NS     who's authoritative      TXT   free text (ownership proofs)
+
+    Every answer has a TTL (time to live): how long others may cache it.
+    Planning to change an IP? Lower the TTL first, wait, then switch.
+
+- id: sd.latency_throughput
+  name: Latency vs Throughput
+  summary: "Latency is how long one request takes; throughput is how many per second."
+  lesson: |
+    Two different measures of "fast":
+
+      LATENCY     how long ONE request takes      (milliseconds)
+      THROUGHPUT  how many requests finish a second (requests/s)
+
+    A ferry that takes 1 hour but carries 500 people has high latency
+    and high throughput. A courier on a fast horse has low latency and
+    low throughput.
+
+    One worker spending 20 ms per request: 1000 / 20 = 50 requests/s.
+    Ten such workers: 500 requests/s. Same latency, 10× the throughput.
+
+    LITTLE'S LAW ties them together:
+      requests in flight = throughput × latency
+      1000 req/s × 0.2 s = 200 requests in progress at any moment
+
+    Report latency as percentiles, not averages: p99 = 99% of requests
+    were faster than this. The slow 1% is often what users remember.
+
+- id: sd.latency_numbers
+  name: Latency Numbers
+  summary: "Memory is nanoseconds, disks are micro- to milliseconds, the world is 100+ ms."
+  lesson: |
+    Rough numbers every architect carries around:
+
+      L1 cache read                     ~1 ns
+      main memory (RAM) read          ~100 ns
+      SSD random read                 ~100 µs   (0.1 ms)
+      round trip inside a datacenter  ~500 µs   (0.5 ms)
+      read 1 MB sequentially from SSD   ~1 ms
+      spinning-disk seek               ~10 ms
+      round trip across an ocean      ~150 ms
+
+    Exact values vary; the ORDERS OF MAGNITUDE are what matter:
+      memory is ~1000× faster than SSD,
+      and a trip across the world is ~1000× slower than one in-house.
+
+    So: keep hot data in memory, avoid network calls inside loops, and
+    put your servers (or a CDN) close to your users.
+
+- id: sd.estimation
+  name: Back-of-the-Envelope Estimation
+  summary: "Round hard, multiply, and land in the right order of magnitude."
+  lesson: |
+    Before designing, estimate. You need the right ORDER of magnitude,
+    not the exact number. Round aggressively.
+
+    Handy facts:
+      a day ≈ 86,400 s ≈ 100,000 s (10^5)
+      a year ≈ 365 days ≈ 3 × 10^7 s
+      1 KB = 10^3 bytes, 1 MB = 10^6, 1 GB = 10^9, 1 TB = 10^12
+
+    Requests per second:
+      10 million users × 10 requests a day = 100 million a day
+      100,000,000 / 100,000 s ≈ 1,000 requests/s on average
+      peak is often 2-3× the average → plan for ~3,000/s
+
+    Storage:
+      1 million new records a day × 1 KB = 1 GB a day ≈ 365 GB a year
+
+    Bandwidth: requests/s × response size.
+
+    In the Spire, an estimate within ±50% counts. Units like 3k,
+    2 million or 500GB are all fine.

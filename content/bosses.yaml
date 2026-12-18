@@ -1,0 +1,228 @@
+# Bosses fight in phases. Skill unleashes the current phase's scenario challenge,
+# which deals a big blow. Attack uses recall challenges from `concepts`.
+- id: gatekeeper
+  name: The Gatekeeper
+  boss: true
+  concepts: [linux.fs.paths, linux.nav.ls, linux.files.remove, linux.view.files,
+             linux.perm.rwx, linux.perm.chmod_symbolic, linux.perm.chmod_octal]
+  hp: 90
+  atk: 8
+  xp: 60
+  gold: 80
+  color: [200, 70, 60]
+  shape: gargoyle
+  riddle_chance: 0.5
+  phases: [scn.boss_1, scn.boss_2, scn.boss_3]
+  win_flag: chapter1_complete
+  ending: ending
+  phase_lines:
+    - "The Gatekeeper raises the SEAL OF SHADOWS."
+    - "Cracks spread across its body. It raises the SEAL OF STONE!"
+    - "Barely standing, it raises the final SEAL OF SILENCE!"
+  flavor: Bound to the Sealed Vault since the Sundering. It answers only to true incantations.
+
+- id: thronging_tide
+  name: The Thronging Tide
+  boss: true
+  concepts: [sd.estimation, sd.dns, sd.http_status, sd.latency_numbers, sd.scaling,
+             sd.load_balancer, sd.cdn, sd.stateless]
+  hp: 120
+  atk: 10
+  xp: 90
+  gold: 120
+  color: [80, 160, 230]
+  shape: tide
+  riddle_chance: 0.5
+  phases: [scn.sd_boss_1, scn.sd_boss_2, scn.sd_boss_3]
+  phase_lines:
+    - "A roar of a million voices: the Tide surges toward the Gatehouse!"
+    - "The Tide splinters into lost, nameless travelers!"
+    - "Gathering itself, the Tide hurls its full weight at the gate!"
+  win_flag: chapter2_complete
+  ending: ending_spire
+  flavor: Every request in the Spire, all at once. It isn't evil. It's just traffic.
+
+- id: abridger
+  name: The Abridger
+  boss: true
+  concepts: [sd.estimation, sd.http_status, sd.http_methods, sd.sharding, sd.replication, sd.indexes,
+             sd.id_generation, sd.cache_patterns, sd.hot_keys, sd.ttl_invalidation, sd.eviction]
+  hp: 180
+  atk: 12
+  xp: 140
+  gold: 180
+  color: [210, 170, 90]
+  shape: abridger
+  riddle_chance: 0.5
+  phases: [scn.cap_1, scn.cap_2, scn.cap_3, scn.cap_4, scn.cap_5, scn.cap_6]
+  phase_lines:
+    - "The Abridger unrolls a scroll a mile long: \"Every road in the Spire, made SHORT!\""
+    - "\"Count them, Architect! How many roads, how many years?\""
+    - "\"Name the gates of your road-house!\""
+    - "\"Every road needs a name. How long must the names be?\""
+    - "The Abridger summons the crowd. Thousands rush the shortened roads!"
+    - "Wounded, the Abridger hisses: \"And who will COUNT the travelers?\""
+  win_flag: chapter3_complete
+  ending: ending_shortener
+  flavor: It once kept the Spire's roads short and true. Since the Sundering, every shortcut leads nowhere.
+
+- id: mirage_engine
+  name: The Mirage Engine
+  boss: true
+  concepts: [alg.big_o, alg.loop_counting, alg.constraints, alg.prefix_sums, alg.hash_counting, alg.two_sum,
+             alg.opposite_pointers, alg.fixed_window, alg.variable_window, alg.dedup_inplace]
+  hp: 150
+  atk: 11
+  xp: 120
+  gold: 150
+  color: [220, 180, 90]
+  shape: engine
+  riddle_chance: 0.5
+  phases: [scn.mirage_1, scn.mirage_2, scn.mirage_3, scn.mirage_4, scn.mirage_5, scn.mirage_6]
+  phase_lines:
+    - "The Mirage Engine grinds awake. A thousand brass wheels turn, and the sand shimmers: \"STATE THE PROBLEM.\""
+    - "\"Words are cheap, reader. Show me an example.\""
+    - "\"Now the obvious way. Everyone knows the obvious way.\""
+    - "The Engine floods the hall with a hundred thousand days of sand. \"Your obvious way drowns here!\""
+    - "\"Then WRITE it. My tests are hidden, and one of them is very, very large.\""
+    - "Cracked and smoking, the Engine wheezes: \"But how fast... is it... truly?\""
+  win_flag: chapter_wastes1_complete
+  ending: ending_wastes1
+  flavor: It was built to check every Cipherwright's procedure. Since the Sundering, it believes every one of them is too slow.
+
+- id: hydra_of_forks
+  name: The Hydra of Forks
+  boss: true
+  concepts: [linux.text.pipes, linux.text.grep, linux.text.sort_count, linux.proc.ps, linux.proc.signals,
+             linux.proc.jobs, linux.proc.states, linux.proc.env]
+  hp: 130
+  atk: 11
+  xp: 110
+  gold: 130
+  color: [110, 160, 90]
+  shape: hydra
+  riddle_chance: 0.5
+  phases: [scn.hydra_1, scn.hydra_2, scn.hydra_3, scn.hydra_4]
+  phase_lines:
+    - "The Hydra rears up, and its heads start counting themselves aloud, over each other."
+    - "The heads part. Somewhere in the coils, a single heart is beating."
+    - "Cut down, the heads simply grow back. \"We do not hear your polite requests!\""
+    - "The fallen heads stand up again, grey and empty, and will not lie down."
+  win_flag: chapter_root2_complete
+  ending: ending_barrows
+  flavor: It began as one process that forked, and forked, and never waited for its children.
+
+- id: unwaking_daemon
+  name: The Unwaking Daemon
+  boss: true
+  concepts: [linux.text.grep, linux.text.sed, linux.proc.signals, linux.script.exit_codes, linux.script.cron,
+             linux.sys.packages, linux.sys.units, linux.sys.systemctl, linux.sys.journal, linux.sys.boot]
+  hp: 170
+  atk: 13
+  xp: 160
+  gold: 200
+  color: [90, 96, 120]
+  shape: daemon
+  riddle_chance: 0.5
+  phases: [scn.daemon_1, scn.daemon_2, scn.daemon_3, scn.daemon_4]
+  phase_lines:
+    - "The Daemon sleeps on its feet. The beacon in its chest is cold. Nobody knows why it fell."
+    - "Its eye flickers half open: the words it was given are wrong, and it will not wake on wrong words."
+    - "Something else is sitting in the Daemon's place, holding the port it needs."
+    - "Everything is ready. The Daemon only needs to be told: wake, and wake again every morning."
+  win_flag: chapter_root3_complete
+  ending: ending_rootlands
+  flavor: The Keep's own service. It doesn't attack out of malice. It's just failed, and nobody read the log.
+
+- id: broken_conveyor
+  name: The Broken Conveyor
+  boss: true
+  concepts: [ops.git.history, ops.git.undo, ops.build.lockfiles, ops.ctr.layers, ops.ctr.secure,
+             ops.ci.jobs, ops.ci.protection, ops.ci.pipeline, ops.ci.release, ops.ci.flaky]
+  hp: 190
+  atk: 15
+  xp: 180
+  gold: 220
+  color: [150, 70, 60]
+  shape: conveyor
+  riddle_chance: 0.5
+  phases: [scn.conveyor_1, scn.conveyor_2, scn.conveyor_3, scn.conveyor_4, scn.conveyor_5]
+  phase_lines:
+    - "The Great Conveyor grinds and stops. Its lamp burns red. Something changed this morning. What?"
+    - "The fault is found, but every crate on the isles waits on it. Get it moving, without rewriting what everyone has."
+    - "It moves, but it'll break again the next time anyone builds it. Make the build the same every time, and crate it properly."
+    - "The belt runs. Now make sure nothing red can ever be loaded onto it again."
+    - "One last seal: the road from the belt to the world. Catch what you can, and limit what you can't."
+  win_flag: chapter_forge1_complete
+  ending: ending_forge
+  flavor: The isles' great pipeline. It hasn't run green since the Sundering, and everyone has learned to merge around it.
+
+- id: burning_fleet
+  name: The Burning Fleet
+  boss: true
+  concepts: [ops.cd.rollback, ops.cd.strategies, ops.iac.state, ops.k8s.deployments, ops.k8s.probes,
+             ops.obs.dashboards, ops.obs.logs, ops.obs.incident, ops.obs.postmortem, ops.sec.least_priv]
+  hp: 240
+  atk: 18
+  xp: 260
+  gold: 300
+  color: [120, 70, 50]
+  shape: fleet
+  riddle_chance: 0.5
+  phases: [scn.fleet_1, scn.fleet_2, scn.fleet_3, scn.fleet_4, scn.fleet_5]
+  phase_lines:
+    - "Three ships lashed together, burning on the reef. Every booking on the isles was aboard. When did the fire start?"
+    - "Smoke everywhere, and half the fleet still sails. Which ships are burning, and which only smell of smoke?"
+    - "The fire spreads with every booking. Stop the harm first; understanding can wait."
+    - "The fire is out, but the ship that started it is still in the yard. Mend it, and send it out safer than before."
+    - "The sea is calm. One task left: make sure no fleet burns this way again."
+  win_flag: chapter_forge2_complete
+  ending: ending_fleet
+  flavor: The isles' booking fleet, set alight by one small release. Nobody was watching the canary, because there wasn't one.
+
+- id: oom_reaper
+  name: The Oom Reaper
+  boss: true
+  concepts: [linux.net.dns, linux.net.firewall, linux.net.reachability, linux.store.space, linux.store.mount,
+             linux.store.inodes, linux.kern.syscalls, linux.kern.fds, linux.kern.isolation, linux.kern.perf]
+  hp: 200
+  atk: 14
+  xp: 190
+  gold: 230
+  color: [70, 60, 90]
+  shape: reaper
+  riddle_chance: 0.5
+  phases: [scn.reaper_1, scn.reaper_2, scn.reaper_3, scn.reaper_4, scn.reaper_5]
+  phase_lines:
+    - "The Reaper raises its scythe. Somewhere in the Heart, another daemon goes silent."
+    - "\"Your disk is full, Warden. I deleted what was filling it. Why is it still full?\""
+    - "The Reaper whispers a name, and a false address answers."
+    - "\"I only take what is over its limit. Who set the limits, Warden?\""
+    - "Wounded, the Reaper flees for every port you left open."
+  win_flag: chapter_root4_complete
+  ending: ending_kernel
+  flavor: The kernel's last resort, grown hungry. When memory runs out, it chooses who dies, and it has started to enjoy choosing.
+
+- id: cascade
+  name: The Cascade
+  boss: true
+  concepts: [sd.nines, sd.circuit_breakers, sd.retries, sd.idempotency, sd.queues, sd.leader_election, sd.quorums,
+             sd.failover, sd.disaster_recovery, sd.slos]
+  hp: 200
+  atk: 14
+  xp: 190
+  gold: 230
+  color: [120, 130, 160]
+  shape: cascade
+  riddle_chance: 0.5
+  phases: [scn.cascade_1, scn.cascade_2, scn.cascade_3, scn.cascade_4, scn.cascade_5, scn.cascade_6]
+  phase_lines:
+    - "The Cascade sways, a tower of servers each leaning on the next. \"Count my links, Architect.\""
+    - "One stone in the tower slows... and the stones above it start to wait."
+    - "The ledger falls and rises, and a storm of retries breaks over it."
+    - "In the confusion, the toll-keepers charge every traveler twice."
+    - "The Cascade cuts the council in two. Both halves reach for the ledger."
+    - "Wounded, the Cascade brings down a whole rampart with it."
+  win_flag: chapter4_complete
+  ending: ending_bulwark
+  flavor: It isn't one failure. It's every small failure, leaning on the next, waiting for one to slip.

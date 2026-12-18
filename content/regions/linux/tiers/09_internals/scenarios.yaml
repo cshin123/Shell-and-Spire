@@ -1,0 +1,121 @@
+# ----- Obstacle: the Choked Furnace (Maren) -----
+- id: scn.heart_furnace
+  concept: linux.kern.syscalls
+  type: shell
+  difficulty: 3
+  prompt: |
+    The furnace's `bellows` program only says "cannot start". Find out what it's missing (trace its system calls),
+    give it what it needs (an empty file will do), and run bellows again. When it works, it writes "roaring"
+    to /tmp/bellows.log.
+  setup:
+    programs:
+      /usr/local/bin/bellows: {opens: [/etc/bellows/draught.conf], writes: [/tmp/bellows.log], log_line: "roaring",
+                               fail: "bellows: cannot start", ok: "bellows: the fire roars"}
+  check:
+    content: {/tmp/bellows.log: "roaring"}
+  accepted_examples: ["strace bellows; sudo mkdir -p /etc/bellows && sudo touch /etc/bellows/draught.conf && bellows",
+                      "sudo mkdir -p /etc/bellows; sudo touch /etc/bellows/draught.conf; bellows"]
+  explanation: "strace showed openat(\"/etc/bellows/draught.conf\") = -1 ENOENT. Create the folder and the file, and it starts."
+  hint: "strace bellows, then look for = -1 ENOENT."
+
+# ----- Quest: Forgekeeper Ilse's swappiness -----
+- id: scn.quest_ilse
+  concept: linux.kern.procfs
+  type: shell
+  difficulty: 3
+  prompt: |
+    Forgekeeper Ilse: "This forge swaps to disk the moment it gets busy. Set the kernel's vm.swappiness to 10, now,
+    and make it stay 10 after every reboot. Put it in /etc/sysctl.d/ like a proper keeper."
+  setup: {}
+  check:
+    sys: {sysctl: {vm.swappiness: "10"}, sysctl_persist: {vm.swappiness: "10"}}
+  accepted_examples: ["echo 'vm.swappiness = 10' | sudo tee /etc/sysctl.d/60-forge.conf && sudo sysctl --system",
+                      "echo vm.swappiness=10 | sudo tee /etc/sysctl.d/99-swap.conf; sudo sysctl -p /etc/sysctl.d/99-swap.conf"]
+  explanation: "A .conf file in /etc/sysctl.d is applied at every boot; sysctl --system (or -p FILE) applies it now."
+
+# ----- Boss: the Oom Reaper -----
+- id: scn.reaper_1
+  concept: linux.kern.perf
+  type: shell
+  difficulty: 2
+  prompt: |
+    THE REAPING: Every few hours a daemon in the Heart simply vanishes. No error in its own log.
+    Find out who is killing them. The kernel keeps its own log.
+  setup:
+    dmesg:
+      - "[ 9120.331002] lanternd invoked oom-killer: gfp_mask=0x140cca(GFP_HIGHUSER_MOVABLE), order=0, oom_score_adj=0"
+      - "[ 9120.331455] Out of memory: Killed process 3311 (furnaced) total-vm:3871200kB, anon-rss:3010520kB"
+      - "[ 9122.004118] e1000: eth0 NIC Link is Up 1000 Mbps Full Duplex"
+  check:
+    output_contains: ["Killed process 3311"]
+  accepted_examples: ["dmesg | grep -i 'out of memory'", "dmesg | grep -i killed", "dmesg | tail", "sudo dmesg -T | grep -i kill"]
+  explanation: "The OOM killer logs to the kernel ring buffer: \"Out of memory: Killed process 3311 (furnaced)\". It was the kernel, not a bug in the daemon."
+
+- id: scn.reaper_2
+  concept: linux.store.space
+  type: shell
+  difficulty: 3
+  prompt: |
+    THE CHOKED ROOT: The Reaper filled the root disk. Someone already deleted furnaced's 12G debug log, but the disk
+    is still full. Free the space. (furnaced is a service.)
+  setup:
+    storage: {root: {size: 20G, used: 7G}}
+    services:
+      furnaced:
+        description: "Furnace daemon"
+        active: active
+        enabled: true
+        fds: [{path: /var/log/furnace/debug.log, deleted: true, size: 12G, mode: w}]
+  check:
+    sys: {df_below: {/: 60}}
+  accepted_examples: ["sudo lsof +L1; sudo systemctl restart furnaced", "sudo systemctl restart furnaced"]
+  explanation: "A deleted file keeps its space while it's open. lsof +L1 found furnaced holding it; a restart closed it."
+
+- id: scn.reaper_3
+  concept: linux.net.dns
+  type: shell
+  difficulty: 3
+  prompt: |
+    THE FALSE ADDRESS: The Reaper whispered a lie into this machine. furnaced can't reach its ledger at vault.signal:
+    it keeps timing out at an old address. DNS has the right one (10.0.3.3). Make vault.signal resolve correctly here.
+  setup:
+    net:
+      hosts:
+        vault.signal: {ip: 10.0.3.3, ports: {5432: {}}}
+      hosts_file: "127.0.0.1\tlocalhost\n127.0.1.1\trootholm\n10.6.6.6\tvault.signal\n"
+  check:
+    sys: {resolves: {vault.signal: 10.0.3.3}}
+  accepted_examples: ["sudo sed -i '/vault.signal/d' /etc/hosts", "getent hosts vault.signal; sudo sed -i '/10.6.6.6/d' /etc/hosts",
+                      "sudo sed -i 's/10.6.6.6/10.0.3.3/' /etc/hosts"]
+  explanation: "getent shows what programs see (10.6.6.6, from /etc/hosts); dig shows DNS (10.0.3.3). Remove the stale hosts line."
+
+- id: scn.reaper_4
+  concept: linux.kern.isolation
+  type: mc
+  difficulty: 3
+  prompt: |
+    THE LEASH: The Reaper's last trick. furnaced's cgroup shows memory.max 268435456 (256 MiB) and
+    memory.events oom_kill 9. Under normal load furnaced needs about 400 MiB and doesn't leak. Best fix?
+  options: ["Raise MemoryMax= for furnaced (systemctl edit furnaced), then restart it",
+            "Turn off the OOM killer for the whole machine", "kill -9 furnaced whenever it gets big",
+            "Add more swap and hope"]
+  answer: 0
+  wrong_explanations:
+    "Turn off the OOM killer for the whole machine": "Then a real leak could freeze the whole machine instead of losing one process."
+    "kill -9 furnaced whenever it gets big": "That's doing the OOM killer's job by hand."
+    "Add more swap and hope": "The cgroup limit stops it long before swap matters, and swapping is slow."
+  explanation: "The limit is simply too low for its real needs. A drop-in with MemoryMax=512M sets a sensible ceiling with room to spare."
+
+- id: scn.reaper_5
+  concept: linux.net.firewall
+  type: shell
+  difficulty: 3
+  prompt: |
+    THE LAST DOOR: Driven back, the Reaper flees through every open port. This server should only serve HTTPS (443/tcp)
+    and SSH. Turn the firewall on so that's all that's allowed in, without locking yourself out.
+  setup: {}
+  check:
+    sys: {ufw: {enabled: true, allows: [22/tcp, 443/tcp], not_allows: [80/tcp]}}
+  accepted_examples: ["sudo ufw allow ssh && sudo ufw allow 443/tcp && sudo ufw enable",
+                      "sudo ufw allow 22/tcp; sudo ufw allow https; sudo ufw enable"]
+  explanation: "Allow ssh and 443 first, then enable: ufw denies everything else coming in."

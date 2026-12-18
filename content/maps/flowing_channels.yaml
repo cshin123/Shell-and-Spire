@@ -1,0 +1,85 @@
+# The Flowing Channels (Linux, Tier 3): below the Sealed Vault, where every stream of the Lattice runs.
+id: flowing_channels
+name: The Flowing Channels
+label: "where every stream runs"
+theme: channels
+region: linux
+music: dungeon
+respawn_map: rootholm
+layout: |
+  ########################
+  #..........#.........>.#
+  #.##.##.##.#...........#
+  #..........#...........#
+  #.##.##.##.#.##.##.##..#
+  #......................#
+  #.##.##.##.#.##.##.##..#
+  #..........#...........#
+  ######.#################
+  #......................#
+  #..##..........##......#
+  #..##..........##......#
+  #......................#
+  #...<..................#
+  ########################
+start: {x: 4, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [pipe_eel, regex_spider, stream_wisp]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [linux.text.redirect, linux.text.pipes, linux.text.grep, linux.text.find, linux.text.sort_count,
+             linux.text.cut_tr, linux.text.sed, linux.text.awk, linux.text.xargs]
+npcs:
+  - id: hollis
+    name: Sluicewarden Hollis
+    x: 19
+    y: 11
+    color: [220, 190, 160]
+    robe: [60, 110, 140]
+    action: quest
+    quest: hollis_barges
+objects:
+  - type: obstacle
+    id: channels_sluice
+    x: 6
+    y: 8
+    name: Sluice-Gate
+    art: aqueduct
+    companion: maren
+    requires: [linux.text.redirect, linux.text.grep]
+    challenge: scn.channels_sluice
+    lines: ["A sluice-gate holds back the channel. Runes scroll across its plate, like lines in a log.",
+            "Maren: \"It wants words written INTO it, not just said. Find the right lines and send them where they belong.\""]
+    cleared_lines: ["The runes settle into the plate, and the sluice-gate grinds upward.", "Maren: \"Grep to choose, > to send. Two words of the old tongue, one pipe of water.\""]
+  - type: gate
+    id: channel_gate
+    x: 11
+    y: 5
+    name: The Weir Gate
+    tiers: [linux.t3]
+    threshold: 0.8
+    lines: ["Nine channels feed the weir, one for each art of the flowing streams.", "A channel runs clear for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The channels run clear, and the weir lifts. Beyond it, a stair leads down into the dark."]
+  - type: savepoint
+    x: 9
+    y: 12
+  - type: sign
+    x: 5
+    y: 13
+    lines: ["\"Every stream has three mouths: one to drink, one to speak, one to cry out.\"", "(0, 1 and 2, scratched underneath)"]
+  - type: chest
+    id: fc_chest_a
+    x: 1
+    y: 1
+    item: tonic
+    qty: 2
+  - type: chest
+    id: fc_chest_b
+    x: 22
+    y: 7
+    item: lens
+    qty: 1
+warps:
+  - {x: 4, y: 13, to: hollow_3, tx: 21, ty: 2, facing: down}
+  - {x: 21, y: 1, to: restless_barrows, tx: 5, ty: 12, facing: up}

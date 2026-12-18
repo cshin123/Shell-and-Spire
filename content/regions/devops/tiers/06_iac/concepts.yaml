@@ -1,0 +1,174 @@
+- id: ops.iac.why
+  name: Declarative Infrastructure
+  summary: "Describe the infrastructure you want in files; a tool works out the steps to get there."
+  lesson: |
+    Clicking servers into existence in a console works once. Nobody
+    can review it, repeat it, or say what changed last Tuesday.
+
+    Infrastructure as code describes WHAT should exist, in files kept
+    in git:
+
+      resource "isles_server" "web" {
+        name  = "web-1"
+        size  = "small"
+        image = "tallow-os-2"
+      }
+
+    The tool (Terraform here) compares that with what exists and
+    works out HOW: create, change, or delete. Run it twice and the
+    second run does nothing (idempotent).
+
+    You get reviews (pull requests), history (git log), and copies
+    (the same files make staging and production).
+
+- id: ops.iac.plan
+  name: Init, Plan, Apply
+  summary: "terraform init once, plan to see the changes, apply to make them. Read every plan."
+  lesson: |
+    The loop:
+
+      terraform init       download providers and modules (once,
+                           and after adding either)
+      terraform plan       show what WOULD change. Changes nothing.
+      terraform apply      make the changes (asks first; in a script,
+                           -auto-approve)
+
+    Read the plan's symbols:
+
+      +    create          ~    update in place
+      -    destroy         -/+  destroy, then create a replacement
+
+    and the summary line:  Plan: 1 to add, 2 to change, 0 to destroy.
+
+    Any "destroy" you didn't expect is a reason to STOP. Save a plan
+    with  terraform plan -out=tfplan  and apply exactly that file:
+    terraform apply tfplan  (no surprises between review and apply).
+    Here,  terraform -chdir=DIR plan  runs it in another directory.
+
+- id: ops.iac.state
+  name: State and Drift
+  summary: "Terraform remembers what it made in a state file; changes made by hand show up as drift."
+  lesson: |
+    terraform.tfstate maps each resource in your code to the real
+    object it made (isles_server.web → srv-1a2b3c4d). Without it,
+    Terraform would make everything again.
+
+    Before planning, Terraform refreshes: it reads the real objects.
+    If someone changed one by hand, the plan says "Objects have
+    changed outside of Terraform" (DRIFT) and plans to put your
+    code's values back.
+
+      terraform state list               what it manages
+      terraform state show ADDRESS       one object's recorded values
+      terraform import ADDRESS ID        adopt an object made by hand
+      terraform state rm ADDRESS         forget an object (it keeps
+                                         existing, unmanaged)
+      terraform state mv OLD NEW         a resource was renamed
+
+    State can hold secrets (passwords in plain text): never commit it.
+    Teams keep it in a shared, locked backend. If a lock is stuck,
+    terraform force-unlock ID, but only once you're SURE no one is
+    still applying.
+
+- id: ops.iac.replace
+  name: Replacement and Lifecycle
+  summary: "Some changes force a resource to be destroyed and remade; lifecycle rules guard against it."
+  lesson: |
+    Some arguments can change in place (a server's size). Others
+    can't (its image, a database's engine): the plan shows
+
+      -/+ resource "isles_db" "main" {
+            ~ engine = "pg15" -> "pg16"  # forces replacement
+
+    and a replaced database is a NEW, EMPTY database.
+
+    lifecycle blocks change the rules:
+
+      lifecycle {
+        prevent_destroy       = true    refuse any plan that destroys it
+        create_before_destroy = true    make the new one first
+        ignore_changes        = [tags]  don't fight changes made elsewhere
+      }
+
+    terraform apply -replace=ADDRESS forces a rebuild when you mean
+    one (a broken server).
+
+- id: ops.iac.vars
+  name: Variables and Outputs
+  summary: "Variables make one config serve many environments; outputs hand values back."
+  lesson: |
+    A variable is an input to the configuration:
+
+      variable "env" {
+        type    = string
+        default = "staging"
+        validation {
+          condition     = contains(["staging", "prod"], var.env)
+          error_message = "env must be staging or prod."
+        }
+      }
+      variable "db_password" {
+        type      = string
+        sensitive = true     hidden in plans and output
+      }
+
+    Use them as var.env, and in strings as "web-${var.env}".
+    Give values with -var="env=prod", a terraform.tfvars file, or an
+    environment variable TF_VAR_env. A variable with no default MUST
+    be given.
+
+      locals { tags = { team = "forge", env = var.env } }
+      output "web_ip" { value = isles_server.web.ip }
+
+    terraform output shows outputs after apply. Never put a real
+    password in a .tf file: use a sensitive variable.
+
+- id: ops.iac.modules
+  name: Count, For-Each and Modules
+  summary: "Make many similar resources with count or for_each, and package patterns as modules."
+  lesson: |
+    count makes N copies, addressed by number:
+
+      resource "isles_server" "web" {
+        count = 3
+        name  = "web-${count.index}"      web-0, web-1, web-2
+      }                                    isles_server.web[0]...
+
+    for_each makes one per key, addressed by name:
+
+      resource "isles_bucket" "logs" {
+        for_each = toset(["ledger", "scales"])
+        name     = "${each.key}-logs"
+      }                                    isles_bucket.logs["ledger"]
+
+    Prefer for_each when items can be removed from the middle: with
+    count, removing item 0 renumbers (and replaces) all the rest.
+
+    A module is a folder of .tf files used like a function:
+
+      module "harbour" {
+        source = "./modules/harbour"
+        env    = "prod"
+      }
+
+    Run terraform init after adding one; read its outputs as
+    module.harbour.NAME.
+
+- id: ops.iac.review
+  name: Infrastructure Changes as a Team
+  summary: "Plan in pull requests, apply from one place, keep state shared and locked."
+  lesson: |
+    The safe team workflow:
+
+      1. change the .tf files on a branch
+      2. CI runs terraform fmt -check, validate, and plan
+      3. the plan is posted on the pull request for review
+      4. after merge, ONE place (the pipeline) applies that plan
+
+    Why one place: two people applying at once from their laptops
+    race each other. A shared backend LOCKS the state during an
+    apply; the second one waits or fails.
+
+    Never fix infrastructure by hand "just this once": the next plan
+    will undo it (drift), or, worse, nobody will know it's there.
+    If you must, change the code to match straight after.

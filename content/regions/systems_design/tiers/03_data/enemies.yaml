@@ -1,0 +1,35 @@
+- id: split_ledger
+  name: Split Ledger
+  concepts: [sd.sharding, sd.consistent_hashing, sd.id_generation]
+  hp: 32
+  atk: 9
+  xp: 16
+  gold: 14
+  color: [200, 170, 110]
+  shape: shard
+  riddle_chance: 0.4
+  flavor: Its pages are scattered across four bodies, and none of them agree on the total.
+
+- id: lagging_echo
+  name: Lagging Echo
+  concepts: [sd.replication, sd.sql_nosql, sd.indexes]
+  hp: 28
+  atk: 9
+  xp: 15
+  gold: 13
+  color: [140, 170, 220]
+  shape: wisp
+  riddle_chance: 0.45
+  flavor: It repeats whatever you said a moment ago. Mostly.
+
+- id: index_wyrm
+  name: Index Wyrm
+  concepts: [sd.indexes, sd.sql_nosql, sd.id_generation]
+  hp: 30
+  atk: 10
+  xp: 16
+  gold: 14
+  color: [120, 190, 120]
+  shape: leech
+  riddle_chance: 0.4
+  flavor: It reads every row of every table, every time. It is very, very slow, and very, very angry.

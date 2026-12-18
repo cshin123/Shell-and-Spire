@@ -1,0 +1,37 @@
+- id: scn.works_conveyor
+  concept: ops.build.make
+  type: shell
+  difficulty: 2
+  prompt: |
+    The Assay Works' sorting belt is jammed: its controller won't build. Run make, read the error, and fix
+    whatever it's complaining about so that make finishes and the belt program exists.
+  setup:
+    cwd: /home/hero/belt
+    files:
+      /home/hero/belt/Makefile: "belt: main.o gears.o\n\tgcc -o belt main.o gears.o\n\n%.o: %.c\n\tgcc -c $< -o $@\n"
+      /home/hero/belt/main.c: "int main(void) { return 0; }\n"
+      /home/hero/belt/gear.c: "int gears(void) { return 3; }\n"
+  check:
+    exists: [/home/hero/belt/belt]
+  accepted_examples: ["mv gear.c gears.c && make", "make\nmv gear.c gears.c\nmake", "sed -i 's/gears/gear/g' Makefile && make"]
+  hint: "\"No rule to make target 'gears.o'\" means make can't find gears.c. What's the file really called?"
+  explanation: "make's error says which target it can't build and who needed it. Here the source was misnamed."
+
+- id: scn.quest_fenn
+  concept: ops.build.lockfiles
+  type: config
+  difficulty: 2
+  prompt: |
+    Assayer Fenn: "Our scales app passed on Monday and failed Friday, with no change! Pin every line of
+    requirements.txt to an exact version: flask 3.0.3, requests 2.32.3, pyyaml 6.0.2. And pytest doesn't
+    belong in production's list."
+  kind: requirements
+  file: requirements.txt
+  starter: "flask>=3.0\nrequests\npyyaml\npytest\n"
+  solution: "flask==3.0.3\nrequests==2.32.3\npyyaml==6.0.2\n"
+  rules:
+    - {rule: has, names: [flask, requests, pyyaml]}
+    - {rule: lacks, names: [pytest], why: "a test tool, not needed at runtime"}
+    - {rule: pinned}
+    - {rule: version, name: flask, pattern: "==3\\.0\\.3", label: "==3.0.3"}
+  explanation: "Exact pins make Monday's build and Friday's build install the same thing."

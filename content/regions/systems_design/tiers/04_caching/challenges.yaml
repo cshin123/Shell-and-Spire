@@ -1,0 +1,132 @@
+# Systems Design, Tier 4: Caching.
+
+# ---------- sd.cache_patterns ----------
+- id: sd.cache_patterns.001
+  concept: sd.cache_patterns
+  type: order
+  difficulty: 1
+  prompt: "Cache-aside, on a cache MISS. Put the steps in order."
+  items:
+    - "The app looks for the key in the cache"
+    - "The cache says it doesn't have it"
+    - "The app reads the value from the database"
+    - "The app stores the value in the cache"
+    - "The app returns the value"
+  explanation: "Cache-aside (lazy loading): the app checks the cache, falls back to the database, then fills the cache so the next read is a hit."
+
+- id: sd.cache_patterns.002
+  concept: sd.cache_patterns
+  type: mc
+  difficulty: 2
+  prompt: "Page-view counters get thousands of increments a second. Losing a few seconds of counts in a crash is fine. Which write pattern?"
+  options: [Write-back, Write-through, Cache-aside, No cache]
+  answer: 0
+  explanation: "Write-back absorbs the writes in memory and flushes them in batches: very fast, and a small loss is acceptable here. Never use it for payments."
+
+- id: sd.cache_patterns.003
+  concept: sd.cache_patterns
+  type: estimate
+  difficulty: 2
+  prompt: "8,000 reads/s go through a cache with a 95% hit ratio. How many reads per second reach the database?"
+  answer: 400
+  tolerance: 0.2
+  unit: reads/second
+  explanation: "Only misses reach the database: 8,000 × 5% = 400/s."
+
+# ---------- sd.eviction ----------
+- id: sd.eviction.001
+  concept: sd.eviction
+  type: fill
+  difficulty: 2
+  label: Trace
+  prompt: "An LRU cache holds 3 items. Requests: A, B, C, A, D. Which item is evicted when D arrives?"
+  answers: ["B"]
+  case_insensitive: true
+  explanation: "After A, B, C, A the order from least to most recent is B, C, A. D needs room, so the least recently used, B, goes."
+
+- id: sd.eviction.002
+  concept: sd.eviction
+  type: mc
+  difficulty: 2
+  prompt: "Which data structures make a fast LRU cache?"
+  options: ["A hash map plus a doubly-linked list", "A sorted array", "A single queue", "A binary search tree only"]
+  answer: 0
+  explanation: "The hash map finds an entry in O(1); the linked list moves it to the front, or drops the tail, in O(1)."
+
+# ---------- sd.ttl_invalidation ----------
+- id: sd.ttl_invalidation.001
+  concept: sd.ttl_invalidation
+  type: mc
+  difficulty: 1
+  prompt: "Prices are cached with a TTL of 300 seconds and never invalidated on change. What's the longest a customer could see an old price?"
+  options: ["About 5 minutes", "Forever", "About 1 second", "Until the server restarts"]
+  answer: 0
+  explanation: "Each cached entry expires 300 s after it was stored, so it can be at most 5 minutes stale."
+
+- id: sd.ttl_invalidation.002
+  concept: sd.ttl_invalidation
+  type: mc
+  difficulty: 2
+  prompt: "The front page's cache entry expires, and 2,000 requests miss at the same moment and all hit the database. What's this called?"
+  options: ["A cache stampede", "A hot shard", "Replication lag", "A write-back flush"]
+  answer: 0
+  explanation: "A stampede (or thundering herd). Fixes: let one request rebuild while others wait, refresh before expiry, or add jitter to TTLs."
+
+# ---------- sd.hot_keys ----------
+- id: sd.hot_keys.001
+  concept: sd.hot_keys
+  type: mc
+  difficulty: 1
+  prompt: "One link goes viral. The shard holding it is at 100% while the other shards idle. Will adding more shards fix it?"
+  options: ["No: the key still lives on one shard; cache it instead", "Yes: more shards spread every key", "Yes, if you use range sharding", "Only with multi-leader replication"]
+  answer: 0
+  explanation: "Sharding spreads different keys. One hot key always maps to one shard. A cache (or a small local cache) absorbs it."
+
+- id: sd.hot_keys.002
+  concept: sd.hot_keys
+  type: multi
+  difficulty: 2
+  prompt: "Which of these help with a single, extremely hot key? Choose all that apply."
+  options:
+    - "Cache it"
+    - "Keep a short-lived copy in each app server's memory"
+    - "Replicate the hot entry across several cache nodes"
+    - "Add more database shards"
+    - "Switch to auto-increment IDs"
+  answers:
+    - "Cache it"
+    - "Keep a short-lived copy in each app server's memory"
+    - "Replicate the hot entry across several cache nodes"
+  wrong_explanations:
+    "Add more database shards": "The key still lives on exactly one shard."
+    "Switch to auto-increment IDs": "How IDs are made doesn't change how popular one is."
+  explanation: "Hot keys need copies close to the readers: a cache, local caches, or several cache copies."
+
+- id: sd.hot_keys.003
+  concept: sd.hot_keys
+  type: design
+  difficulty: 3
+  prompt: "The Mirror Gallery: 2,400 requests/s, 90% reads, and HALF of all reads are for the same famous portrait. p99 under 200 ms, budget 25."
+  spec: {peak_rps: 2400, read_ratio: 0.9, hot_key_share: 0.5, p99_ms: 200, budget: 25, palette: [lb, app, cache, replicas, shards]}
+  solution: {lb: true, app: 7, cache: true}
+  explanation: "The hot portrait sits on one shard however many you add, but a cache absorbs it entirely: LB → 7 app → cache → DB, cost 23."
+  hint: "Shards can't split one key."
+
+# ---------- sd.redis ----------
+- id: sd.redis.001
+  concept: sd.redis
+  type: mc
+  difficulty: 1
+  prompt: "You need a live leaderboard of the top 10 hunters by score. Which Redis structure?"
+  options: [A sorted set, A list, A plain string, A set]
+  answer: 0
+  explanation: "A sorted set keeps members ordered by score, with fast 'top N' and rank queries."
+
+- id: sd.redis.002
+  concept: sd.redis
+  type: mc
+  difficulty: 2
+  prompt: "Which is true of Memcached compared with Redis?"
+  options: ["It stores only simple strings and loses everything on restart", "It has sorted sets and pub/sub", "It writes everything to disk by default", "It's a relational database"]
+  answer: 0
+  explanation: "Memcached is a plain, fast key-value cache. Redis adds data structures, TTLs per key, persistence options and replication."

@@ -1,0 +1,35 @@
+- id: loop_scarab
+  name: Loop Scarab
+  concepts: [alg.loop_counting, alg.big_o, alg.cases]
+  hp: 24
+  atk: 8
+  xp: 12
+  gold: 11
+  color: [70, 150, 140]
+  shape: scarab
+  riddle_chance: 0.45
+  flavor: It rolls the same ball of sand around the same circle, forever. It has never once asked why.
+
+- id: tally_djinn
+  name: Tally Djinn
+  concepts: [alg.big_o, alg.constraints, alg.amortized]
+  hp: 26
+  atk: 8
+  xp: 13
+  gold: 12
+  color: [210, 150, 70]
+  shape: djinn
+  riddle_chance: 0.4
+  flavor: It grants any wish, provided you can say how long it will take.
+
+- id: dune_mirage
+  name: Dune Mirage
+  concepts: [alg.cases, alg.amortized, alg.constraints, alg.loop_counting]
+  hp: 22
+  atk: 9
+  xp: 12
+  gold: 11
+  color: [240, 220, 160]
+  shape: wisp
+  riddle_chance: 0.5
+  flavor: From far away it looks like the best case. Up close, it never is.

@@ -1,0 +1,68 @@
+id: gatehouse_2
+name: Throne of Requests
+label: "where the Tide breaks"
+theme: spire_hall
+region: sd
+music: dungeon
+respawn_map: spire_lowtown
+layout: |
+  ####################
+  #........###......<#
+  #........###.......#
+  #..##....###.......#
+  #..##..............#
+  #........###.......#
+  #........###########
+  #..##....###########
+  #..##....###########
+  #........###########
+  #........###########
+  #....>...###########
+  ####################
+start: {x: 5, y: 10, facing: up}
+encounters:
+  rate: 0.08
+  enemies: [monolith_golem, hotspot_swarm, edge_sprite]
+  group: [1, 2]
+  area: [1, 1, 8, 11]
+  concepts: [sd.scaling, sd.stateless, sd.load_balancer, sd.lb_algorithms, sd.cdn, sd.reverse_proxy,
+             sd.estimation, sd.latency_numbers]
+objects:
+  - type: gate
+    id: tide_gate
+    x: 10
+    y: 4
+    name: The Tide Gate
+    tiers: [sd.t1, sd.t2]
+    threshold: 0.8
+    lines: ["A gate of glass and brass, wired to thirteen lamps, one for each Architect's principle.", "Lamps glow for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The lamps blaze. Gears turn, and the Tide Gate grinds open."]
+  - type: boss
+    id: thronging_tide
+    x: 15
+    y: 2
+    enemy: thronging_tide
+    taunt: "The Thronging Tide: \"WE ARE EVERYONE. WE ALL WANT IN. AT ONCE. NOW.\""
+  - type: savepoint
+    x: 7
+    y: 10
+  - type: sign
+    x: 8
+    y: 3
+    lines: ["\"Beyond: the Throne of Requests, where all traffic gathers.\"", "\"Only a design that bends without breaking may stand before the Tide.\""]
+  - type: chest
+    id: gh2_chest_a
+    x: 18
+    y: 5
+    item: tonic
+    qty: 2
+warps:
+  - {x: 5, y: 11, to: gatehouse_1, tx: 5, ty: 2, facing: down}
+  - x: 18
+    y: 1
+    to: archive_vaults
+    tx: 11
+    ty: 13
+    facing: up
+    requires_flag: boss_thronging_tide_defeated
+    blocked_lines: ["Stairs lead up into the dark, but the Tide's roar fills the stairwell.", "Not while the Thronging Tide still stands."]

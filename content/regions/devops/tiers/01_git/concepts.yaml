@@ -1,0 +1,207 @@
+- id: ops.git.model
+  name: Commits and Snapshots
+  summary: "A repository is a chain of commits; each commit is a full snapshot with a parent, an author and a message."
+  lesson: |
+    git keeps the history of a folder. Every COMMIT is a snapshot
+    of every tracked file at one moment, plus:
+      - a parent (the commit before it), so commits form a chain
+      - an author, a time and a message saying WHY
+      - an id: a hash of all of that, like 3f9a2c1
+
+      git init            make this folder a repository (.git/ appears)
+      git status          what's changed since the last commit
+      git log --oneline   the chain, newest first
+
+    A BRANCH is just a name pointing at a commit. HEAD is "where
+    you are": usually a branch, and committing moves that branch on.
+
+    Nothing is lost once committed: old snapshots stay reachable
+    by their id even after you move on.
+
+- id: ops.git.staging
+  name: The Staging Area
+  summary: "git add puts changes in the index (staging area); git commit records exactly what's staged."
+  lesson: |
+    git has three places a change can be:
+
+      working tree  --git add-->  index (staged)  --git commit-->  history
+
+    You choose what goes into the next commit by STAGING it:
+      git add ledger.txt        stage one file
+      git add -A                stage everything (new, changed, deleted)
+      git commit -m "Why"       record what's staged
+      git commit -am "Why"      stage tracked changes and commit in one go
+                                (new, untracked files are NOT included)
+      git restore --staged f    unstage (keep the edit)
+      git restore f             throw the edit away (careful!)
+      git diff                  unstaged changes
+      git diff --staged         what the next commit will contain
+
+    Small commits that each do ONE thing are easy to review and undo.
+
+- id: ops.git.history
+  name: Reading History
+  summary: "log, show, diff and blame answer: what changed, when, by whom, and why."
+  lesson: |
+    The history answers questions about the code:
+
+      git log --oneline           one line per commit
+      git log --oneline --graph --all   branches drawn as lanes
+      git log -n 3                only the last 3
+      git log --author=Bryn       by one person
+      git log --grep=fix          messages containing "fix"
+      git log -- ledger.txt       only commits that touched a file
+      git show 3f9a2c1            one commit: message + diff
+      git show HEAD~1:app.py      a file as it was one commit ago
+      git diff main feature       what differs between two points
+      git blame app.py            who last changed each line
+
+    HEAD~1 is the commit before HEAD, HEAD~2 the one before that.
+    This is why good commit messages matter: they explain WHY.
+
+- id: ops.git.branches
+  name: Branches
+  summary: "A branch is a movable pointer. Work on a branch, keep main stable, switch freely."
+  lesson: |
+    Branches let several lines of work happen at once.
+
+      git branch                  list them (* marks the current one)
+      git switch -c feature       create a branch and move onto it
+      git checkout -b feature     the same, older spelling
+      git switch main             go back
+      git branch -d feature       delete (only if it's merged)
+      git branch -D feature       delete anyway (its commits may be lost!)
+      git branch -m old new       rename
+
+    Switching changes the files in your folder to that branch's
+    snapshot. git refuses if your uncommitted edits would be lost:
+    commit them or stash them first.
+
+    A "detached HEAD" means you checked out a commit, not a branch:
+    new commits there belong to no branch. git switch -c saves them.
+
+- id: ops.git.merge
+  name: Merging and Conflicts
+  summary: "Merge joins histories. Fast-forward if main hasn't moved; otherwise a merge commit, maybe with conflicts."
+  lesson: |
+    git merge feature   (while on main) brings feature's work in.
+
+    FAST-FORWARD: main has no new commits of its own, so git just
+    moves main forward to feature's tip. No new commit.
+
+    MERGE COMMIT: both moved. git combines them into a commit
+    with TWO parents. (--no-ff makes one even when it could fast-forward.)
+
+    CONFLICT: both changed the same lines. git stops and marks them:
+      <<<<<<< HEAD
+      the line on main
+      =======
+      the line on feature
+      >>>>>>> feature
+    Edit the file to what it SHOULD say, remove the markers, then
+      git add file && git commit
+    or give up with git merge --abort.
+
+    Merging main into your branch often keeps conflicts small.
+
+- id: ops.git.rebase
+  name: Rebase
+  summary: "Rebase replays your commits on top of another branch: a straight history, but new commit ids."
+  lesson: |
+    git rebase main   (while on feature) takes feature's commits and
+    replays them, one by one, on top of main's tip:
+
+      before:  main  A--B--C          after:  main  A--B--C
+                         \                                \
+               feature    D--E                 feature      D'--E'
+
+    The history becomes a straight line, as if you'd started today.
+    D' and E' are NEW commits (new ids), with the same changes.
+
+    Conflicts stop it one commit at a time: fix, git add,
+    git rebase --continue (or --abort to go back).
+
+    GOLDEN RULE: never rebase commits others already have (pushed,
+    shared). Their copies would no longer match yours.
+    Merge keeps true history; rebase keeps it tidy. Teams pick one.
+
+- id: ops.git.undo
+  name: Undoing Things
+  summary: "restore, reset, revert, reflog: undo safely, and know which ones rewrite history."
+  lesson: |
+    Pick the gentlest tool that does the job:
+
+      git restore file          discard an uncommitted edit
+      git restore --staged f    unstage, keep the edit
+      git commit --amend        fix the LAST commit (message or forgotten file)
+      git reset --soft HEAD~1   undo the last commit, keep it staged
+      git reset HEAD~1          ... keep the edits, unstaged
+      git reset --hard HEAD~1   ... and throw the edits away
+      git revert <id>           a NEW commit that undoes an old one
+      git stash / stash pop     park edits, get them back later
+      git reflog                every place HEAD has been: the safety net
+
+    reset and amend REWRITE history: fine for local commits, but for
+    anything already pushed, use revert. It undoes without rewriting.
+
+- id: ops.git.ignore
+  name: .gitignore
+  summary: ".gitignore keeps build output, dependencies, logs and secrets out of the repository."
+  lesson: |
+    Some files must never be committed:
+      - build output (*.o, dist/, target/)   anyone can rebuild them
+      - dependencies (node_modules/, .venv/) huge, and per-machine
+      - logs, editor junk (*.log, .DS_Store)
+      - SECRETS (.env, *.pem)                 a leak is forever
+
+    List patterns in .gitignore at the repo's root:
+      node_modules/      a folder anywhere
+      *.log              any file ending .log
+      /build             only the build at the root
+      !keep.log          an exception: DO track this one
+      .env               but commit a .env.example with dummy values
+
+    .gitignore only affects UNTRACKED files. If it's already committed,
+    git rm --cached file stops tracking it (and keeps your copy).
+    git check-ignore -v file says which rule matches.
+
+- id: ops.git.remotes
+  name: Remotes
+  summary: "clone, fetch, pull and push sync your repository with a shared one (origin)."
+  lesson: |
+    A REMOTE is another copy of the repository, usually on a server.
+    The one you cloned from is called origin.
+
+      git clone URL           copy a repository (and set up origin)
+      git remote -v           list remotes
+      git fetch               download new commits into origin/main
+                              (your main doesn't move)
+      git pull                fetch + merge into your branch
+      git pull --rebase       fetch + rebase your commits on top
+      git push                send your commits to origin
+      git push -u origin feat publish a new branch and track it
+
+    If someone pushed first, your push is REJECTED (non-fast-forward):
+    pull (or pull --rebase), fix any conflicts, then push.
+    Never "fix" that with push --force on a shared branch: it
+    deletes their work from the server.
+
+- id: ops.git.flow
+  name: Branching Workflows
+  summary: "Feature branches, pull requests and short-lived branches keep main always releasable."
+  lesson: |
+    A common workflow (trunk-based, with pull requests):
+
+      1. git switch -c fix-ledger-total   a short-lived branch
+      2. small commits, each with a clear message
+      3. git push -u origin fix-ledger-total
+      4. open a PULL REQUEST: teammates review, CI runs the checks
+      5. merge into main once it's green and approved
+      6. delete the branch
+
+    main is ALWAYS releasable. Long-lived branches drift and make
+    painful merges, so keep branches small and merge often.
+    Unfinished features hide behind a feature flag instead.
+
+    Releases are marked with TAGS:  git tag -a v1.4.0 -m "Release"
+    then git push --tags.

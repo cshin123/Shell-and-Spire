@@ -1,0 +1,14 @@
+# ----- Quest: Quartermaster Odile's provisioning estimate -----
+- id: scn.quest_odile
+  concept: sd.estimation
+  type: estimate
+  difficulty: 2
+  prompt: |
+    Quartermaster Odile: "The new ferry booking site opens next week. We expect 4 million
+    travelers a day, each loading about 25 pages. Peak hour is 3 times the average.
+    How many page requests per second at PEAK must the servers handle?"
+  answer: 3500
+  tolerance: 0.5
+  unit: requests/second
+  explanation: "4M × 25 = 100M requests a day. ÷ 86,400 ≈ 1,160/s on average; × 3 ≈ 3,500/s at peak. (With the 100k shortcut: 1,000 × 3 = 3,000, also fine.)"
+  hint: Requests per day ÷ seconds per day, then × the peak factor.

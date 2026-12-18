@@ -1,0 +1,420 @@
+# ---------- linux.store.devices ----------
+- id: linux.store.devices.001
+  concept: linux.store.devices
+  type: shell
+  difficulty: 1
+  prompt: "A second disk was added to this machine. List the block devices (disks and partitions) as a tree."
+  setup:
+    storage:
+      disks: {sdb: {size: 50G, parts: {sdb1: {size: 50G, fstype: ext4, label: archive}}}}
+  check:
+    output_contains: ["sdb1", "sda2"]
+  accepted_examples: ["lsblk", "lsblk -f"]
+  explanation: "lsblk shows every disk with its partitions under it, their sizes and where they're mounted. sdb1 isn't mounted yet."
+
+- id: linux.store.devices.002
+  concept: linux.store.devices
+  type: shell
+  difficulty: 2
+  prompt: "Find the UUID and filesystem type of /dev/sdb1."
+  setup:
+    storage:
+      disks: {sdb: {size: 50G, parts: {sdb1: {size: 50G, fstype: xfs, label: maps, uuid: "9b2f4c1e-77aa-4d10-b5e3-0c9e1d2a6f42"}}}}
+  check:
+    output_contains: ["9b2f4c1e-77aa-4d10-b5e3-0c9e1d2a6f42", "xfs"]
+  accepted_examples: ["sudo blkid /dev/sdb1", "blkid /dev/sdb1", "lsblk -f", "sudo blkid"]
+  explanation: "blkid (or lsblk -f) prints each filesystem's UUID and TYPE. You'll want the UUID for /etc/fstab."
+
+- id: linux.store.devices.003
+  concept: linux.store.devices
+  type: shell
+  difficulty: 2
+  prompt: "The new partition /dev/sdc1 is blank. Put an ext4 filesystem on it."
+  setup:
+    storage:
+      disks: {sdc: {size: 20G, parts: {sdc1: {size: 20G}}}}
+  check:
+    sys: {fstype: {sdc1: ext4}}
+  accepted_examples: ["sudo mkfs.ext4 /dev/sdc1", "sudo mkfs -t ext4 /dev/sdc1"]
+  explanation: "mkfs.ext4 writes a fresh, empty filesystem. It erases the partition, so it needs root, and you should check the name twice."
+
+- id: linux.store.devices.004
+  concept: linux.store.devices
+  type: mc
+  difficulty: 2
+  prompt: "Why use a filesystem's UUID instead of /dev/sdb1 when referring to it in config?"
+  options: ["Device names can change when disks are added or reordered; the UUID doesn't",
+            "UUIDs are faster to read", "/dev/sdb1 only works for the root user", "The kernel no longer supports sdX names"]
+  answer: 0
+  wrong_explanations:
+    "UUIDs are faster to read": "Speed is the same; it's about stability."
+    "/dev/sdb1 only works for the root user": "Both are just ways to name the same device."
+    "The kernel no longer supports sdX names": "sdX names are alive and well, just not stable."
+  explanation: "Disks are named in the order they're detected. Add one and yesterday's sdb can become sdc; a UUID belongs to the filesystem itself."
+
+- id: linux.store.devices.005
+  concept: linux.store.devices
+  type: order
+  difficulty: 2
+  prompt: "A brand new, empty disk, ready to store files at /srv/maps. Put the steps in order."
+  items:
+    - "Partition the disk (fdisk or parted): /dev/sdc1"
+    - "Make a filesystem on the partition: mkfs.ext4 /dev/sdc1"
+    - "Create the mount point: mkdir -p /srv/maps"
+    - "Mount it: mount /dev/sdc1 /srv/maps"
+    - "Add it to /etc/fstab so it comes back after a reboot"
+  explanation: "Disk → partition → filesystem → mount point → mount → fstab. Then test fstab with mount -a."
+
+# ---------- linux.store.mount ----------
+- id: linux.store.mount.001
+  concept: linux.store.mount
+  type: shell
+  difficulty: 2
+  prompt: "Mount the archive partition /dev/sdb1 at /mnt/archive (the folder exists)."
+  setup:
+    dirs: [/mnt/archive]
+    storage:
+      disks: {sdb: {size: 50G, parts: {sdb1: {size: 50G, fstype: ext4, label: archive, files: {/ledger.txt: "gold: 400\n"}}}}}
+  check:
+    sys: {mounted: {/mnt/archive: sdb1}}
+  accepted_examples: ["sudo mount /dev/sdb1 /mnt/archive", "sudo mount -t ext4 /dev/sdb1 /mnt/archive"]
+  explanation: "mount DEVICE DIR attaches the filesystem; ls /mnt/archive now shows ledger.txt."
+
+- id: linux.store.mount.002
+  concept: linux.store.mount
+  type: shell
+  difficulty: 2
+  prompt: "Unmount /mnt/archive. (Careful: where is your shell right now?)"
+  setup:
+    dirs: [/mnt/archive]
+    storage:
+      disks: {sdb: {size: 50G, parts: {sdb1: {size: 50G, fstype: ext4, label: archive}}}}
+      mounted: {/mnt/archive: sdb1}
+    cwd: /mnt/archive
+  check:
+    sys: {unmounted: [/mnt/archive]}
+  accepted_examples: ["cd / && sudo umount /mnt/archive", "cd ~; sudo umount /mnt/archive", "cd .. && sudo umount /dev/sdb1"]
+  explanation: "Your own shell was inside it, so it was busy. Leave the folder first, then umount (no \"n\")."
+  hint: "\"target is busy\": who's using it? Look at your prompt."
+
+- id: linux.store.mount.003
+  concept: linux.store.mount
+  type: config
+  difficulty: 2
+  prompt: |
+    Make the archive disk mount at /mnt/archive on every boot. Its filesystem is ext4 with
+    UUID 5d0c8a71-2e4b-4f9a-a1c3-77e9b0f4d218. The machine must still boot if the disk is ever missing.
+    Keep the existing lines.
+  kind: fstab
+  file: /etc/fstab
+  starter: |
+    # <file system>                            <mount point>  <type>  <options>          <dump>  <pass>
+    UUID=3e1c2b9a-5d6f-4c1e-9a7b-2f8e4d6c1a90  /              ext4    errors=remount-ro  0       1
+    UUID=7A1F-33C2                             /boot/efi      vfat    umask=0077         0       1
+  solution: |
+    # <file system>                            <mount point>  <type>  <options>          <dump>  <pass>
+    UUID=3e1c2b9a-5d6f-4c1e-9a7b-2f8e4d6c1a90  /              ext4    errors=remount-ro  0       1
+    UUID=7A1F-33C2                             /boot/efi      vfat    umask=0077         0       1
+    UUID=5d0c8a71-2e4b-4f9a-a1c3-77e9b0f4d218  /mnt/archive   ext4    defaults,nofail    0       2
+  rules:
+    - {rule: valid, label: "Every line has six fields"}
+    - {rule: keeps, paths: [/, /boot/efi]}
+    - {rule: mount, path: /mnt/archive, uuid: 5d0c8a71-2e4b-4f9a-a1c3-77e9b0f4d218, type: ext4, options: [nofail]}
+    - {rule: mount, path: /mnt/archive, pass: 2, label: "fsck checks it after / (pass 2)"}
+  explanation: "Six fields: device (by UUID), mount point, type, options, dump, pass. nofail lets the boot continue without the disk; pass 2 checks it after the root filesystem."
+
+- id: linux.store.mount.004
+  concept: linux.store.mount
+  type: shell
+  difficulty: 3
+  prompt: |
+    Someone added the archive disk to /etc/fstab. Before anyone reboots, make sure it's right:
+    mount everything listed in fstab now. If it works, /mnt/archive will be mounted.
+  setup:
+    dirs: [/mnt/archive]
+    storage:
+      disks: {sdb: {size: 50G, parts: {sdb1: {size: 50G, fstype: ext4, uuid: "5d0c8a71-2e4b-4f9a-a1c3-77e9b0f4d218"}}}}
+      fstab: |
+        UUID=3e1c2b9a-5d6f-4c1e-9a7b-2f8e4d6c1a90  /             ext4  errors=remount-ro  0  1
+        UUID=5d0c8a71-2e4b-4f9a-a1c3-77e9b0f4d218  /mnt/archive  ext4  defaults,nofail    0  2
+  check:
+    sys: {mounted: {/mnt/archive: sdb1}}
+  accepted_examples: ["sudo mount -a", "sudo mount /mnt/archive"]
+  explanation: "mount -a mounts every fstab entry that isn't mounted yet. An error here would have been a failed boot later."
+
+- id: linux.store.mount.005
+  concept: linux.store.mount
+  type: mc
+  difficulty: 2
+  prompt: "/srv/maps holds a few files. You mount a disk on /srv/maps. What happens to those files?"
+  options: ["They're hidden under the mount, and reappear after umount", "They're deleted",
+            "They're copied onto the new disk", "mount refuses because the folder isn't empty"]
+  answer: 0
+  wrong_explanations:
+    "They're deleted": "Nothing is deleted: they're still on the original disk."
+    "They're copied onto the new disk": "mount never copies anything."
+    "mount refuses because the folder isn't empty": "Linux happily mounts on a non-empty folder (which can be confusing)."
+  explanation: "The mounted filesystem covers the folder. The old files are still there underneath, just out of reach until you unmount."
+
+# ---------- linux.store.space ----------
+- id: linux.store.space.001
+  concept: linux.store.space
+  type: shell
+  difficulty: 1
+  prompt: "How full is each mounted filesystem? Show it in human-readable sizes."
+  setup:
+    storage: {root: {size: 20G, used: 17G}}
+  check:
+    output_contains: ["Use%", "/dev/sda2"]
+  accepted_examples: ["df -h", "df -hT"]
+  explanation: "df -h lists each filesystem's size, used, available and Use%. The root filesystem here is over 85% full."
+
+- id: linux.store.space.002
+  concept: linux.store.space
+  type: shell
+  difficulty: 2
+  prompt: "Which folder in /srv takes the most space? Print only that one line (sizes per folder, sorted, the last one)."
+  setup:
+    dirs: [/srv/maps, /srv/ledgers, /srv/portraits]
+    sizes: {/srv/maps/realm.tif: 3G, /srv/ledgers/2026.db: 300M, /srv/portraits/all.zip: 900M}
+  check:
+    output_contains: ["/srv/maps"]
+    output_excludes: ["ledgers", "portraits"]
+  accepted_examples: ["du -sh /srv/* | sort -h | tail -1", "du -s /srv/* | sort -n | tail -1", "du -sh /srv/* | sort -rh | head -1"]
+  explanation: "du -sh gives each folder's total; sort -h understands K/M/G; tail -1 keeps the biggest."
+  hint: "du, then sort, then keep one line."
+
+- id: linux.store.space.003
+  concept: linux.store.space
+  type: shell
+  difficulty: 3
+  prompt: |
+    The root disk is full. Someone already deleted the 12G lantern.log, but df still shows the disk
+    full. Find what's holding the deleted file and free the space (lanternd is a service).
+  setup:
+    storage: {root: {size: 20G, used: 6G}}
+    services:
+      lanternd:
+        description: "Lantern daemon"
+        active: active
+        enabled: true
+        fds: [{path: /var/log/lantern/lantern.log, deleted: true, size: 12G, mode: w}]
+  check:
+    sys: {df_below: {/: 50}}
+  accepted_examples: ["sudo lsof +L1; sudo systemctl restart lanternd", "sudo systemctl restart lanternd"]
+  explanation: "A deleted file's space is freed only when the last process closes it. lsof +L1 shows open-but-deleted files; restarting lanternd closes it."
+  hint: "lsof +L1 lists files that are deleted but still open."
+
+- id: linux.store.space.004
+  concept: linux.store.space
+  type: mc
+  difficulty: 2
+  prompt: "A running service writes to a 9G log that's filling the disk. What's the safe way to empty it now?"
+  options: ["truncate -s 0 the file (or : > file)", "rm the file", "mv the file to /tmp", "chmod 000 the file"]
+  answer: 0
+  wrong_explanations:
+    "rm the file": "The service keeps the deleted file open: the space isn't freed until it restarts."
+    "mv the file to /tmp": "If /tmp is on the same disk, nothing is freed; the service keeps writing to it."
+    "chmod 000 the file": "The service already has it open; permissions are checked only when opening."
+  explanation: "Truncating empties the same file in place, so the space comes back at once and the service keeps writing. (Then set up logrotate.)"
+
+- id: linux.store.space.005
+  concept: linux.store.space
+  type: shell
+  difficulty: 2
+  prompt: "The root disk is almost full. The culprit is somewhere in /var/log. Empty the biggest log without deleting it."
+  setup:
+    storage: {root: {size: 20G, used: 6G}}
+    dirs: [/var/log/lantern]
+    sizes: {/var/log/lantern/debug.log: 12G, /var/log/lantern/access.log: 40M}
+  check:
+    sys: {df_below: {/: 50}}
+    exists: [/var/log/lantern/debug.log]
+  accepted_examples: ["sudo truncate -s 0 /var/log/lantern/debug.log", "du -ah /var/log | sort -h | tail -3; sudo truncate -s 0 /var/log/lantern/debug.log"]
+  explanation: "du finds it (debug.log, 12G); truncate -s 0 empties it in place so any program writing to it carries on."
+
+# ---------- linux.store.inodes ----------
+- id: linux.store.inodes.001
+  concept: linux.store.inodes
+  type: shell
+  difficulty: 2
+  prompt: "\"No space left on device\", yet df -h shows plenty free. Check the other thing a filesystem can run out of."
+  setup:
+    storage: {root: {size: 20G, used: 4G, inodes: 2000, inodes_used: 100}}
+    many: {/var/spool/tiles: 1950}
+  check:
+    output_contains: ["IUse%", "100%"]
+  accepted_examples: ["df -i", "df -i /"]
+  explanation: "df -i shows inodes. Every file needs one, and this filesystem has used them all, so no new file can be made."
+
+- id: linux.store.inodes.002
+  concept: linux.store.inodes
+  type: shell
+  difficulty: 3
+  prompt: "The inodes are used up by a swarm of tiny cache files in /var/spool/tiles. Delete them (keep the folder) so inode use drops."
+  setup:
+    storage: {root: {size: 20G, used: 4G, inodes: 2000, inodes_used: 100}}
+    many: {/var/spool/tiles: 1800}
+  check:
+    sys: {inodes_below: {/: 50}}
+    is_dir: [/var/spool/tiles]
+  accepted_examples: ["find /var/spool/tiles -type f -delete", "rm -f /var/spool/tiles/*", "sudo find /var/spool/tiles -type f -delete"]
+  explanation: "Small files cost inodes, not space. find -delete removes them without an \"argument list too long\" error on huge folders."
+
+- id: linux.store.inodes.003
+  concept: linux.store.inodes
+  type: mc
+  difficulty: 2
+  prompt: "Which of these is NOT stored in a file's inode?"
+  options: ["The file's name", "Its owner", "Its permissions", "Where its data blocks are"]
+  answer: 0
+  wrong_explanations:
+    "Its owner": "The owner (uid) is in the inode."
+    "Its permissions": "The mode bits are in the inode."
+    "Where its data blocks are": "The inode points to the data."
+  explanation: "Names live in DIRECTORIES, which map names to inode numbers. That's why one inode can have several names (hard links)."
+
+- id: linux.store.inodes.004
+  concept: linux.store.inodes
+  type: shell
+  difficulty: 2
+  prompt: "Show the inode number of map.txt (and its link count)."
+  setup:
+    files: {/home/hero/map.txt: "the Deep Strata\n"}
+  check:
+    output_contains: ["Inode:", "Links: 1"]
+  accepted_examples: ["stat map.txt", "stat /home/hero/map.txt"]
+  explanation: "stat shows the inode number, link count, size, permissions and owner. (ls -i shows just the number.)"
+
+# ---------- linux.store.links ----------
+- id: linux.store.links.001
+  concept: linux.store.links
+  type: shell
+  difficulty: 2
+  prompt: |
+    Releases live in releases/v1, releases/v2... Make a symbolic link named `current`
+    in your home that points to releases/v2.
+  setup:
+    dirs: [/home/hero/releases/v1, /home/hero/releases/v2]
+    files: {/home/hero/releases/v2/app.txt: "v2\n"}
+  check:
+    sys: {symlink: {/home/hero/current: releases/v2}}
+  accepted_examples: ["ln -s releases/v2 current", "ln -s /home/hero/releases/v2 current", "ln -s ~/releases/v2 ~/current"]
+  explanation: "ln -s TARGET NAME. The target comes first, like cp. cat current/app.txt now reads v2's file."
+
+- id: linux.store.links.002
+  concept: linux.store.links
+  type: shell
+  difficulty: 3
+  prompt: "Deploy v3: switch the existing `current` symlink from releases/v2 to releases/v3, replacing it in one step."
+  setup:
+    dirs: [/home/hero/releases/v2, /home/hero/releases/v3]
+    links: {/home/hero/current: releases/v2}
+  check:
+    sys: {symlink: {/home/hero/current: releases/v3}}
+    absent: [/home/hero/releases/v2/v3]
+  accepted_examples: ["ln -sfn releases/v3 current", "ln -sfT releases/v3 current", "rm current && ln -s releases/v3 current"]
+  explanation: "-f replaces the link; -n treats the old link as a plain file. Without -n, ln follows current into releases/v2 and makes releases/v2/v3!"
+  hint: "Try ln -sf first and look in releases/v2. Then find the option that stops it."
+
+- id: linux.store.links.003
+  concept: linux.store.links
+  type: shell
+  difficulty: 2
+  prompt: "Make `ledger-copy.txt` a HARD link to ledger.txt (another name for the very same file)."
+  setup:
+    files: {/home/hero/ledger.txt: "gold: 400\n"}
+  check:
+    sys: {hardlink: [[/home/hero/ledger.txt, /home/hero/ledger-copy.txt]]}
+  accepted_examples: ["ln ledger.txt ledger-copy.txt"]
+  explanation: "Without -s, ln makes a hard link: both names share one inode. ls -li shows the same number and a link count of 2."
+
+- id: linux.store.links.004
+  concept: linux.store.links
+  type: mc
+  difficulty: 2
+  prompt: "`notes` is a symlink to /srv/notes.txt. Someone deletes /srv/notes.txt. What happens to `notes`?"
+  options: ["It still exists but is broken (dangling)", "It's deleted automatically", "It keeps the old content",
+            "It now points at the trash"]
+  answer: 0
+  wrong_explanations:
+    "It's deleted automatically": "Nothing tracks symlinks to a file; they're just paths."
+    "It keeps the old content": "A symlink holds only a path, never the content. (A HARD link would keep it.)"
+    "It now points at the trash": "Linux has no trash at this level."
+  explanation: "A symlink is just a stored path. With the target gone, reading it fails: \"No such file or directory\"."
+
+- id: linux.store.links.005
+  concept: linux.store.links
+  type: multi
+  difficulty: 3
+  prompt: "Which are true of HARD links?"
+  options: ["They can't cross filesystems", "They can't point at directories", "Deleting the original name keeps the data",
+            "They show as lrwxrwxrwx in ls -l", "They store the target's path"]
+  answers: ["They can't cross filesystems", "They can't point at directories", "Deleting the original name keeps the data"]
+  wrong_explanations:
+    "They show as lrwxrwxrwx in ls -l": "That's a symlink. A hard link looks like an ordinary file, with a link count above 1."
+    "They store the target's path": "That's a symlink. A hard link IS the target: another directory entry for the same inode."
+  explanation: "A hard link is a second name for an inode, so it lives on that inode's filesystem, and the data stays until the last name goes."
+
+- id: linux.store.links.006
+  concept: linux.store.links
+  type: shell
+  difficulty: 2
+  prompt: "Where does the symlink `current` point, fully resolved to an absolute path?"
+  setup:
+    dirs: [/srv/releases/v7]
+    links: {/home/hero/current: /srv/live, /srv/live: releases/v7}
+  check:
+    output_equals: "/srv/releases/v7"
+  accepted_examples: ["readlink -f current", "readlink -f /home/hero/current", "realpath current"]
+  explanation: "readlink alone shows one step (/srv/live). -f follows every link to the final path."
+
+# ---------- linux.store.lvm ----------
+- id: linux.store.lvm.001
+  concept: linux.store.lvm
+  type: order
+  difficulty: 2
+  prompt: "Put LVM's layers in order, from the hardware up to where files live."
+  items:
+    - "A disk or partition (/dev/sdb)"
+    - "Physical volume (pvcreate /dev/sdb)"
+    - "Volume group (vgcreate vault /dev/sdb)"
+    - "Logical volume (lvcreate -n ledgers -L 40G vault)"
+    - "Filesystem (mkfs.ext4 /dev/vault/ledgers)"
+  explanation: "Disks become PVs, PVs are pooled into a VG, LVs are carved from the VG, and each LV gets a filesystem."
+
+- id: linux.store.lvm.002
+  concept: linux.store.lvm
+  type: mc
+  difficulty: 2
+  prompt: "The ledgers logical volume is full and the volume group has 30G free. Which command grows the LV AND its filesystem by 20G?"
+  options: ["lvextend -r -L +20G /dev/vault/ledgers", "vgextend vault +20G", "mkfs.ext4 -L 20G /dev/vault/ledgers",
+            "pvcreate -L 20G /dev/vault/ledgers"]
+  answer: 0
+  wrong_explanations:
+    "vgextend vault +20G": "vgextend adds a new DISK to the group; it doesn't take a size."
+    "mkfs.ext4 -L 20G /dev/vault/ledgers": "mkfs makes a new, empty filesystem, erasing the ledgers!"
+    "pvcreate -L 20G /dev/vault/ledgers": "pvcreate prepares a disk for LVM; it doesn't grow anything."
+  explanation: "lvextend grows the logical volume; -r also resizes the filesystem inside it, so df shows the new space at once."
+
+- id: linux.store.lvm.003
+  concept: linux.store.lvm
+  type: mc
+  difficulty: 2
+  prompt: "What's LVM's main advantage over plain partitions?"
+  options: ["Volumes can grow, even across several disks, without repartitioning",
+            "Files are compressed automatically", "Disks become faster", "It replaces the need for backups"]
+  answer: 0
+  wrong_explanations:
+    "Files are compressed automatically": "LVM works below the filesystem; it doesn't compress."
+    "Disks become faster": "It adds flexibility, not speed."
+    "It replaces the need for backups": "Snapshots help MAKE backups, but they live on the same disks."
+  explanation: "A volume group pools disks; logical volumes can be resized and moved inside the pool while the system runs."
+
+- id: linux.store.lvm.004
+  concept: linux.store.lvm
+  type: fill
+  difficulty: 2
+  prompt: "Which command lists LVM's logical volumes?  (three letters)"
+  answers: ["lvs", "lvdisplay", "lvscan"]
+  explanation: "pvs, vgs and lvs list each layer: physical volumes, volume groups, logical volumes."

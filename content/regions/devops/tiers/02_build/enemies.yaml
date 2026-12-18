@@ -1,0 +1,35 @@
+- id: drift_imp
+  name: Drift Imp
+  concepts: [ops.build.deps, ops.build.lockfiles, ops.build.semver]
+  hp: 44
+  atk: 13
+  xp: 24
+  gold: 19
+  color: [150, 200, 120]
+  shape: imp
+  riddle_chance: 0.5
+  flavor: Every night it swaps one library for a slightly newer one. Nobody ever pinned the door.
+
+- id: flaky_wisp
+  name: Flaky Wisp
+  concepts: [ops.test.levels, ops.test.pytest]
+  hp: 40
+  atk: 14
+  xp: 24
+  gold: 19
+  color: [230, 210, 120]
+  shape: wisp
+  riddle_chance: 0.5
+  flavor: Sometimes it's there. Sometimes it isn't. Re-run and see.
+
+- id: slag_golem
+  name: Slag Golem
+  concepts: [ops.build.make, ops.build.lint, ops.build.deps]
+  hp: 50
+  atk: 13
+  xp: 26
+  gold: 21
+  color: [150, 90, 60]
+  shape: golem
+  riddle_chance: 0.5
+  flavor: Built from every object file nobody cleaned. It rebuilds itself from scratch, every time.

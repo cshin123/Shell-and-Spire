@@ -1,0 +1,88 @@
+# The Signal Towers (Linux, Tier 7): masts above the Keep, where the Rootlands talk to the world.
+id: signal_towers
+name: The Signal Towers
+label: "/etc/hosts, where every name finds its address"
+theme: towers
+region: linux
+music: dungeon
+respawn_map: rootholm
+layout: |
+  ########################
+  #.........#...........>#
+  #.#..#..#.#..#..#..#...#
+  #.........#............#
+  #......................#
+  #.#..#..#.#..#..#..#...#
+  #.........#............#
+  #.........#............#
+  #########.##############
+  #......................#
+  #..#..#..#....#..#..#..#
+  #......................#
+  #..#..#..#....#..#..#..#
+  #...........<..........#
+  ########################
+start: {x: 12, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [lost_packet, port_squatter, stale_resolver]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [linux.net.addresses, linux.net.sockets, linux.net.reachability, linux.net.http, linux.net.dns,
+             linux.net.ssh, linux.net.firewall]
+npcs:
+  - id: oriel
+    name: Signalwright Oriel
+    x: 20
+    y: 11
+    color: [220, 200, 170]
+    robe: [60, 110, 160]
+    action: quest
+    quest: oriel_schedule
+objects:
+  - type: obstacle
+    id: towers_mast
+    x: 9
+    y: 8
+    name: Silent Mast
+    art: signal_mast
+    companion: maren
+    requires: [linux.net.addresses, linux.net.reachability]
+    challenge: scn.towers_mast
+    lines: ["A lattice mast blocks the stair, its lamp dark. It should be calling to the relay on the far ridge.",
+            "Maren: \"It can talk to the masts right next to it, and nothing beyond. That's not a broken mast. That's a wrong road.\""]
+    cleared_lines: ["The lamp flares, and far away the relay flashes back. The mast swings aside on its hinge.",
+                    "Maren: \"Every packet for anywhere else goes through the gateway. Give it the right one and the whole world opens.\""]
+  - type: gate
+    id: towers_gate
+    x: 10
+    y: 4
+    name: The Mast Gate
+    tiers: [linux.t7]
+    threshold: 0.8
+    lines: ["Seven signal lamps hang over the gate, one for each art of the network.",
+            "A lamp lights for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The lamps blink in sequence, like a handshake. The gate swings open on the stair down."]
+  - type: savepoint
+    x: 2
+    y: 11
+  - type: sign
+    x: 13
+    y: 13
+    lines: ["\"Refused means someone answered. Silence means someone dropped you.\"",
+            "(scratched into the doorframe by a tired Signalwright)"]
+  - type: chest
+    id: st_chest_a
+    x: 1
+    y: 1
+    item: tonic
+    qty: 3
+  - type: chest
+    id: st_chest_b
+    x: 22
+    y: 7
+    item: lens
+    qty: 2
+warps:
+  - {x: 12, y: 13, to: keep_of_daemons, tx: 21, ty: 1, facing: left}
+  - {x: 22, y: 1, to: deep_strata, tx: 12, ty: 12, facing: up}

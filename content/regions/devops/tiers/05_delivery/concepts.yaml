@@ -1,0 +1,143 @@
+- id: ops.cd.strategies
+  name: Rollout Strategies
+  summary: "How a new version replaces the old one: all at once, rolling, blue-green or canary."
+  lesson: |
+    Deploying means replacing running servers with a new version. How
+    you do it decides how many users a bad version can hurt.
+
+      All at once   stop everything, start the new version.
+                    Simple; a bad version hits 100% of users, and a
+                    rollback is a full redeploy.
+      Rolling       replace servers a batch at a time. Each batch
+                    must pass its health check before the next.
+                    No spare capacity needed; for a while BOTH
+                    versions serve traffic.
+      Blue-green    run the new version (green) next to the old
+                    (blue), test it, then switch ALL traffic over.
+                    Rollback is instant: switch back. Costs double
+                    the servers during the switch.
+      Canary        send a small slice (1-10%) of traffic to the new
+                    version, watch its errors and latency, then
+                    widen. A bad version only hurts the slice.
+
+    Canaries only work if something is WATCHING: a canary with no
+    alerts is just a slow all-at-once.
+
+- id: ops.cd.rollback
+  name: Rollback and Fix Forward
+  summary: "When a release goes bad, first stop the harm (roll back), then fix properly."
+  lesson: |
+    When a release breaks production, the first job is to stop the
+    harm, not to find the bug.
+
+      Roll back     put the previous version back. Fast, well known,
+                    and needs no thinking under pressure.
+      Fix forward   ship a new version with the fix. Right when the
+                    old version can't come back (a database
+                    migration already ran), or the fix is tiny and
+                    certain.
+
+    Automatic rollback: the pipeline watches the error rate and
+    latency after a deploy and puts the old version back on its own
+    when they cross a line. Minutes of harm instead of an hour.
+
+    Rollbacks need: the old artifact still in the registry, config
+    that both versions understand, and a database both can use.
+    Practise them: a rollback you've never tried is a hope, not a plan.
+
+- id: ops.cd.flags
+  name: Feature Flags
+  summary: "Ship code switched off, then turn it on separately: deploy is not release."
+  lesson: |
+    A feature flag is an if-statement controlled from outside the code:
+
+      if flags.enabled("new_checkout", user):
+          new_checkout()
+      else:
+          old_checkout()
+
+    It separates two things that used to be one:
+      DEPLOY    the code is on the servers (switched off)
+      RELEASE   users can see it (flag turned on)
+
+    So you can merge unfinished work behind a flag, turn a feature on
+    for staff first, then 5% of users, then everyone, and switch it
+    off in seconds without a deploy if it misbehaves (a kill switch).
+
+    Flags are debt: once a feature is fully on, delete the flag and
+    the old code path, or the code fills with dead branches.
+
+- id: ops.cd.migrations
+  name: Safe Database Migrations
+  summary: "Change schemas in steps both versions can live with: expand, migrate, contract."
+  lesson: |
+    During any rollout, old and new code run AT THE SAME TIME against
+    ONE database. And a rollback brings the old code back. So every
+    schema change must work with both versions.
+
+    Renaming a column in one step breaks the old code instantly. Do it
+    in phases instead (expand / contract):
+
+      1. EXPAND    add the new column; write to both old and new
+      2. MIGRATE   backfill old rows into the new column
+      3. SWITCH    read from the new column (deploy, watch)
+      4. CONTRACT  stop writing the old column; later, drop it
+
+    Each step is its own deploy and each can be rolled back. Dropping
+    a column is the only step that can't be undone, so it goes last,
+    after the new version has run safely for a while.
+
+- id: ops.cd.health
+  name: Health Checks and Gates
+  summary: "A rollout only moves on when the new version proves it works: health checks and smoke tests."
+  lesson: |
+    A health check is an endpoint the platform calls to ask "are you
+    OK?", such as GET /health returning 200.
+
+      Liveness   "is the process stuck?"  Failing = restart it.
+      Readiness  "can you take traffic yet?"  Failing = send no
+                 requests here (it may still be starting up).
+
+    A good readiness check tests what the app NEEDS (can it reach its
+    database?) but stays cheap. A smoke test is a few real requests
+    after a deploy ("log in, load the home page").
+
+    Gates use these to stop a bad rollout early: a rolling update
+    waits for each batch to be ready; a canary is promoted only if
+    its error rate and latency stay within limits for the watch time.
+
+- id: ops.cd.environments
+  name: Environments and Promotion
+  summary: "Build once, then promote the same artifact through staging to production, with config per environment."
+  lesson: |
+    Build the artifact (an image) ONCE, tag it, and promote that exact
+    artifact: dev → staging → production. Rebuilding for each
+    environment means production runs something nobody tested.
+
+    What differs between environments is CONFIG, kept out of the
+    image and given at runtime (environment variables, config files):
+
+      DATABASE_URL, LOG_LEVEL, feature flags, replica counts
+
+    Staging should look like production (same versions, same kind of
+    data, same deploy process) or it hides the bugs you need it to
+    find. "It worked in staging" only means something if staging is
+    honest.
+
+- id: ops.cd.artifacts
+  name: Immutable Artifacts and Versions
+  summary: "Every release is a versioned, never-changing artifact you can name, find and redeploy."
+  lesson: |
+    An artifact is what you deploy: an image, a package, a binary.
+    Treat it as IMMUTABLE: once tallow/scales:1.4.0 exists, it never
+    changes. A fix is 1.4.1.
+
+    Why:
+      - you can say exactly what's running (and what was, last Tuesday)
+      - rolling back means deploying an older tag, which still exists
+      - nothing changes under you between staging and production
+
+    Tag with a version (semantic: MAJOR.MINOR.PATCH) and the commit
+    it came from. Never deploy :latest, which means "whatever was
+    pushed last" and can change between two servers starting.
+    Keep old artifacts long enough to roll back to them.

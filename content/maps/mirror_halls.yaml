@@ -1,0 +1,96 @@
+id: mirror_halls
+name: The Mirror Halls
+label: "where every answer is remembered"
+theme: mirror
+region: sd
+music: dungeon
+respawn_map: spire_lowtown
+layout: |
+  ######################
+  #.........#.........<#
+  #..#...#..#...#..#...#
+  #.........#..........#
+  #....................#
+  #..#...#..#...#..#...#
+  #.........#..........#
+  ####.#################
+  #....................#
+  #..#....#....#....#..#
+  #....................#
+  #.........>..........#
+  ######################
+start: {x: 10, y: 10, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [mirror_wraith, stampede_beast, evictor_shade, split_ledger]
+  group: [1, 2]
+  area: [1, 1, 9, 11]
+  concepts: [sd.cache_patterns, sd.eviction, sd.ttl_invalidation, sd.hot_keys, sd.redis, sd.sharding,
+             sd.replication]
+npcs:
+  - id: ysolde
+    name: Mirror-keeper Ysolde
+    x: 15
+    y: 10
+    color: [240, 225, 215]
+    robe: [150, 170, 210]
+    action: quest
+    quest: mirror_lru
+objects:
+  - type: obstacle
+    id: shattered_mirror
+    x: 4
+    y: 7
+    name: Shattered Great Mirror
+    art: broken_mirror
+    companion: ilias
+    requires: [sd.cache_patterns, sd.hot_keys]
+    challenge: scn.shattered_mirror
+    lines: ["The Great Mirror lies in shards across the doorway. Everyone in the Spire asked it the same question, all at once.",
+            "Ilias: \"It didn't need to be stronger. It needed to remember the answer.\""]
+    cleared_lines: ["The shards rise and fuse. The mirror now answers the Spire's question from memory, a thousand times a second.", "Ilias: \"A cache. The hot key never even reaches the database now.\""]
+  - type: gate
+    id: mirror_gate
+    x: 10
+    y: 4
+    name: The Mirror Gate
+    tiers: [sd.t3, sd.t4]
+    threshold: 0.8
+    lines: ["Eleven mirrors ring the gate, each reflecting one principle of the Archive and the Halls.", "A mirror brightens for each concept you know well (Familiar or better)."]
+    cleared_lines: ["All the mirrors blaze at once. The way to the Shortened Road lies open."]
+  - type: boss
+    id: abridger
+    x: 17
+    y: 3
+    enemy: abridger
+    taunt: "The Abridger: \"Every road made SHORT, and every short road leads NOWHERE. Design me better, if you can.\""
+  - type: savepoint
+    x: 18
+    y: 10
+  - type: sign
+    x: 11
+    y: 10
+    lines: ["\"Ask the mirror first. Only if it doesn't know, wake the archive.\"", "(cache-aside, as the Mirror-keepers put it)"]
+  - type: chest
+    id: mh_chest_a
+    x: 1
+    y: 1
+    item: potion
+    qty: 3
+  - type: chest
+    id: mh_chest_b
+    x: 20
+    y: 6
+    item: lens
+    qty: 2
+warps:
+  - {x: 10, y: 11, to: archive_vaults, tx: 16, ty: 6, facing: down}
+  - x: 20
+    y: 1
+    to: messenger_guild
+    tx: 10
+    ty: 10
+    facing: up
+    requires_flag: boss_abridger_defeated
+    blocked_lines: ["A stair winds up towards the Messenger Guild, but the Abridger's endless scroll is unrolled across it.",
+                    "Not while the Abridger still stands."]

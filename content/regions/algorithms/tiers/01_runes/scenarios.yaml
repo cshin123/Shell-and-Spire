@@ -1,0 +1,14 @@
+# ----- Quest: Surveyor Hadi's slow survey -----
+- id: scn.quest_survey
+  concept: alg.loop_counting
+  type: complexity
+  difficulty: 2
+  prompt: "Surveyor Hadi: \"My survey takes forever on the big maps! Here's the procedure. How does it grow with n, the number of dunes?\""
+  code: |
+    for a in range(n):
+        for b in range(a + 1, n):
+            step = 1
+            while step < n:
+                step *= 2
+  answers: ["n^2 log n"]
+  explanation: "Every pair (a, b) is visited: about n²/2. For each pair, step doubles up to n: log n. Together, O(n² log n)."

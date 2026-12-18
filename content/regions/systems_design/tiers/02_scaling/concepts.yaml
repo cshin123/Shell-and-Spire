@@ -1,0 +1,127 @@
+- id: sd.scaling
+  name: Vertical vs Horizontal Scaling
+  summary: "Scale up (a bigger machine) or scale out (more machines)."
+  lesson: |
+    Your server is overwhelmed. Two ways out:
+
+      VERTICAL (scale up)      a bigger machine: more CPU, more RAM
+        + simple, no code changes
+        - there's a biggest machine, it gets expensive fast,
+          and it's still ONE machine: if it dies, you're down
+
+      HORIZONTAL (scale out)   more machines sharing the work
+        + grows almost without limit, survives one machine dying
+        - needs a load balancer, and the app must be stateless
+
+    How many servers?
+      servers = peak traffic ÷ (capacity per server × target utilization)
+
+    Don't plan to run servers at 100%: a busy server queues requests and
+    gets slow long before it falls over. Aim for 60-80%, and make sure
+    the rest can carry the load when one dies (that's called N+1).
+
+- id: sd.stateless
+  name: Stateless Services
+  summary: "Keep no user state on the server itself, so any server can handle any request."
+  lesson: |
+    Horizontal scaling only works if ANY server can handle ANY request.
+
+    Bad: server A keeps your login session in its own memory. Your next
+    request lands on server B, which has never heard of you, and you
+    look logged out. With N servers, you hit the right one only 1/N of
+    the time.
+
+    Good: the servers are STATELESS. Session data, carts and uploads
+    live somewhere every server can reach:
+      a shared store (Redis), the database, or object storage.
+
+    Now servers are interchangeable: add five more for the evening rush,
+    remove them at night, replace a sick one at any time.
+
+    (Sticky sessions, which pin each user to one server, are a stopgap:
+    when that server dies, its users lose their state.)
+
+- id: sd.load_balancer
+  name: Load Balancers
+  summary: "One front door that spreads requests across many servers."
+  lesson: |
+    A load balancer (LB) sits in front of your servers. Clients talk to
+    the LB's one address; the LB forwards each request to a server.
+
+      clients ──► LB ──► server 1
+                    ├──► server 2
+                    └──► server 3
+
+    It also runs HEALTH CHECKS: a server that stops answering is taken
+    out of rotation automatically, and added back when it recovers.
+
+    Two kinds:
+      LAYER 4 (transport)  looks at IPs and ports only. Very fast.
+                           Can't see URLs, headers or cookies.
+      LAYER 7 (HTTP)       reads the request: can route /api to one pool
+                           and /images to another, read cookies, rewrite
+                           headers, terminate TLS.
+
+    Without a load balancer, extra servers are useless: clients only
+    know one address.
+
+- id: sd.lb_algorithms
+  name: Balancing Algorithms
+  summary: "Round-robin, least connections, weights and hashing."
+  lesson: |
+    How does the load balancer pick a server?
+
+      ROUND-ROBIN         take turns: A, B, C, A, B, C...
+                          request k goes to server (k-1) mod N
+      WEIGHTED            bigger servers get bigger turns:
+                          weights 3:1 → 3 of every 4 requests to the big one
+      LEAST CONNECTIONS   send to whoever has the fewest open requests.
+                          Best when some requests are slow and some fast.
+      HASHING (IP or ID)  the same client always lands on the same
+                          server. Useful for per-server caches.
+
+    Round-robin is simple and fine for uniform work. When request costs
+    vary a lot, least connections stops slow requests piling up on one
+    unlucky server.
+
+- id: sd.cdn
+  name: CDNs
+  summary: "Copies of your static files, cached close to your users."
+  lesson: |
+    A Content Delivery Network is a fleet of caches around the world.
+    Users fetch static files from the nearest one instead of from you.
+
+      user in the far south ──► CDN edge nearby (hit: served in 10 ms)
+                                     │ miss
+                                     ▼
+                              your origin servers
+
+    Great for: images, video, scripts, stylesheets, fonts. Anything
+    public that's the same for everyone and rarely changes.
+    Not for: anything personal or changing by the second.
+
+    Two wins at once:
+      lower latency (the edge is close to the user)
+      less load on you (only misses reach the origin)
+
+    Origin load = requests × (1 - hit ratio).
+    At a 95% hit ratio, only 1 request in 20 reaches your servers.
+
+- id: sd.reverse_proxy
+  name: Reverse Proxies
+  summary: "A server in front of your servers that handles shared chores."
+  lesson: |
+    A FORWARD proxy works for clients: it sits on their side and sends
+    their requests out (company web filters, privacy proxies).
+
+    A REVERSE proxy works for servers: it sits in front of them and
+    takes requests in (nginx, HAProxy, Envoy). Clients don't even
+    know it's there.
+
+    Jobs it takes off your app servers:
+      TLS termination   decrypt HTTPS once, at the edge
+      compression       gzip responses for slow connections
+      caching           answer repeat requests from memory
+      routing           /admin → admin service, /api → api service
+      hiding the origin your servers' addresses stay private
+      load balancing    a layer-7 LB is a kind of reverse proxy

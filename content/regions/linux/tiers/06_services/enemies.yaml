@@ -1,0 +1,35 @@
+- id: hung_daemon
+  name: Hung Daemon
+  concepts: [linux.sys.systemctl, linux.sys.units, linux.sys.boot]
+  hp: 36
+  atk: 11
+  xp: 20
+  gold: 16
+  color: [110, 120, 150]
+  shape: golem
+  riddle_chance: 0.5
+  flavor: It started, once. Now it just stands there, holding its port.
+
+- id: log_wyrm
+  name: Log Wyrm
+  concepts: [linux.sys.journal, linux.sys.systemctl, linux.sys.packages]
+  hp: 38
+  atk: 11
+  xp: 21
+  gold: 16
+  color: [160, 120, 80]
+  shape: serpent
+  riddle_chance: 0.5
+  flavor: It has eaten every log line since the Sundering, and it still has room.
+
+- id: masked_unit
+  name: Masked Unit
+  concepts: [linux.sys.units, linux.sys.packages, linux.sys.boot, linux.sys.journal]
+  hp: 34
+  atk: 12
+  xp: 20
+  gold: 16
+  color: [60, 60, 80]
+  shape: shade
+  riddle_chance: 0.5
+  flavor: A service someone masked and forgot. It can't start, and it won't say why.

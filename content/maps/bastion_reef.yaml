@@ -1,0 +1,91 @@
+# The Bastion Reef (DevOps, Tier 9: security and cost): the isles' last fortress, and the Burning Fleet beyond it.
+id: bastion_reef
+name: The Bastion Reef
+label: "where the Burning Fleet ran aground"
+theme: reef
+region: ops
+music: dungeon
+respawn_map: port_tallow
+layout: |
+  ########################
+  #..........#...........#
+  #.##.##.##.#...........#
+  #..........#..........##
+  #.##.##.##.............#
+  #..........#...........#
+  #.##.##.##.#..........##
+  #..........#...........#
+  ######.#################
+  #......................#
+  #.##.##.##....##.##.##.#
+  #......................#
+  #.##.##.##....##.##.##.#
+  #...........<..........#
+  ########################
+start: {x: 12, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [wildcard_wyrm, leaked_key_crab, idle_barnacle]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [ops.sec.least_priv, ops.sec.secrets, ops.sec.supply, ops.sec.network, ops.sec.pods,
+             ops.cost.rightsize, ops.cost.tradeoffs]
+npcs:
+  - id: mabli
+    name: Purser Mabli
+    x: 1
+    y: 11
+    color: [210, 180, 150]
+    robe: [120, 60, 70]
+    action: quest
+    quest: mabli_ledger
+objects:
+  - type: obstacle
+    id: reef_portcullis
+    x: 6
+    y: 8
+    name: The Rusted Portcullis
+    art: portcullis
+    companion: bryn
+    requires: [ops.sec.least_priv]
+    challenge: scn.reef_portcullis
+    lines: ["The Bastion's portcullis is down. Its winch answers to a key that may do anything, so the garrison chained it shut.",
+            "Bryn: \"Give the winch-keeper's key only what it needs: raise this gate, nothing else, nowhere else.\""]
+    cleared_lines: ["The chains come off, and the portcullis grinds up.",
+                    "Bryn: \"A key that can only do one thing is a key you can lose without losing the fort.\""]
+  - type: gate
+    id: fleet_gate
+    x: 11
+    y: 4
+    name: The Fleet Gate
+    tiers: [ops.t8, ops.t9]
+    threshold: 0.8
+    lines: ["Fourteen beacons line the sea-wall, one for each art of watching and guarding.", "A beacon lights for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The beacons light along the wall. Beyond the gate, three ships lashed together burn on the reef."]
+  - type: boss
+    id: burning_fleet
+    x: 17
+    y: 3
+    enemy: burning_fleet
+    taunt: "The Burning Fleet groans on the reef. Every booking on the isles was aboard. The fire is spreading."
+  - type: savepoint
+    x: 13
+    y: 11
+  - type: sign
+    x: 13
+    y: 13
+    lines: ["\"Detect. Diagnose. Mitigate. Fix forward. Prevent.\"", "(Bryn's slate again, with one more word on it)"]
+  - type: chest
+    id: br_chest_a
+    x: 22
+    y: 13
+    item: potion
+    qty: 3
+  - type: chest
+    id: br_chest_b
+    x: 1
+    y: 1
+    item: lens
+    qty: 2
+warps:
+  - {x: 12, y: 13, to: lighthouse_watch, tx: 17, ty: 2, facing: down}

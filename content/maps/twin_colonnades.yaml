@@ -1,0 +1,90 @@
+# The Twin Colonnades (Algorithms, Tier 3): two endless rows of columns, walked from both ends.
+id: twin_colonnades
+name: The Twin Colonnades
+label: "two rows of columns, walked from both ends"
+theme: colonnade
+region: alg
+music: dungeon
+respawn_map: duneward
+layout: |
+  ########################
+  #..........#...........#
+  #.#.#.#.#..#..#.#.#.#..#
+  #..........#...........#
+  #......................#
+  #.#.#.#.#..#..#.#.#.#..#
+  #..........#...........#
+  #..........#...........#
+  #####.##################
+  #......................#
+  #.#.#.#.#......#.#.#.#.#
+  #......................#
+  #.#.#.#.#......#.#.#.#.#
+  #..........<...........#
+  ########################
+start: {x: 11, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [twin_serpent, window_moth, hare_construct, hash_djinn]
+  group: [1, 2]
+  area: [1, 1, 22, 12]
+  concepts: [alg.opposite_pointers, alg.fast_slow, alg.fixed_window, alg.variable_window, alg.dedup_inplace,
+             alg.hash_counting, alg.two_sum]
+npcs:
+  - id: ossa
+    name: Twin-keeper Ossa
+    x: 3
+    y: 6
+    color: [180, 130, 100]
+    robe: [80, 140, 100]
+    action: quest
+    quest: ossa_balance
+objects:
+  - type: obstacle
+    id: colonnade_lock
+    x: 5
+    y: 8
+    name: Window-Lock
+    art: glyph_lock
+    companion: sefa
+    requires: [alg.variable_window, alg.fixed_window]
+    challenge: scn.glyph_colonnade
+    lines: ["Another glyph-lock, this one carved with a sliding window that never quite fits.",
+            "Sefa: \"Someone wrote this procedure in a hurry. One line is wrong. Find it, and the lock is ours.\""]
+    cleared_lines: ["The window glyph slides one column wider, and the lock falls open.", "Sefa: \"From lo to hi, inclusive. Plus one. It's ALWAYS plus one.\""]
+  - type: gate
+    id: engine_gate
+    x: 11
+    y: 4
+    name: The Engine Gate
+    tiers: [alg.t1, alg.t2, alg.t3]
+    threshold: 0.8
+    lines: ["Fifteen brass dials ring the gate, each set to a principle of the Wastes so far.", "A dial clicks into place for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The dials align. Somewhere beyond the gate, enormous wheels begin to turn."]
+  - type: boss
+    id: mirage_engine
+    x: 17
+    y: 1
+    enemy: mirage_engine
+    taunt: "The Mirage Engine: \"Another reader. Another obvious procedure. Another TIMEOUT. Show me.\""
+  - type: savepoint
+    x: 9
+    y: 6
+  - type: sign
+    x: 12
+    y: 13
+    lines: ["\"Grow on the right. Shrink from the left.\"", "(carved into the first column)"]
+  - type: chest
+    id: tc_chest_a
+    x: 22
+    y: 7
+    item: tonic
+    qty: 3
+  - type: chest
+    id: tc_chest_b
+    x: 1
+    y: 11
+    item: lens
+    qty: 2
+warps:
+  - {x: 11, y: 13, to: sunken_bazaar, tx: 16, ty: 6, facing: down}

@@ -1,0 +1,86 @@
+# The Assay Works (DevOps, Tier 2: build and test): benches, gauges and a jammed sorting belt.
+id: assay_works
+name: The Assay Works
+label: "where everything is built and weighed"
+theme: works
+region: ops
+music: dungeon
+respawn_map: port_tallow
+layout: |
+  ########################
+  #...>......#...........#
+  #.##.##.##.#.##.##.##..#
+  #..........#...........#
+  #.##.##.##.#.##.##.##..#
+  #......................#
+  #..........#...........#
+  #.##.##.##.#.##.##.##..#
+  #############.##########
+  #......................#
+  #.###.###......###.###.#
+  #......................#
+  #.###.###......###.###.#
+  #...........<..........#
+  ########################
+start: {x: 12, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [drift_imp, flaky_wisp, slag_golem]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [ops.build.deps, ops.build.lockfiles, ops.build.make, ops.test.levels, ops.test.pytest,
+             ops.build.lint, ops.build.semver]
+npcs:
+  - id: fenn
+    name: Assayer Fenn
+    x: 22
+    y: 11
+    color: [220, 190, 160]
+    robe: [150, 110, 50]
+    action: quest
+    quest: fenn_scales
+objects:
+  - type: obstacle
+    id: works_conveyor
+    x: 13
+    y: 8
+    name: Jammed Sorting Belt
+    art: conveyor
+    companion: bryn
+    requires: [ops.build.make]
+    challenge: scn.works_conveyor
+    lines: ["The sorting belt has stopped dead across the doorway. Its controller's build failed this morning.",
+            "Bryn: \"Don't kick it. Run the build, read what it says, fix exactly that.\""]
+    cleared_lines: ["The controller builds, and the belt shudders back into motion, carrying its crates aside.",
+                    "Bryn: \"make told us which file it couldn't find. It usually does, if you read it.\""]
+  - type: gate
+    id: assay_gate
+    x: 11
+    y: 5
+    name: The Assay Gate
+    tiers: [ops.t1, ops.t2]
+    threshold: 0.8
+    lines: ["A brass gate with seventeen gauges, one for each art of recording, building and testing.", "A gauge swings to green for each concept you know well (Familiar or better)."]
+    cleared_lines: ["Every needle swings to green. The way to the Crate Yards opens."]
+  - type: savepoint
+    x: 15
+    y: 9
+  - type: sign
+    x: 10
+    y: 13
+    lines: ["\"If it only works on your machine, it doesn't work.\"", "(the Forgewrights' first rule, chalked on the wall)"]
+  - type: chest
+    id: aw_chest_a
+    x: 1
+    y: 9
+    item: tonic
+    qty: 3
+  - type: chest
+    id: aw_chest_b
+    x: 22
+    y: 1
+    item: lens
+    qty: 1
+warps:
+  - {x: 12, y: 13, to: ledger_docks, tx: 19, ty: 2, facing: down}
+  - {x: 4, y: 1, to: crate_yards, tx: 12, ty: 12, facing: up}

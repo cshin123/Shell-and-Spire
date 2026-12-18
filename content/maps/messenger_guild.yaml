@@ -1,0 +1,85 @@
+# The Messenger Guild (Systems Design, Tier 5): the Spire's post-house, where every letter waits its turn.
+id: messenger_guild
+name: The Messenger Guild
+label: "where every message is delivered at least once"
+theme: guild
+region: sd
+music: dungeon
+respawn_map: spire_lowtown
+layout: |
+  ######################
+  #.........#.........<#
+  #..#...#..#...#..#...#
+  #.........#..........#
+  #....................#
+  #..#...#..#...#..#...#
+  #.........#..........#
+  ######.###############
+  #....................#
+  #..#....#....#....#..#
+  #....................#
+  #.........>..........#
+  ######################
+start: {x: 10, y: 10, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [poison_letter, thundering_herd, double_courier]
+  group: [1, 2]
+  area: [1, 1, 20, 11]
+  concepts: [sd.queues, sd.pubsub, sd.kafka, sd.idempotency, sd.retries, sd.rate_limiting]
+npcs:
+  - id: wynn
+    name: Postmistress Wynn
+    x: 17
+    y: 10
+    color: [240, 215, 190]
+    robe: [170, 120, 60]
+    action: quest
+    quest: wynn_tokens
+objects:
+  - type: obstacle
+    id: guild_heap
+    x: 6
+    y: 7
+    name: Heap of Undelivered Letters
+    art: letter_heap
+    companion: ilias
+    requires: [sd.queues]
+    challenge: scn.guild_heap
+    lines: ["Letters are piled to the ceiling across the stair. More arrive every hour than the couriers can carry.",
+            "Ilias: \"The heap isn't the problem. The heap is just the queue telling us it's under-staffed.\""]
+    cleared_lines: ["New couriers stream out with full satchels. By evening the heap is a neat, shrinking pile.",
+                    "Ilias: \"Arrival rate, service rate. If one beats the other forever, no queue is big enough.\""]
+  - type: gate
+    id: guild_gate
+    x: 10
+    y: 4
+    name: The Seal Gate
+    tiers: [sd.t5]
+    threshold: 0.8
+    lines: ["Six wax seals hold the gate shut, each stamped with a rule of the post.",
+            "A seal softens for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The seals melt away. Beyond, a stair climbs to the Council of Nodes."]
+  - type: savepoint
+    x: 18
+    y: 8
+  - type: sign
+    x: 11
+    y: 10
+    lines: ["\"Every letter may arrive twice. Write your replies so that's harmless.\"",
+            "(the Guild's first rule, over the sorting tables)"]
+  - type: chest
+    id: mg_chest_a
+    x: 1
+    y: 1
+    item: potion
+    qty: 3
+  - type: chest
+    id: mg_chest_b
+    x: 20
+    y: 6
+    item: lens
+    qty: 2
+warps:
+  - {x: 10, y: 11, to: mirror_halls, tx: 19, ty: 1, facing: left}
+  - {x: 20, y: 1, to: council_of_nodes, tx: 10, ty: 10, facing: up}

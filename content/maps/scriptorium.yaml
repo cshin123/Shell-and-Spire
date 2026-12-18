@@ -1,0 +1,85 @@
+# The Scriptorium of the Wardens (Linux, Tier 5): where the Wardens wrote their spells down.
+id: scriptorium
+name: Scriptorium of the Wardens
+label: "/usr/local/bin"
+theme: scriptorium
+region: linux
+music: dungeon
+respawn_map: rootholm
+layout: |
+  ########################
+  #..........#.......>...#
+  #..##..##..#...........#
+  #..##..##..#..##...##..#
+  #......................#
+  #..##..##..#..##...##..#
+  #..##..##..#...........#
+  #..........#...........#
+  ###.####################
+  #......................#
+  #..##..##......##..##..#
+  #......................#
+  #..##..##......##..##..#
+  #..........<...........#
+  ########################
+start: {x: 11, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [wax_scribe, loop_leech, syntax_gargoyle]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [linux.script.basics, linux.script.vars, linux.script.exit_codes, linux.script.conditionals,
+             linux.script.loops, linux.script.functions, linux.script.strict, linux.script.cron]
+npcs:
+  - id: ottoline
+    name: Scribe Ottoline
+    x: 20
+    y: 11
+    color: [230, 200, 170]
+    robe: [150, 60, 60]
+    action: quest
+    quest: ottoline_ink
+objects:
+  - type: obstacle
+    id: script_door
+    x: 3
+    y: 8
+    name: Scripted Door
+    art: rune_door
+    companion: maren
+    requires: [linux.script.conditionals, linux.script.basics]
+    challenge: scn.scriptorium_door
+    lines: ["A door with no handle. Instead, a little script is painted on it, line by line.",
+            "Maren: \"The door runs this script, and opens if the script says so. Read what it checks for.\""]
+    cleared_lines: ["\"The door opens.\" And, obediently, it does.", "Maren: \"The script only asked two questions. Answer both and it's yours.\""]
+  - type: gate
+    id: scriptorium_gate
+    x: 11
+    y: 4
+    name: The Lectern Gate
+    tiers: [linux.t5]
+    threshold: 0.8
+    lines: ["Eight lecterns stand before the gate, each holding a scroll of the Wardens' scripting.", "A scroll unrolls for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The scrolls unroll together, and the lectern gate swings aside. Beyond, a stair climbs to the Keep."]
+  - type: savepoint
+    x: 9
+    y: 12
+  - type: sign
+    x: 12
+    y: 13
+    lines: ["\"#!/bin/bash\"", "(carved over the door: the first line of every spell)"]
+  - type: chest
+    id: sc_chest_a
+    x: 1
+    y: 1
+    item: scroll
+    qty: 2
+  - type: chest
+    id: sc_chest_b
+    x: 22
+    y: 7
+    item: tonic
+    qty: 2
+warps:
+  - {x: 11, y: 13, to: restless_barrows, tx: 16, ty: 6, facing: down}
+  - {x: 19, y: 1, to: keep_of_daemons, tx: 12, ty: 12, facing: up}

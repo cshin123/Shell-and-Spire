@@ -1,0 +1,35 @@
+- id: lost_packet
+  name: Lost Packet
+  concepts: [linux.net.reachability, linux.net.addresses, linux.net.firewall]
+  hp: 36
+  atk: 12
+  xp: 22
+  gold: 17
+  color: [120, 200, 230]
+  shape: wisp
+  riddle_chance: 0.5
+  flavor: It left for the far ridge three days ago and is still looking for a route.
+
+- id: port_squatter
+  name: Port Squatter
+  concepts: [linux.net.sockets, linux.net.http, linux.net.firewall]
+  hp: 40
+  atk: 12
+  xp: 22
+  gold: 17
+  color: [130, 140, 120]
+  shape: golem
+  riddle_chance: 0.5
+  flavor: It sat down on port 8080 years ago. Nobody remembers starting it.
+
+- id: stale_resolver
+  name: Stale Resolver
+  concepts: [linux.net.dns, linux.net.ssh, linux.net.http]
+  hp: 38
+  atk: 12
+  xp: 22
+  gold: 17
+  color: [150, 110, 170]
+  shape: shade
+  riddle_chance: 0.5
+  flavor: It answers every name with an address that was right once, a long time ago.

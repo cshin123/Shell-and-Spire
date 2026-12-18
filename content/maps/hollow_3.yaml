@@ -1,0 +1,69 @@
+id: hollow_3
+name: The Sealed Vaults
+label: /hollow/archive/vault
+theme: cave
+music: dungeon
+respawn_map: rootholm
+layout: |
+  ########################
+  #..........#.........>.#
+  #..........#...........#
+  #..##......#...........#
+  #..##..................#
+  #..........#############
+  #....##....#############
+  #....##....#############
+  #..........#############
+  #.##.......#############
+  #.##.......#############
+  #......##..#############
+  #......##..#############
+  #..........#############
+  #...<......#############
+  ########################
+start: {x: 4, y: 13, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [lockjaw_gargoyle, hollow_shade, burrow_mite]
+  group: [1, 2]
+  area: [1, 1, 10, 14]
+  concepts: [linux.fs.paths, linux.nav.ls, linux.files.remove, linux.view.files,
+             linux.perm.rwx, linux.perm.chmod_symbolic, linux.perm.chmod_octal]
+objects:
+  - type: gate
+    id: vault_gate
+    x: 11
+    y: 4
+    name: The Vault Gate
+    tiers: [linux.t1, linux.t2]
+    threshold: 0.8
+    lines: ["A great door with twelve sockets, one for each piece of Warden knowledge.", "Sockets glow for each concept you know well (Familiar or better)."]
+    cleared_lines: ["Enough sockets blaze with light. The Vault Gate swings open."]
+  - type: boss
+    id: gatekeeper
+    x: 17
+    y: 2
+    enemy: gatekeeper
+  - type: savepoint
+    x: 9
+    y: 13
+  - type: sign
+    x: 10
+    y: 5
+    lines: ["\"The vault judges not your strength, but what you truly KNOW.\"", "\"Knowledge settles over time. Return when your lessons have taken root.\""]
+  - type: chest
+    id: h3_chest_a
+    x: 1
+    y: 1
+    item: tonic
+    qty: 2
+warps:
+  - {x: 4, y: 14, to: hollow_2, tx: 3, ty: 3, facing: down}
+  - x: 21
+    y: 1
+    to: flowing_channels
+    tx: 4
+    ty: 12
+    facing: up
+    requires_flag: boss_gatekeeper_defeated
+    blocked_lines: ["The Gatekeeper's shadow still lies across the stair."]

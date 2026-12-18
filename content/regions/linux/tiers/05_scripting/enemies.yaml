@@ -1,0 +1,35 @@
+- id: wax_scribe
+  name: Wax Scribe
+  concepts: [linux.script.basics, linux.script.vars, linux.script.functions]
+  hp: 32
+  atk: 10
+  xp: 18
+  gold: 14
+  color: [236, 220, 180]
+  shape: candle
+  riddle_chance: 0.5
+  flavor: A candle that copies scripts by its own light, and quotes nothing.
+
+- id: loop_leech
+  name: Endless Loop
+  concepts: [linux.script.loops, linux.script.conditionals, linux.script.exit_codes]
+  hp: 34
+  atk: 10
+  xp: 18
+  gold: 14
+  color: [90, 170, 120]
+  shape: leech
+  riddle_chance: 0.5
+  flavor: "while true; do ... done. Nobody ever wrote the break."
+
+- id: syntax_gargoyle
+  name: Syntax Gargoyle
+  concepts: [linux.script.conditionals, linux.script.strict, linux.script.cron, linux.script.exit_codes]
+  hp: 34
+  atk: 11
+  xp: 19
+  gold: 15
+  color: [170, 140, 110]
+  shape: gargoyle
+  riddle_chance: 0.5
+  flavor: "It guards the Scriptorium and roars \"unary operator expected\" at anyone who forgets their quotes."

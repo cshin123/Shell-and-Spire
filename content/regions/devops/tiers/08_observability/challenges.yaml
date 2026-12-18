@@ -1,0 +1,321 @@
+# ---------- ops.obs.signals ----------
+- id: ops.obs.signals.001
+  concept: ops.obs.signals
+  type: mc
+  difficulty: 1
+  prompt: "Which golden signal is 'how full the service is': CPU, memory, queue length?"
+  options: ["Saturation", "Latency", "Traffic", "Errors"]
+  answer: 0
+  explanation: "Latency, traffic, errors, saturation. Saturation warns you before the others go wrong."
+
+- id: ops.obs.signals.002
+  concept: ops.obs.signals
+  type: mc
+  difficulty: 2
+  prompt: "Average latency is 120 ms, but users complain the site is slow. What should you look at?"
+  options: ["The p99 latency: the slowest 1% hide inside an average", "The CPU graph", "The number of servers", "Nothing: 120 ms is fast"]
+  answer: 0
+  explanation: "Averages hide tails. If p99 is 8 seconds, 1 request in 100 is painfully slow, and heavy users hit it often."
+
+- id: ops.obs.signals.003
+  concept: ops.obs.signals
+  type: mc
+  difficulty: 2
+  prompt: "Checkout is slow, and it calls five services. Which telemetry shows where the time goes?"
+  options: ["A trace of a slow request", "The error-rate metric", "The deploy log", "CPU on the checkout servers"]
+  answer: 0
+  explanation: "A trace breaks one request into spans, one per service call, each with its duration."
+
+- id: ops.obs.signals.004
+  concept: ops.obs.signals
+  type: multi
+  difficulty: 2
+  prompt: "Which of these are METRICS (numbers over time)?"
+  options: ["Requests per second", "p99 latency", "Error rate %", "\"ERROR TypeError in /weigh\"", "One request's path through five services"]
+  answers: ["Requests per second", "p99 latency", "Error rate %"]
+  explanation: "The quoted line is a log; the path is a trace."
+
+# ---------- ops.obs.slo ----------
+- id: ops.obs.slo.001
+  concept: ops.obs.slo
+  type: estimate
+  difficulty: 2
+  prompt: "The scales service promises 99.9% availability over 30 days. About how many minutes of downtime is that error budget?"
+  answer: 43
+  tolerance: 0.1
+  unit: minutes
+  explanation: "30 × 24 × 60 = 43,200 minutes; 0.1% of that is 43.2 minutes."
+
+- id: ops.obs.slo.002
+  concept: ops.obs.slo
+  type: estimate
+  difficulty: 2
+  prompt: "A 99% monthly SLO. About how many HOURS of downtime does its budget allow in 30 days?"
+  answer: 7.2
+  tolerance: 0.1
+  unit: hours
+  explanation: "1% of 720 hours is 7.2 hours. Each extra nine divides the budget by ten."
+
+- id: ops.obs.slo.003
+  concept: ops.obs.slo
+  type: mc
+  difficulty: 2
+  prompt: "Two weeks into the month, the ledger has used its whole error budget. What does the SLO policy say to do?"
+  options: ["Pause risky releases and spend effort on reliability until it recovers", "Nothing: budgets are guidelines", "Raise the SLO to 100%", "Turn off the alerts"]
+  answer: 0
+  explanation: "Budget spent means users have had all the unreliability they agreed to. Reliability work comes first."
+
+- id: ops.obs.slo.004
+  concept: ops.obs.slo
+  type: mc
+  difficulty: 1
+  prompt: "Why not set an SLO of 100%?"
+  options: ["It's impossible, and chasing it would stop all change", "It's too easy", "Monitoring can't measure 100%", "Users want failures"]
+  answer: 0
+  explanation: "Every change risks failure. A small budget is what lets you change things at all."
+
+- id: ops.obs.slo.005
+  concept: ops.obs.slo
+  type: fill
+  difficulty: 1
+  prompt: "The measure (like '% of requests under 300 ms') is the SLI; the target for it (like 99.9%) is the ___"
+  answers: ["SLO", "slo", "service level objective"]
+  explanation: "SLI is what you measure; SLO is the goal; an SLA is a contract with penalties."
+
+# ---------- ops.obs.alerts ----------
+- id: ops.obs.alerts.001
+  concept: ops.obs.alerts
+  type: mc
+  difficulty: 2
+  prompt: "Which alert should wake someone at 3am?"
+  options: ["Checkout error rate above 5% for 5 minutes", "CPU above 80% on one server", "Disk 60% full", "A deploy finished"]
+  answer: 0
+  explanation: "Page on symptoms users feel. Busy CPU and slow-filling disks are tickets for working hours, at most."
+
+- id: ops.obs.alerts.002
+  concept: ops.obs.alerts
+  type: mc
+  difficulty: 2
+  prompt: "The on-call gets 40 pages a week and most need no action. What happens next?"
+  options: ["People start ignoring pages, and miss the real one", "Reliability improves", "Nothing", "The SLO goes up"]
+  answer: 0
+  explanation: "Alert fatigue. Every alert must be urgent, real and actionable; delete or downgrade the rest."
+
+- id: ops.obs.alerts.003
+  concept: ops.obs.alerts
+  type: multi
+  difficulty: 2
+  prompt: "What makes a page useful to the person woken by it?"
+  options: ["It describes the user-facing symptom", "It links to a dashboard", "It links to a runbook of what to check and do", "It fires on any single failed request", "It repeats every minute until acknowledged, forever"]
+  answers: ["It describes the user-facing symptom", "It links to a dashboard", "It links to a runbook of what to check and do"]
+  explanation: "Context and next steps. A single failed request is noise; use a rate over a window."
+
+- id: ops.obs.alerts.004
+  concept: ops.obs.alerts
+  type: mc
+  difficulty: 3
+  prompt: "The error budget is burning 20× faster than sustainable this hour. Burning 1.2× this week. Which pages?"
+  options: ["The fast burn pages now; the slow burn makes a ticket", "Both page", "Neither: averages are fine", "Only the slow burn"]
+  answer: 0
+  explanation: "A fast burn spends the month's budget in hours: urgent. A slow one needs attention, but not at 3am."
+
+# ---------- ops.obs.dashboards (triage) ----------
+- id: ops.obs.dashboards.001
+  concept: ops.obs.dashboards
+  type: mc
+  difficulty: 2
+  prompt: "The Lighthouse's scales service started failing. What's the most likely cause?"
+  dashboard:
+    start: "13:40"
+    series:
+      - {name: "5xx %", values: {n: 30, base: 0.3, noise: 0.3, at: {14: 7.5}}, warn: 2, unit: "%"}
+      - {name: "p99 ms", values: {n: 30, base: 140, noise: 0.08}}
+      - {name: "req/s", values: {n: 30, base: 220, noise: 0.06}}
+    events:
+      - {at: 6, text: "flag weekend_rates on"}
+      - {at: 14, text: "deploy scales 1.4.0"}
+    logs: ["13:54:02 INFO scales 1.4.0 started", "13:54:09 ERROR /weigh TypeError: unsupported operand", "13:54:11 ERROR /weigh TypeError: unsupported operand"]
+  options: ["The scales 1.4.0 deploy", "The weekend_rates flag", "Too much traffic", "The database is slow"]
+  answer: 0
+  explanation: "Errors jump at the very minute of the deploy; traffic and latency are flat; the logs show a TypeError from 1.4.0. Roll it back."
+
+- id: ops.obs.dashboards.002
+  concept: ops.obs.dashboards
+  type: mc
+  difficulty: 2
+  prompt: "Latency climbed all afternoon. What's going on?"
+  dashboard:
+    start: "15:00"
+    series:
+      - {name: "p99 ms", values: {n: 30, base: 150, noise: 0.05, ramp: {8: 1900}}, warn: 800, unit: ""}
+      - {name: "req/s", values: {n: 30, base: 200, noise: 0.05, ramp: {8: 520}}}
+      - {name: "CPU %", values: {n: 30, base: 45, noise: 0.05, ramp: {8: 98}}, warn: 85, unit: "%"}
+    events: []
+    logs: ["15:24:40 WARN worker pool exhausted, queueing request", "15:25:02 WARN worker pool exhausted, queueing request"]
+  options: ["Traffic outgrew capacity: add replicas", "A bad deploy", "A bug in the latest flag", "The network is down"]
+  answer: 0
+  explanation: "Nothing changed; traffic and CPU rose together and latency followed. Saturation: scale out (and check the autoscaler's max)."
+
+- id: ops.obs.dashboards.003
+  concept: ops.obs.dashboards
+  type: mc
+  difficulty: 3
+  prompt: "The ledger has crashed twice this morning, with no deploy since yesterday. Why?"
+  dashboard:
+    start: "08:00"
+    step: 10
+    series:
+      - {name: "memory MB", values: [210, 260, 310, 360, 410, 460, 505, 120, 170, 220, 270, 320, 370, 420, 470, 510, 125, 175, 225, 275, 325, 375, 425, 475], warn: 480}
+      - {name: "restarts", values: [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2]}
+    events: []
+    logs: ["09:10:04 container ledger OOMKilled (limit 512Mi)", "10:30:11 container ledger OOMKilled (limit 512Mi)"]
+  options: ["A memory leak: it grows until the limit kills it", "Too much traffic at 9am", "A cron job restarts it", "The disk is full"]
+  answer: 0
+  explanation: "Memory climbs steadily, drops to the start at each restart, and the logs say OOMKilled. A leak: a bigger limit only delays it."
+
+- id: ops.obs.dashboards.004
+  concept: ops.obs.dashboards
+  type: mc
+  difficulty: 2
+  prompt: "Errors spiked at 11:20. Which change should you undo first?"
+  dashboard:
+    start: "11:00"
+    series:
+      - {name: "5xx %", values: {n: 30, base: 0.2, noise: 0.4, at: {20: 18}}, warn: 2, unit: "%"}
+      - {name: "req/s", values: {n: 30, base: 300, noise: 0.05}}
+    events:
+      - {at: 5, text: "deploy tides 2.3.1"}
+      - {at: 20, text: "config: DB_POOL_SIZE 20 -> 2"}
+      - {at: 26, text: "deploy charts 1.0.9"}
+    logs: ["11:20:14 ERROR timeout waiting for a database connection (pool size 2)"]
+  options: ["The DB_POOL_SIZE config change", "The tides 2.3.1 deploy", "The charts 1.0.9 deploy", "None: it's traffic"]
+  answer: 0
+  explanation: "The jump lines up with the config change, and the logs name the connection pool. Config changes cause incidents too."
+
+- id: ops.obs.dashboards.005
+  concept: ops.obs.dashboards
+  type: mc
+  difficulty: 1
+  prompt: "In an incident, what do you look for first on the dashboard?"
+  options: ["When it started, and what changed just before", "The prettiest graph", "Last month's averages", "The CPU of the dashboard server"]
+  answer: 0
+  explanation: "Start time plus recent changes finds most causes in minutes."
+
+# ---------- ops.obs.logs ----------
+- id: ops.obs.logs.001
+  concept: ops.obs.logs
+  type: shell
+  difficulty: 2
+  prompt: "How many error lines are in /var/log/scales/app.log? Count them."
+  setup:
+    files:
+      /var/log/scales/app.log: "t=14:01 level=info route=/health status=200\nt=14:01 level=error route=/weigh status=500 req=a11\nt=14:02 level=info route=/weigh status=200\nt=14:02 level=error route=/weigh status=500 req=a12\nt=14:03 level=warn route=/convert status=200 slow=1\nt=14:03 level=error route=/convert status=500 req=a13\nt=14:04 level=info route=/health status=200\nt=14:04 level=error route=/weigh status=500 req=a14\n"
+  check:
+    output_equals: "4"
+  accepted_examples: ["grep -c 'level=error' /var/log/scales/app.log", "grep 'level=error' /var/log/scales/app.log | wc -l"]
+  explanation: "grep -c counts matching lines (or pipe to wc -l). Search for the field, level=error, not just 'error'."
+
+- id: ops.obs.logs.002
+  concept: ops.obs.logs
+  type: shell
+  difficulty: 3
+  prompt: "Which routes are failing, and how often? Count the status=500 lines in app.log by route."
+  setup:
+    cwd: /var/log/scales
+    files:
+      /var/log/scales/app.log: "t=14:01 level=info route=/health status=200\nt=14:01 level=error route=/weigh status=500 req=a11\nt=14:02 level=info route=/weigh status=200\nt=14:02 level=error route=/weigh status=500 req=a12\nt=14:03 level=warn route=/convert status=200 slow=1\nt=14:03 level=error route=/convert status=500 req=a13\nt=14:04 level=info route=/health status=200\nt=14:04 level=error route=/weigh status=500 req=a14\n"
+  check:
+    output_contains: ["3 route=/weigh", "1 route=/convert"]
+  accepted_examples: ["grep 'status=500' app.log | grep -o 'route=[^ ]*' | sort | uniq -c", "grep status=500 app.log | awk '{print $3}' | sort | uniq -c"]
+  explanation: "Pull out the field, sort, uniq -c: the classic count-by-something pipeline. /weigh is most of it."
+
+- id: ops.obs.logs.003
+  concept: ops.obs.logs
+  type: shell
+  difficulty: 2
+  prompt: |
+    A user's failed weigh-in had request id 7c41. Show every line about that request, across ALL the .log
+    files in /var/log/harbour (gateway, scales and ledger).
+  setup:
+    cwd: /var/log/harbour
+    files:
+      /var/log/harbour/gateway.log: "req=7c40 POST /weigh -> scales 200 31ms\nreq=7c41 POST /weigh -> scales 502 3004ms\nreq=7c42 GET /health 200 2ms\n"
+      /var/log/harbour/scales.log: "req=7c40 weigh ok\nreq=7c41 calling ledger...\nreq=7c41 ledger timeout after 3000ms\n"
+      /var/log/harbour/ledger.log: "req=7c40 write ok 12ms\nreq=7c41 waiting for lock on account 88\n"
+  check:
+    output_contains: ["gateway.log:req=7c41", "scales.log:req=7c41 ledger timeout", "ledger.log:req=7c41 waiting for lock"]
+  accepted_examples: ["grep 'req=7c41' *.log", "grep 7c41 *.log"]
+  explanation: "One id, three services: the gateway saw a 502, scales timed out waiting for the ledger, the ledger was stuck on a lock. That's what a correlation id is for."
+
+- id: ops.obs.logs.004
+  concept: ops.obs.logs
+  type: mc
+  difficulty: 1
+  prompt: "Which of these should NEVER be written to logs?"
+  options: ["A user's password", "The request's route", "The response status", "How long it took"]
+  answer: 0
+  explanation: "Logs are copied, shipped and kept for months, and read by many people. No passwords, tokens or full card numbers."
+
+# ---------- ops.obs.incident ----------
+- id: ops.obs.incident.001
+  concept: ops.obs.incident
+  type: order
+  difficulty: 2
+  prompt: "Put an incident's phases in order."
+  items: ["Detect: an alert fires", "Declare it and name an incident commander", "Mitigate: stop the harm", "Resolve: users are fine again", "Write the blameless post-mortem"]
+  explanation: "Detect, declare, mitigate, resolve, learn. Communication runs through all of them."
+
+- id: ops.obs.incident.002
+  concept: ops.obs.incident
+  type: mc
+  difficulty: 2
+  prompt: "Checkout is down. You suspect the 14:00 deploy but don't know why it breaks. Best next step?"
+  options: ["Roll back now; find the reason afterwards", "Debug the code until you understand it", "Wait for more data", "Restart every server, one at a time"]
+  answer: 0
+  explanation: "Mitigate first. A rollback in minutes beats a perfect diagnosis while users can't pay."
+
+- id: ops.obs.incident.003
+  concept: ops.obs.incident
+  type: mc
+  difficulty: 2
+  prompt: "What does the incident commander do?"
+  options: ["Coordinates: decides, assigns work, keeps everyone informed", "Fixes the bug personally", "Writes the post-mortem during the incident", "Finds out who caused it"]
+  answer: 0
+  explanation: "The commander keeps the response organised so the investigators can focus."
+
+- id: ops.obs.incident.004
+  concept: ops.obs.incident
+  type: mc
+  difficulty: 1
+  prompt: "Forty minutes in, there's no fix and nothing new to say. What should the status update be?"
+  options: ["Still investigating, what's known, next update in 30 minutes", "Nothing until it's fixed", "A guess at the cause", "Blame the cloud provider"]
+  answer: 0
+  explanation: "Regular updates, even without news, stop everyone else interrupting the responders to ask."
+
+# ---------- ops.obs.postmortem ----------
+- id: ops.obs.postmortem.001
+  concept: ops.obs.postmortem
+  type: mc
+  difficulty: 2
+  prompt: "Which is the most useful post-mortem action item?"
+  options: ["Make the deploy script refuse to run against prod without a confirmation and a dry run", "Odo should be more careful", "Everyone re-read the wiki", "Have fewer incidents"]
+  answer: 0
+  explanation: "Fix the system that let it happen: specific, ownable, checkable. 'Be careful' changes nothing."
+
+- id: ops.obs.postmortem.002
+  concept: ops.obs.postmortem
+  type: multi
+  difficulty: 2
+  prompt: "What belongs in a post-mortem?"
+  options: ["A timeline", "The impact: who, how badly, how long", "Why it wasn't caught sooner", "Action items with owners and dates", "Who to blame"]
+  answers: ["A timeline", "The impact: who, how badly, how long", "Why it wasn't caught sooner", "Action items with owners and dates"]
+  explanation: "Blameless: people acted reasonably with what they knew. Look for the gaps in the system."
+
+- id: ops.obs.postmortem.003
+  concept: ops.obs.postmortem
+  type: mc
+  difficulty: 2
+  prompt: "Why are post-mortems blameless?"
+  options: ["So people tell the full truth, and the fixes target the system", "To be kind, even if it hides the cause", "Because nobody causes incidents", "It's a legal requirement"]
+  answer: 0
+  explanation: "If honesty gets punished, people hide what happened, and the same gap bites again."

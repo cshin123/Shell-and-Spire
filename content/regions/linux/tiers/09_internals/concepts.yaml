@@ -1,0 +1,163 @@
+- id: linux.kern.syscalls
+  name: System Calls and strace
+  summary: "Programs ask the kernel for everything through system calls. strace shows each call and how it ended."
+  lesson: |
+    A program can't touch a disk, a network card or another process by
+    itself. It asks the KERNEL, through a SYSTEM CALL:
+      openat   open a file          read / write   move bytes
+      execve   run a program        connect/bind   network
+      clone    make a process       exit_group     finish
+
+    strace prints every system call a program makes:
+
+      strace ./lanternd
+      openat(AT_FDCWD, "/etc/lantern.conf", O_RDONLY) = -1 ENOENT (No such file or directory)
+
+    The part after = is the RESULT: a number (success), or -1 and an
+    error name:
+      ENOENT   no such file          EACCES   permission denied
+      EADDRINUSE  port taken         ECONNREFUSED  nothing listening
+      EMFILE   too many open files   ENOSPC   no space left
+
+    That's how you find WHICH file a program wanted when it only says
+    "error: config not found".
+
+      strace -e trace=file CMD      only file-related calls
+      strace -e trace=network CMD   only network calls
+      strace -c CMD                 a summary: count of each call
+      strace -f CMD                 follow child processes too
+      sudo strace -p 4242           attach to a running process
+
+    strace writes to stderr; strace -o trace.txt saves it to a file.
+
+- id: linux.kern.procfs
+  name: /proc, /sys and sysctl
+  summary: "/proc and /sys are windows into the kernel, made of files. sysctl reads and sets kernel parameters."
+  lesson: |
+    /proc isn't on any disk: the kernel makes up its files when you
+    read them.
+
+      /proc/PID/           one folder per process
+        cmdline  status  environ  limits  cgroup
+        fd/      a symlink for every open file descriptor
+      /proc/meminfo   /proc/cpuinfo   /proc/loadavg   /proc/mounts
+      /proc/self      the process reading it (try ls -l /proc/self)
+
+    /sys shows devices and drivers: /sys/class/net/eth0/operstate,
+    /sys/block/sda/size, /sys/fs/cgroup/...
+
+    /proc/sys holds KERNEL PARAMETERS. sysctl is the friendly way:
+      sysctl net.ipv4.ip_forward            read  (= /proc/sys/net/ipv4/ip_forward)
+      sudo sysctl -w net.ipv4.ip_forward=1  set, until the next reboot
+
+    To keep a setting after reboot, put it in a file:
+      /etc/sysctl.d/99-router.conf:  net.ipv4.ip_forward = 1
+      sudo sysctl --system      (or sysctl -p FILE) applies the files now
+
+- id: linux.kern.fds
+  name: File Descriptors and Limits
+  summary: "Every open file, socket or pipe is a numbered file descriptor. Each process may hold only so many: ulimit -n."
+  lesson: |
+    When a process opens something, the kernel gives it a FILE
+    DESCRIPTOR: a small number.
+      0 stdin     1 stdout     2 stderr     3, 4, 5... whatever it opens
+    (That's why 2>&1 means "send fd 2 where fd 1 goes".)
+
+    Files, sockets, pipes: all are file descriptors.
+
+      ls -l /proc/4242/fd       what process 4242 has open
+      lsof -p 4242              the same, with more detail
+      lsof -i :8080             who has port 8080 open
+      lsof /mnt/archive         who's using that mount
+      sudo lsof +L1             deleted files still held open
+
+    LIMITS: a process may open only so many files.
+      ulimit -n                 this shell's soft limit (often 1024)
+      ulimit -Hn                the hard limit (the ceiling)
+      ulimit -n 4096            raise the soft limit up to the hard one
+    "Too many open files" (EMFILE) = the limit was hit. A busy server
+    with thousands of connections needs more. For a service, set
+    LimitNOFILE= in its systemd unit; for logins, /etc/security/limits.conf.
+
+    A number that only ever GROWS in ls /proc/PID/fd | wc -l is a leak.
+
+- id: linux.kern.isolation
+  name: Namespaces and cgroups
+  summary: "Namespaces control what a process can SEE; cgroups control how much it can USE. Together they make containers."
+  lesson: |
+    A container is just a process the kernel isolates with two features.
+
+    NAMESPACES: each gives a process its own view of something.
+      pid     its own process numbers (it sees itself as PID 1)
+      net     its own interfaces, IPs, ports and routes
+      mnt     its own mount table (its own /)
+      uts     its own hostname
+      ipc     its own shared memory
+      user    its own user ids (root inside, nobody outside)
+    lsns lists them; nsenter -t PID -n runs a command inside one.
+
+    CGROUPS (control groups): limits and accounting for a group of
+    processes, as files under /sys/fs/cgroup:
+      memory.max     the most RAM it may use; above it, the OOM killer strikes
+      cpu.max        "50000 100000" = half a CPU
+      pids.max       how many processes it may have
+      memory.events  how often it hit the limit (oom_kill 3)
+
+    systemd puts every service in its own cgroup: MemoryMax=, CPUQuota=
+    in a unit file set these. docker run --memory 256m does the same.
+    cat /proc/PID/cgroup tells you which cgroup a process lives in.
+
+- id: linux.kern.perf
+  name: Performance Triage
+  summary: "The USE method: for every resource, check Utilization, Saturation and Errors. vmstat, iostat, free and uptime."
+  lesson: |
+    "The server is slow." Don't guess: walk the USE METHOD.
+    For every resource (CPU, memory, disk, network) check:
+      UTILIZATION  how busy it is (CPU 95%, disk %util 99)
+      SATURATION   work WAITING for it (run queue, swapping, I/O queue)
+      ERRORS       failures (dmesg, I/O errors, dropped packets)
+
+    The first 60 seconds:
+      uptime         load average: 1, 5, 15 minutes. Compare to the CPU count:
+                     load 8 on 4 CPUs = twice as much work as CPUs
+      dmesg -T | tail    kernel errors: OOM kills, disk errors
+      vmstat 1       r = runnable (CPU queue), b = blocked on I/O,
+                     si/so = swapping in/out (memory pressure!),
+                     us/sy/id/wa = user, system, idle, I/O wait
+      iostat -x 1    per disk: %util and await (ms per I/O)
+      free -h        "available" is the real free memory: Linux uses
+                     spare RAM as cache and hands it back when asked
+      top / htop     which process
+
+    Reading them:
+      high us, r > CPUs        CPU-bound: a busy process
+      high wa, b > 0           waiting on disk: iostat shows which one
+      si/so not 0              out of memory, swapping: slow everything
+      "Out of memory: Killed process" in dmesg: the OOM killer ran
+
+- id: linux.kern.hardening
+  name: Hardening
+  summary: "Shrink what an attacker can reach: key-only SSH, no root login, firewall, updates, and MAC (SELinux/AppArmor)."
+  lesson: |
+    SSH is the front door. In /etc/ssh/sshd_config:
+      PermitRootLogin no           log in as yourself, then sudo
+      PasswordAuthentication no    keys only: no password guessing
+      PubkeyAuthentication yes
+      AllowUsers wren hero         only these accounts may log in
+      MaxAuthTries 3
+    sshd uses the FIRST value it finds for each setting, so a later
+    duplicate line does nothing. Check before restarting:
+      sudo sshd -t      test the config (a broken one locks you out)
+      sudo sshd -T      print the settings it would really use
+      sudo systemctl reload ssh
+    Keep your current session open until a NEW login works.
+
+    MANDATORY ACCESS CONTROL: rules on top of normal permissions,
+    so even a hacked root process is boxed in.
+      SELinux (Fedora/RHEL): getenforce → Enforcing / Permissive / Disabled
+        Denials are logged as AVC in /var/log/audit/audit.log.
+        Fix the LABEL (restorecon, semanage), don't just disable it.
+      AppArmor (Ubuntu/Debian): per-program profiles. aa-status.
+
+    The rest: least privilege, a firewall that denies by default,
+    unattended security updates, and no services you don't need.

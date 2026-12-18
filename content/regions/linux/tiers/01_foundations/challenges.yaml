@@ -1,0 +1,315 @@
+# Challenge types:
+#   mc    - multiple choice: options + answer (index or text) + optional wrong_explanations
+#   fill  - type an answer: answers (list of accepted), optional wrong_explanations
+#   order - put items in order: items listed in the CORRECT order (shown shuffled)
+#   shell - type a command in the simulated shell: setup + check + accepted_examples
+# Every challenge needs an explanation. A hint is optional (costs a Man-Page Scroll or Focus).
+
+# ---------- linux.fs.hierarchy (3) ----------
+- id: linux.fs.hierarchy.001
+  concept: linux.fs.hierarchy
+  type: mc
+  difficulty: 1
+  prompt: Where does Linux keep system-wide configuration files?
+  options: [/etc, /var, /usr, /home]
+  answer: 0
+  wrong_explanations:
+    /var: /var holds data that changes, like logs and caches, not config.
+    /usr: /usr holds installed programs and libraries.
+    /home: /home holds each user's personal files.
+  explanation: /etc holds system-wide configuration, like /etc/hostname and /etc/passwd. Most of it is plain text you can read.
+  hint: "Think: \"et cetera\": the settings for everything else."
+
+- id: linux.fs.hierarchy.002
+  concept: linux.fs.hierarchy
+  type: mc
+  difficulty: 1
+  prompt: A service is misbehaving. Which directory is the first place to look for its logs?
+  options: [/var/log, /etc/log, /tmp, /usr/log]
+  answer: 0
+  wrong_explanations:
+    /etc/log: /etc is for configuration. Logs change constantly, so they live under /var.
+    /tmp: /tmp is for temporary scratch files and may be wiped at reboot.
+    /usr/log: /usr holds programs, not changing data.
+  explanation: /var holds "variable" data that changes as the system runs. Logs live in /var/log.
+  hint: Logs change all the time. Which directory holds data that varies?
+
+- id: linux.fs.hierarchy.003
+  concept: linux.fs.hierarchy
+  type: fill
+  difficulty: 1
+  prompt: The very top of the Linux filesystem tree is written as a single character. Which one?
+  answers: ["/"]
+  wrong_explanations:
+    "\\": Backslash is the Windows separator. Linux uses forward slashes.
+    "~": ~ is your home directory (/home/hero), not the top of the tree.
+    "C:": Linux has no drive letters. Everything hangs from one tree.
+  explanation: The root of the tree is "/". Every absolute path starts with it.
+
+# ---------- linux.fs.paths (3) ----------
+- id: linux.fs.paths.001
+  concept: linux.fs.paths
+  type: mc
+  difficulty: 1
+  prompt: Which of these is an ABSOLUTE path?
+  options: [/home/hero/maps, maps/old.txt, ../notes.txt, ./run.sh]
+  answer: 0
+  wrong_explanations:
+    maps/old.txt: No leading slash, so it's relative to where you stand.
+    ../notes.txt: .. means "the parent of where I am", so it's relative.
+    ./run.sh: . means "this directory", so it's relative.
+  explanation: Absolute paths start with / and mean the same thing from anywhere. Everything else is relative to your current directory.
+
+- id: linux.fs.paths.002
+  concept: linux.fs.paths
+  type: fill
+  difficulty: 2
+  prompt: You stand in /home/hero/maps/old. Write the RELATIVE path to /home/hero/notes.txt
+  answers: ["../../notes.txt", "./../../notes.txt"]
+  wrong_explanations:
+    "../notes.txt": One .. takes you to /home/hero/maps. You need to go up twice.
+    "~/notes.txt": That works, but ~ is a shortcut to an absolute path. This asks for a relative one.
+    "/home/hero/notes.txt": That's the absolute path. Use .. to climb instead.
+  explanation: From /home/hero/maps/old, the first .. is /home/hero/maps and the second is /home/hero. Then add notes.txt.
+  hint: Each .. climbs one level. How many levels up is /home/hero?
+
+- id: linux.fs.paths.003
+  concept: linux.fs.paths
+  type: shell
+  difficulty: 2
+  prompt: You stand in /home/hero/maps/north. Using a RELATIVE path, move into /home/hero/maps/south.
+  setup:
+    cwd: /home/hero/maps/north
+    dirs: [/home/hero/maps/north, /home/hero/maps/south]
+  check:
+    cwd: /home/hero/maps/south
+  accepted_examples: ["cd ../south"]
+  explanation: ".. takes you up to /home/hero/maps, then south goes down into the sibling folder: cd ../south"
+  hint: Go up one level, then down into south, all in one path.
+
+# ---------- linux.nav.pwd_cd (2) ----------
+- id: linux.nav.pwd_cd.001
+  concept: linux.nav.pwd_cd
+  type: shell
+  difficulty: 1
+  prompt: Travel to the directory where the realm keeps its logs.
+  setup:
+    cwd: /home/hero
+  check:
+    cwd: /var/log
+  accepted_examples: ["cd /var/log"]
+  explanation: "cd with an absolute path works from anywhere: cd /var/log"
+  hint: Logs live in /var/log. Use cd with an absolute path.
+
+- id: linux.nav.pwd_cd.002
+  concept: linux.nav.pwd_cd
+  type: mc
+  difficulty: 1
+  prompt: You type `cd` with no argument at all. Where do you end up?
+  options: ["Your home directory (~)", "The root directory (/)", "Nowhere: it prints an error", "The previous directory"]
+  answer: 0
+  wrong_explanations:
+    "The root directory (/)": cd / takes you to root. A bare cd goes home.
+    "Nowhere: it prints an error": A bare cd is valid and very common.
+    "The previous directory": That's cd - (cd dash).
+  explanation: With no argument, cd goes to your home directory, the same as cd ~. It's the fastest way home from anywhere.
+
+# ---------- linux.nav.ls (2) ----------
+- id: linux.nav.ls.001
+  concept: linux.nav.ls
+  type: fill
+  difficulty: 1
+  prompt: "Complete the command to list ALL files, including hidden ones:  ls ___"
+  answers: ["-a", "-la", "-al", "-A"]
+  wrong_explanations:
+    "-l": -l shows details (long format) but still hides dot-files.
+    "-h": -h makes sizes human-readable (with -l). It doesn't show hidden files.
+  explanation: Hidden files start with a dot (.bashrc). ls -a ("all") shows them, plus . and ..
+  hint: The flag is the first letter of "all".
+
+- id: linux.nav.ls.002
+  concept: linux.nav.ls
+  type: mc
+  difficulty: 2
+  prompt: "Here is one line of `ls -l` output. What is it describing?"
+  code: "drwxr-x---  hero  wardens  4096  ledgers"
+  options: ["A directory owned by hero, group wardens", "A file owned by wardens", "A hidden file named ledgers", "A link to the hero's home"]
+  answer: 0
+  wrong_explanations:
+    "A file owned by wardens": The first character is 'd', so it's a directory. The owner is the first name (hero) and the group is the second (wardens).
+    "A hidden file named ledgers": Hidden names start with a dot. 'ledgers' doesn't.
+    "A link to the hero's home": Links show as 'l' in the first column.
+  explanation: "The first character is the type: d is a directory, - is a file, l is a link. After the permissions come the owner (hero), group (wardens), size and name."
+
+# ---------- linux.files.create (3) ----------
+- id: linux.files.create.001
+  concept: linux.files.create
+  type: shell
+  difficulty: 2
+  prompt: Create the nested path logs/2026/dec inside your home, in ONE command. None of the folders exist yet.
+  setup:
+    cwd: /home/hero
+  check:
+    is_dir: [/home/hero/logs/2026/dec]
+  accepted_examples: ["mkdir -p logs/2026/dec"]
+  explanation: "mkdir -p creates every missing parent along the way: mkdir -p logs/2026/dec"
+  hint: Plain mkdir fails if the parents don't exist. There's a flag for "parents".
+
+- id: linux.files.create.002
+  concept: linux.files.create
+  type: shell
+  difficulty: 1
+  prompt: Create an empty file named quest.txt in your current directory.
+  setup:
+    cwd: /home/hero
+  check:
+    is_file: [/home/hero/quest.txt]
+  accepted_examples: ["touch quest.txt"]
+  explanation: "touch quest.txt creates an empty file (or updates the timestamp if it exists)."
+  hint: The command's name sounds like what you do to a file to bring it into being.
+
+- id: linux.files.create.003
+  concept: linux.files.create
+  type: mc
+  difficulty: 1
+  prompt: "`mkdir reports/q4` fails with \"No such file or directory\". Why?"
+  options: ["The parent folder reports doesn't exist yet", "q4 already exists", "You must use touch for folders", "mkdir can't create folders inside folders"]
+  answer: 0
+  wrong_explanations:
+    q4 already exists: That gives a different error, "File exists".
+    You must use touch for folders: touch makes files. mkdir makes directories.
+    mkdir can't create folders inside folders: It can, if the parent exists, or with -p.
+  explanation: Without -p, mkdir only creates the last part of the path, so reports/ must already exist. mkdir -p reports/q4 creates both.
+
+# ---------- linux.files.copy_move (3) ----------
+- id: linux.files.copy_move.001
+  concept: linux.files.copy_move
+  type: shell
+  difficulty: 1
+  prompt: Rename the file draft.txt to final.txt.
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/draft.txt: "The Lattice was sundered in the age of ash.\n"
+  check:
+    is_file: [/home/hero/final.txt]
+    absent: [/home/hero/draft.txt]
+    content:
+      /home/hero/final.txt: Lattice
+  accepted_examples: ["mv draft.txt final.txt"]
+  explanation: "Linux has no rename command. mv renames: mv draft.txt final.txt"
+  hint: Renaming is just moving a file to a new name.
+
+- id: linux.files.copy_move.002
+  concept: linux.files.copy_move
+  type: shell
+  difficulty: 2
+  prompt: Make a full copy of the directory maps (and everything in it) named maps_backup.
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/maps/north.txt: "North: the Hollow Directory\n"
+      /home/hero/maps/south.txt: "South: the Spire\n"
+  check:
+    is_dir: [/home/hero/maps_backup, /home/hero/maps]
+    is_file: [/home/hero/maps_backup/north.txt, /home/hero/maps_backup/south.txt]
+  accepted_examples: ["cp -r maps maps_backup"]
+  explanation: "cp needs -r (recursive) to copy a directory: cp -r maps maps_backup"
+  hint: Directories need a "recursive" copy.
+
+- id: linux.files.copy_move.003
+  concept: linux.files.copy_move
+  type: mc
+  difficulty: 1
+  prompt: "What does `mv a.txt b.txt notes/` do, if notes is a directory?"
+  options: ["Moves both files into notes/", "Renames a.txt to b.txt", "Fails: mv takes only two arguments", "Copies both files into notes/"]
+  answer: 0
+  wrong_explanations:
+    Renames a.txt to b.txt: With three or more arguments, the last one is the destination directory.
+    "Fails: mv takes only two arguments": mv accepts many sources when the destination is a directory.
+    Copies both files into notes/: mv moves, so the originals are gone. cp copies.
+  explanation: When the last argument is a directory, mv (and cp) move every earlier argument into it.
+
+# ---------- linux.files.remove (2) ----------
+- id: linux.files.remove.001
+  concept: linux.files.remove
+  type: mc
+  difficulty: 1
+  prompt: "`rm old_maps` prints \"cannot remove 'old_maps': Is a directory\". What removes it AND its contents?"
+  options: [rm -r old_maps, rmdir old_maps, rm -d old_maps, del old_maps]
+  answer: 0
+  wrong_explanations:
+    rmdir old_maps: rmdir only removes EMPTY directories.
+    rm -d old_maps: -d also only removes empty directories.
+    del old_maps: del is a Windows command.
+  explanation: rm -r (recursive) deletes a directory and everything inside it. There's no undo, so check the path first.
+
+- id: linux.files.remove.002
+  concept: linux.files.remove
+  type: shell
+  difficulty: 1
+  prompt: Delete the file cursed.txt. Leave blessed.txt alone.
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/cursed.txt: "whispers\n"
+      /home/hero/blessed.txt: "light\n"
+  check:
+    absent: [/home/hero/cursed.txt]
+    exists: [/home/hero/blessed.txt]
+  accepted_examples: ["rm cursed.txt"]
+  explanation: "rm cursed.txt deletes just that file. There's no recycle bin in the shell."
+
+# ---------- linux.view.files (3) ----------
+- id: linux.view.files.001
+  concept: linux.view.files
+  type: shell
+  difficulty: 2
+  prompt: The watch log is long. Show ONLY its last 3 lines (the newest entries). The file is watch.log.
+  setup:
+    cwd: /home/hero
+    files:
+      /home/hero/watch.log: "dawn: all quiet\nnoon: merchants arrive\ndusk: wolves heard\nnight: lantern out\nmidnight: shade sighted at the Hollow\nlate: gate sealed\n"
+  check:
+    output_equals: "night: lantern out\nmidnight: shade sighted at the Hollow\nlate: gate sealed"
+  accepted_examples: ["tail -n 3 watch.log", "tail -3 watch.log"]
+  explanation: "tail prints the end of a file. -n 3 picks how many lines: tail -n 3 watch.log"
+  hint: New log lines go at the END of the file.
+
+- id: linux.view.files.002
+  concept: linux.view.files
+  type: fill
+  difficulty: 1
+  prompt: "Complete the command to print the FIRST 5 lines of census.txt:  ___ -n 5 census.txt"
+  answers: [head]
+  wrong_explanations:
+    tail: tail shows the end of a file. You want the beginning.
+    cat: cat has no -n line limit. It prints everything (cat -n numbers lines instead).
+  explanation: head shows the start of a file (10 lines by default). head -n 5 census.txt shows 5.
+
+- id: linux.view.files.003
+  concept: linux.view.files
+  type: mc
+  difficulty: 1
+  prompt: You need to scroll and search through a 2 GB log file. Which is the best choice?
+  options: [less, cat, head, touch]
+  answer: 0
+  wrong_explanations:
+    cat: cat dumps all 2 GB to your screen at once. You can't scroll back or search.
+    head: head shows only the first lines.
+    touch: touch creates or updates a file. It doesn't show it.
+  explanation: less opens a file page by page without loading it all. Search with /word and quit with q.
+
+# ---------- linux.help.man (1) ----------
+- id: linux.help.man.001
+  concept: linux.help.man
+  type: mc
+  difficulty: 1
+  prompt: You forgot what the -p flag of mkdir does. What's the classic way to read mkdir's full manual?
+  options: [man mkdir, help mkdir, mkdir --manual, info --all]
+  answer: 0
+  wrong_explanations:
+    help mkdir: help covers shell builtins (like cd). mkdir is a separate program.
+    mkdir --manual: There is no --manual flag. Try --help for a short summary.
+    info --all: That's not how you look up one command.
+  explanation: man mkdir opens the manual page. Use space to page, / to search, q to quit. For a quick summary, try mkdir --help.

@@ -1,0 +1,35 @@
+- id: bloat_whale
+  name: Bloat Whale
+  concepts: [ops.ctr.layers, ops.ctr.multistage, ops.ctr.dockerfile]
+  hp: 56
+  atk: 14
+  xp: 28
+  gold: 22
+  color: [80, 120, 170]
+  shape: whale
+  riddle_chance: 0.5
+  flavor: 1.2 gigabytes of toolchain, swallowed whole, for a program that prints one line.
+
+- id: root_rat
+  name: Root Rat
+  concepts: [ops.ctr.secure, ops.ctr.run, ops.ctr.images]
+  hp: 46
+  atk: 15
+  xp: 27
+  gold: 22
+  color: [120, 100, 90]
+  shape: rat
+  riddle_chance: 0.5
+  flavor: It got in through a container running as root, and now it owns the whole crate.
+
+- id: latest_mimic
+  name: Latest Mimic
+  concepts: [ops.ctr.tags, ops.ctr.images, ops.ctr.compose]
+  hp: 50
+  atk: 14
+  xp: 27
+  gold: 23
+  color: [190, 150, 90]
+  shape: mimic
+  riddle_chance: 0.5
+  flavor: "\"I'm the latest!\" it says, every day, a different crate each time."

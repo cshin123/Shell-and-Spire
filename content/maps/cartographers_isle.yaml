@@ -1,0 +1,86 @@
+# The Cartographers' Isle (DevOps, Tier 6: infrastructure as code): every island drawn, and redrawn.
+id: cartographers_isle
+name: The Cartographers' Isle
+label: "where the isles are drawn before they're built"
+theme: charts
+region: ops
+music: dungeon
+respawn_map: port_tallow
+layout: |
+  ########################
+  #..........#.....>.....#
+  #.#.#.#.#..#...........#
+  #..........#..#.#.#.#..#
+  #.#.#.#.#..#...........#
+  #......................#
+  #.#.#.#.#..#..#.#.#.#..#
+  #..........#...........#
+  ##########.#############
+  #......................#
+  #..##..##......##..##..#
+  #......................#
+  #..##..##......##..##..#
+  #...........<..........#
+  ########################
+start: {x: 12, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [drift_wraith, plan_kraken, count_hydra]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [ops.iac.why, ops.iac.plan, ops.iac.state, ops.iac.replace, ops.iac.vars, ops.iac.modules,
+             ops.iac.review]
+npcs:
+  - id: venn
+    name: Cartographer Venn
+    x: 1
+    y: 11
+    color: [230, 210, 180]
+    robe: [60, 110, 90]
+    action: quest
+    quest: venn_buckets
+objects:
+  - type: obstacle
+    id: chart_table
+    x: 10
+    y: 8
+    name: The Disputed Chart
+    art: chart_table
+    companion: bryn
+    requires: [ops.iac.state, ops.iac.plan]
+    challenge: scn.chart_table
+    lines: ["A great chart table blocks the stair. The chart says the survey tower is small; the tower itself has been enlarged by hand.",
+            "Bryn: \"The chart is the truth here. Find what drifted, and put the world back the way it's written.\""]
+    cleared_lines: ["The tower shrinks back to what the chart says, and the table slides aside.",
+                    "Bryn: \"If you change it by hand, the next plan undoes it. Change the chart instead.\""]
+  - type: gate
+    id: chart_gate
+    x: 11
+    y: 5
+    name: The Survey Gate
+    tiers: [ops.t6]
+    threshold: 0.8
+    lines: ["Seven brass compasses are set in the gate, one for each art of drawing the world in code.", "A needle settles for each concept you know well (Familiar or better)."]
+    cleared_lines: ["Every needle points north. The gate opens on a causeway to the Hive Docks."]
+  - type: savepoint
+    x: 13
+    y: 11
+  - type: sign
+    x: 13
+    y: 13
+    lines: ["\"Read every plan. Especially the destroys.\"", "(a note pinned to the door, in Venn's hand)"]
+  - type: chest
+    id: ci_chest_a
+    x: 22
+    y: 13
+    item: potion
+    qty: 2
+  - type: chest
+    id: ci_chest_b
+    x: 1
+    y: 1
+    item: scroll
+    qty: 1
+warps:
+  - {x: 12, y: 13, to: shipwrights_slip, tx: 17, ty: 2, facing: down}
+  - {x: 17, y: 1, to: hive_docks, tx: 12, ty: 12, facing: up}
