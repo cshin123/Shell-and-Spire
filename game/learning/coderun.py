@@ -65,6 +65,10 @@ out = {"results": [], "printed": ""}
 printed = io.StringIO()
 real_stdout = sys.stdout
 ns = {"__name__": "__solution__"}
+pre = {}
+if spec.get("prelude"):
+    exec(compile(spec["prelude"], "<prelude>", "exec"), pre)
+    ns["Node"] = pre["Node"]
 try:
     code = compile(src, "<your code>", "exec")
     sys.stdout = printed
@@ -86,7 +90,10 @@ if "error" not in out:
             t0 = time.perf_counter()
             sys.stdout = printed
             try:
-                ret = fn(*args)
+                if pre:
+                    ret = pre["_invoke"](fn, args, spec["linked"], spec["linked_ret"])
+                else:
+                    ret = fn(*args)
                 sys.stdout = real_stdout
                 res = {"ok": True, "ret": _plain(ret), "args": _plain(args)}
             except RecursionError:
@@ -124,7 +131,8 @@ def python_cmd() -> list[str]:
     return [exe, "-I", "-X", "utf8"]
 
 
-def _run_child(code: str, func: str, tests: list[list[Any]], timeout: float) -> tuple[dict | None, bool]:
+def _run_child(code: str, func: str, tests: list[list[Any]], timeout: float,
+               p: Problem | None = None) -> tuple[dict | None, bool]:
     """Run the player's code on some tests. Returns (results, timed_out)."""
     with tempfile.TemporaryDirectory(prefix="cipher_") as d:
         with open(os.path.join(d, "user.py"), "w", encoding="utf-8") as f:
@@ -132,7 +140,11 @@ def _run_child(code: str, func: str, tests: list[list[Any]], timeout: float) -> 
         with open(os.path.join(d, "harness.py"), "w", encoding="utf-8") as f:
             f.write(HARNESS)
         with open(os.path.join(d, "tests.json"), "w", encoding="utf-8") as f:
-            json.dump({"func": func, "tests": tests}, f)
+            spec = {"func": func, "tests": tests}
+            if p is not None and (p.linked or p.linked_ret):
+                from .problems import LINKED_PRELUDE
+                spec.update(prelude=LINKED_PRELUDE, linked=list(p.linked), linked_ret=p.linked_ret)
+            json.dump(spec, f)
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         env = {k: v for k, v in os.environ.items() if k.upper() in ("SYSTEMROOT", "PATH", "TEMP", "TMP")}
         try:
@@ -169,7 +181,7 @@ def run(problem: Problem | str, code: str, seed: int | None = None) -> Verdict:
     large = p.large(rng) if p.large else None
     expected = [p.expected(c) for c in cases]
 
-    res, timed_out = _run_child(code, p.func, [plain(c) for c in cases], timeout=6.0)
+    res, timed_out = _run_child(code, p.func, [plain(c) for c in cases], timeout=6.0, p=p)
     if timed_out:
         return Verdict(False, "Your code ran for more than 6 seconds on the small tests.",
                        ["Is there a loop that never ends? (A while loop whose variable never changes?)"])
@@ -200,7 +212,7 @@ def run(problem: Problem | str, code: str, seed: int | None = None) -> Verdict:
     large_ms = None
     if large is not None:
         want = p.expected(large)
-        res2, timed_out = _run_child(code, p.func, [plain(large)], timeout=p.time_limit + 2.0)
+        res2, timed_out = _run_child(code, p.func, [plain(large)], timeout=p.time_limit + 2.0, p=p)
         n = p.size_of(large)
         if timed_out or res2 is None or not res2.get("results"):
             return Verdict(False, f"Too slow on n = {n:,}: it didn't finish within {p.time_limit:g} s.",

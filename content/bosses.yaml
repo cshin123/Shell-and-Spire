@@ -90,6 +90,30 @@
   ending: ending_wastes1
   flavor: It was built to check every Cipherwright's procedure. Since the Sundering, it believes every one of them is too slow.
 
+- id: oracle_ledger
+  name: The Oracle's Ledger
+  boss: true
+  concepts: [alg.big_o, alg.constraints, alg.stack, alg.deque, alg.linked_lists, alg.binary_search,
+             alg.search_answer, alg.sorting, alg.stability, alg.sort_first, alg.intervals]
+  hp: 190
+  atk: 13
+  xp: 180
+  gold: 220
+  color: [200, 170, 110]
+  shape: oracle
+  riddle_chance: 0.5
+  phases: [scn.ledger_1, scn.ledger_2, scn.ledger_3, scn.ledger_4, scn.ledger_5, scn.ledger_6]
+  phase_lines:
+    - "The Ledger falls open with a sound like a thousand doors. An eye opens in its spine: \"ONE QUESTION. ANSWER IT WELL.\""
+    - "\"A fine choice. Choices are cheap. What does it COST?\""
+    - "A page tears loose and hangs in the air in front of you. \"Prove it on this page.\""
+    - "\"Now write it. My tests are hidden, and my ledger is very, very long.\""
+    - "The pages multiply until they fill the hall. \"Five MILLION arrivals. Your sort is too slow for me now!\""
+    - "Torn and smoking, the Ledger turns to its very last page: \"Then write THAT... if you can count to the end of the day.\""
+  win_flag: chapter_wastes2_complete
+  ending: ending_wastes2
+  flavor: The Cipherwrights wrote every caravan's arrival in it. Since the Sundering it has never once been in order.
+
 - id: hydra_of_forks
   name: The Hydra of Forks
   boss: true

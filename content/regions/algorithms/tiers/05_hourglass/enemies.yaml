@@ -1,0 +1,35 @@
+- id: sand_sentinel
+  name: Sand Sentinel
+  concepts: [alg.binary_search, alg.search_answer]
+  hp: 42
+  atk: 12
+  xp: 21
+  gold: 19
+  color: [220, 190, 110]
+  shape: hourglass
+  riddle_chance: 0.4
+  flavor: Turn it over and it halves the sand, and halves it again, until there's one grain left to fight.
+
+- id: merge_golem
+  name: Merge Golem
+  concepts: [alg.sorting, alg.stability, alg.sort_first]
+  hp: 46
+  atk: 12
+  xp: 22
+  gold: 20
+  color: [150, 120, 160]
+  shape: golem
+  riddle_chance: 0.35
+  flavor: Split it in two and both halves keep fighting. Then they put themselves back together, in order.
+
+- id: tally_moth
+  name: Tally Moth
+  concepts: [alg.intervals, alg.sort_first, alg.stability]
+  hp: 38
+  atk: 12
+  xp: 21
+  gold: 19
+  color: [200, 160, 210]
+  shape: wisp
+  riddle_chance: 0.45
+  flavor: It visits every booking in the calendar, and insists on visiting them in order.

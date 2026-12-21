@@ -75,6 +75,24 @@
   done_line: "Nearer than any keeper before me has managed. From both ends at once. Clever. These are yours."
   after_line: "Too light, move up from the light end. Too heavy, move down from the heavy end."
   reward: {gold: 70, items: {tonic: 2, scroll: 2}}
+- id: teodor_dunes
+  giver: Lookout Teodor
+  challenge: scn.quest_teodor
+  intro:
+    - "From up here I can see every dune on the road. For each one, the caravans want to know how far until a taller one blocks the view."
+    - "I've been counting forward from every dune. It takes me all night. There are a great many dunes."
+  done_line: "Each dune waits until a taller one comes along, and then it's settled. I can sleep! Take these."
+  after_line: "The waiting dunes never get taller as you go up the pile. Once you see that, it's easy."
+  reward: {gold: 80, items: {tonic: 2, lens: 1}}
+- id: nasrin_calendar
+  giver: Sandwarden Nasrin
+  challenge: scn.quest_nasrin
+  intro:
+    - "Every caravan books the Hourglass Hall for a span of hours, and every booking is written on its own slip."
+    - "I need the slips merged into the hours the hall is really busy. Overlaps and all. They're in no order whatsoever."
+  done_line: "Sorted by start, then swept once. My calendar's never been so clean. These are yours."
+  after_line: "Use max for the end. Someone once booked an hour INSIDE another booking and it nearly ruined me."
+  reward: {gold: 90, items: {tonic: 2, scroll: 2}}
 - id: hollis_barges
   giver: Sluicewarden Hollis
   challenge: scn.quest_hollis

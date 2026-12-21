@@ -44,12 +44,24 @@ class Problem:
     inplace_k: bool = False         # judged on (k, the first k items of the first argument)
     distractor: str = ""            # a plausible wrong line for the Parsons version
     difficulty: int = 2
+    linked: tuple[int, ...] = ()    # arguments passed as chains of Node (written as lists in tests)
+    linked_ret: bool = False        # the function returns a chain (judged as the list of its values)
     _ref: Callable | None = field(default=None, repr=False)
 
     # ----- the model solution
+    def namespace(self) -> dict[str, Any]:
+        """What the code sees before it runs: the Node class, for linked-list problems."""
+        return {"Node": LINKED["Node"]} if self.linked or self.linked_ret else {}
+
+    def invoke(self, fn: Callable, args: Args):
+        """Call fn on test args, turning lists into chains of Node (and a returned chain back into a list)."""
+        if self.linked or self.linked_ret:
+            return LINKED["_invoke"](fn, args, list(self.linked), self.linked_ret)
+        return fn(*args)
+
     def reference(self) -> Callable:
         if self._ref is None:
-            ns: dict[str, Any] = {}
+            ns: dict[str, Any] = self.namespace()
             exec(compile(self.solution, f"<model {self.id}>", "exec"), ns)
             self._ref = ns[self.func]
         return self._ref
@@ -63,7 +75,7 @@ class Problem:
 
     def expected(self, args: Args):
         a = copy.deepcopy(args)
-        ret = self.reference()(*a)
+        ret = self.invoke(self.reference(), a)
         return _plain(self.view(ret, a))
 
     def same(self, have, want) -> bool:
@@ -106,6 +118,53 @@ class Problem:
 
     def solution_lines(self) -> list[str]:
         return [ln for ln in self.solution.strip("\n").split("\n") if ln.strip()]
+
+
+# Linked lists. Tests are JSON, so a chain is written as the list of its values; this code (run
+# both here and inside the player's sandbox) turns those lists into Node chains and back.
+LINKED_PRELUDE = '''
+class Node:
+    """One link of a chain: a value and the next link (None at the end)."""
+    __slots__ = ("val", "next")
+
+    def __init__(self, val, next=None):
+        self.val = val
+        self.next = next
+
+    def __repr__(self):
+        return "Node(" + repr(self.val) + ")"
+
+
+def _chain(values):
+    head = None
+    for v in reversed(values):
+        head = Node(v, head)
+    return head
+
+
+def _unchain(node, limit):
+    out = []
+    while node is not None and len(out) <= limit:
+        if not isinstance(node, Node):
+            raise TypeError("expected a Node (or None) but got " + type(node).__name__)
+        out.append(node.val)
+        node = node.next
+    return out
+
+
+def _invoke(fn, args, linked, linked_ret):
+    args = list(args)
+    total = 0
+    for i in linked:
+        total += len(args[i])
+        args[i] = _chain(args[i])
+    ret = fn(*args)
+    if linked_ret:
+        ret = _unchain(ret, total + 1)  # a chain that loops back shows up as one item too many
+    return ret
+'''
+LINKED: dict[str, Any] = {}
+exec(compile(LINKED_PRELUDE, "<prelude>", "exec"), LINKED)
 
 
 def pyshow(v, limit: int = 0) -> str:
@@ -572,3 +631,508 @@ def closest_sum(weights, target):
     speed_hint="sorted input: one pointer at each end, walking inwards.",
     hint="Track the best sum so far; move lo if the sum is below target, hi if it's above.",
     distractor="        if total > target:", difficulty=3)
+
+
+# ===================================================================== Tier 4
+def _seals(r, n, good=None):
+    """A string of brackets: balanced (a random nesting) or, half the time, broken in one place."""
+    pairs = {"(": ")", "[": "]", "{": "}"}
+    out, stack = [], []
+    while len(out) + len(stack) < n:
+        if stack and (r.random() < 0.45 or len(out) + 2 * len(stack) >= n):
+            out.append(pairs[stack.pop()])
+        else:
+            ch = r.choice("([{")
+            stack.append(ch)
+            out.append(ch)
+    out.extend(pairs[c] for c in reversed(stack))
+    if (good is False or (good is None and r.random() < 0.5)) and out:
+        i = r.randrange(len(out))
+        kind = r.randrange(3)
+        if kind == 0:
+            out[i] = r.choice("()[]{}")
+        elif kind == 1:
+            del out[i]
+        else:
+            out.insert(i, r.choice("([{)]}"))
+    return "".join(out)
+
+
+problem(
+    id="balanced_seals", concept="alg.stack", title="The Caravan Seals", func="balanced_seals", params=["s"],
+    prompt="Every crate on the Caravan Road is sealed with brackets: ( ), [ ] and { }. A seal string is sound "
+           "when every opener is closed by the matching closer, in the right order: '([]{})' is sound, "
+           "'([)]' is not. Return True if s is sound, False otherwise. (An empty string is sound.)",
+    solution='''
+def balanced_seals(s):
+    match = {")": "(", "]": "[", "}": "{"}
+    stack = []
+    for ch in s:
+        if ch in match:
+            if not stack or stack.pop() != match[ch]:
+                return False
+        else:
+            stack.append(ch)
+    return not stack
+''',
+    explanation="A stack of openers still waiting to be closed. Each closer must match the opener on top; at "
+                "the end, nothing may be left waiting. O(n) time, O(n) space.",
+    examples=[["([]{})"], ["([)]"], ["(("]], edge=[[""], [")"], ["{}"], ["]["]],
+    rand=lambda r: [_seals(r, r.randint(0, 12))],
+    large=lambda r: ["(" * 100_000 + ")" * 100_000],
+    speed_hint="don't search and replace '()' over and over; push openers on a stack and pop on each closer.",
+    hint="Push each opener. On a closer, the top of the stack must be its partner.",
+    distractor="            if stack.pop() != match[ch]:", difficulty=2)
+
+
+def _rpn_case(r, n_ops):
+    toks, depth = [], 0
+    while n_ops > 0 or depth != 1:
+        if depth >= 2 and (n_ops <= 0 or r.random() < 0.45):
+            toks.append(r.choice("+-*"))
+            depth -= 1
+            n_ops -= 1
+        else:
+            toks.append(str(r.randint(-9, 9)))
+            depth += 1
+    return [toks]
+
+
+problem(
+    id="rune_eval", concept="alg.stack", title="The Courier's Reckoning", func="rune_eval", params=["tokens"],
+    prompt="Couriers write sums in postfix: the operator comes AFTER its two numbers. ['3', '4', '+', '2', '*'] "
+           "means (3 + 4) * 2 = 14. Tokens are whole numbers (maybe negative, like '-3') or one of '+', '-', "
+           "'*'. For '-', the earlier number minus the later one. Return the value. The input is always valid.",
+    solution='''
+def rune_eval(tokens):
+    stack = []
+    for t in tokens:
+        if t in ("+", "-", "*"):
+            b = stack.pop()
+            a = stack.pop()
+            if t == "+":
+                stack.append(a + b)
+            elif t == "-":
+                stack.append(a - b)
+            else:
+                stack.append(a * b)
+        else:
+            stack.append(int(t))
+    return stack[-1]
+''',
+    explanation="Push numbers. An operator pops the two most recent (the LATER one comes off first), and "
+                "pushes the result. O(n).",
+    examples=[[["3", "4", "+", "2", "*"]], [["9", "2", "-"]]], edge=[[["7"]], [["-3", "-4", "*"]]],
+    rand=lambda r: _rpn_case(r, r.randint(0, 6)),
+    large=lambda r: [["1"] + ["1", "+"] * 100_000],
+    hint="The first number popped is the RIGHT-hand side: a = second pop, b = first pop.",
+    distractor="            a = stack.pop(0)", difficulty=2)
+
+problem(
+    id="next_taller", concept="alg.monotonic_stack", title="The Lookout's Dunes", func="next_taller",
+    params=["heights"],
+    prompt="heights[i] is the height of the i-th dune along the road. For each dune, how many dunes further "
+           "on is the first one that's STRICTLY taller? Return a list of those distances, with 0 where no "
+           "taller dune ever comes.",
+    solution='''
+def next_taller(heights):
+    out = [0] * len(heights)
+    waiting = []
+    for i, h in enumerate(heights):
+        while waiting and heights[waiting[-1]] < h:
+            j = waiting.pop()
+            out[j] = i - j
+        waiting.append(i)
+    return out
+''',
+    explanation="A monotonic stack of dunes still waiting for a taller one (their heights never increase from "
+                "bottom to top). Each new dune settles every shorter dune on top. Every index is pushed and "
+                "popped once: O(n).",
+    examples=[[[3, 1, 4, 1, 5]], [[5, 4, 3]]], edge=[[[]], [[2]], [[2, 2, 3]]],
+    rand=lambda r: [ints(r, r.randint(0, 12), 0, 9)],
+    large=lambda r: [list(range(200_000, 0, -1))],
+    speed_hint="don't scan ahead from every dune; keep a stack of dunes that haven't found a taller one yet.",
+    hint="While the dune on top of the stack is shorter than this one, pop it: its answer is i - j.",
+    distractor="        while waiting and heights[waiting[-1]] <= h:", difficulty=3)
+
+problem(
+    id="window_max", concept="alg.deque", title="The Highest Water", func="window_max",
+    params=["levels", "k"],
+    prompt="levels[i] is the well's water level on day i. For every run of k consecutive days (in order), "
+           "report the highest level in it. Return the list of maxima. (1 ≤ k ≤ len(levels).)",
+    solution='''
+from collections import deque
+
+
+def window_max(levels, k):
+    dq = deque()
+    out = []
+    for i, v in enumerate(levels):
+        while dq and levels[dq[-1]] <= v:
+            dq.pop()
+        dq.append(i)
+        if dq[0] <= i - k:
+            dq.popleft()
+        if i >= k - 1:
+            out.append(levels[dq[0]])
+    return out
+''',
+    explanation="A monotonic deque of day indexes, highest level at the front. A new day removes every day "
+                "behind it that's no higher (they can never be the max again); the front leaves when it "
+                "slides out of the window. Each day goes in and out once: O(n).",
+    examples=[[[1, 3, 2, 5, 4], 2], [[4, 2, 1], 3]], edge=[[[7], 1], [[2, 2, 2], 2]],
+    rand=lambda r: _window_case(r, r.randint(1, 12)),
+    large=lambda r: [list(range(200_000, 0, -1)), 100_000],
+    speed_hint="max() over every window is O(n·k). Keep a deque of candidates, biggest at the front.",
+    hint="Pop from the back while the back's level ≤ v; pop from the front when it's left the window.",
+    distractor="        if dq[0] < i - k:", difficulty=3)
+
+problem(
+    id="drop_value", concept="alg.linked_lists", title="Unhitch the Lame Camels", func="drop_value",
+    params=["head", "v"], linked=(0,), linked_ret=True,
+    prompt="The caravan is a chain of Node objects: each has .val and .next (None after the last one). "
+           "Remove every node whose val equals v, and return the head of what's left (None if nothing is). "
+           "Node(val, next) makes a new node. (Tests write a chain as the list of its values.)",
+    solution='''
+def drop_value(head, v):
+    dummy = Node(0, head)
+    prev = dummy
+    while prev.next is not None:
+        if prev.next.val == v:
+            prev.next = prev.next.next
+        else:
+            prev = prev.next
+    return dummy.next
+''',
+    explanation="A dummy node in front of the head means the head is removed like any other node. Look one "
+                "ahead: if the next node must go, skip it (don't advance); otherwise step forward. O(n), O(1).",
+    examples=[[[3, 1, 3, 2], 3], [[5, 5], 5]], edge=[[[], 1], [[1], 2], [[2, 2, 1, 2], 2]],
+    rand=lambda r: [ints(r, r.randint(0, 10), 0, 3), r.randint(0, 3)],
+    large=lambda r: [ints(r, 200_000, 0, 3), 1],
+    speed_hint="walk the chain once, unlinking as you go.",
+    hint="Start prev at a dummy node before the head. Compare prev.next.val, not prev.val.",
+    distractor="            prev.next = None", difficulty=2)
+
+problem(
+    id="merge_chains", concept="alg.linked_lists", title="Two Caravans Become One", func="merge_chains",
+    params=["a", "b"], linked=(0, 1), linked_ret=True,
+    prompt="Two caravans arrive at the junction, each a chain of Node objects (.val, .next) sorted by val. "
+           "Join them into ONE sorted chain by relinking the nodes you have, and return its head. "
+           "(Tests write a chain as the list of its values.)",
+    solution='''
+def merge_chains(a, b):
+    dummy = Node(0)
+    tail = dummy
+    while a is not None and b is not None:
+        if a.val <= b.val:
+            tail.next = a
+            a = a.next
+        else:
+            tail.next = b
+            b = b.next
+        tail = tail.next
+    tail.next = a if a is not None else b
+    return dummy.next
+''',
+    explanation="A dummy head and a tail pointer: take the smaller front node each time and hook it on. When "
+                "one caravan runs out, attach the rest of the other in one step. O(n + m), O(1) extra.",
+    examples=[[[1, 4, 6], [2, 3, 7]], [[], [5]]], edge=[[[], []], [[2, 2], [2]], [[1], [0, 9]]],
+    rand=lambda r: [sorted(ints(r, r.randint(0, 6), 0, 9)), sorted(ints(r, r.randint(0, 6), 0, 9))],
+    large=lambda r: [sorted(ints(r, 100_000, 0, 10 ** 6)), sorted(ints(r, 100_000, 0, 10 ** 6))],
+    speed_hint="a recursive merge is elegant but 200,000 calls deep; walk with a tail pointer instead.",
+    hint="dummy = Node(0); tail = dummy. Each step, hook the smaller front node onto tail.next.",
+    distractor="        tail = a", difficulty=3)
+
+problem(
+    id="reverse_chain", concept="alg.linked_reverse", title="Turn the Caravan Around", func="reverse_chain",
+    params=["head"], linked=(0,), linked_ret=True,
+    prompt="The road ahead is blocked, so the caravan must turn around: the last wagon leads. head is a chain "
+           "of Node objects (.val, .next). Reverse it in place by turning every .next around, and return "
+           "the new head. (Tests write a chain as the list of its values.)",
+    solution='''
+def reverse_chain(head):
+    prev = None
+    cur = head
+    while cur is not None:
+        nxt = cur.next
+        cur.next = prev
+        prev = cur
+        cur = nxt
+    return prev
+''',
+    explanation="Three pointers: prev (the reversed part), cur, and nxt (saved BEFORE you overwrite "
+                "cur.next, or the rest of the chain is lost). Each node is turned once: O(n), O(1).",
+    examples=[[[1, 2, 3, 4]], [[7]]], edge=[[[]], [[5, 6]]],
+    rand=lambda r: [ints(r, r.randint(0, 10), 0, 9)],
+    large=lambda r: [ints(r, 200_000, 0, 9)],
+    speed_hint="recursion goes 200,000 calls deep and overflows; turn the pointers in a loop.",
+    hint="Save nxt = cur.next first. Then point cur back at prev, and step both forward.",
+    distractor="        cur.next = None", difficulty=2)
+
+
+# ===================================================================== Tier 5
+problem(
+    id="count_below", concept="alg.binary_search", title="The Sand-Clock Census", func="count_below",
+    params=["marks", "queries"],
+    prompt="marks is sorted (lowest first). For each q in queries, how many marks are STRICTLY less than q? "
+           "Return the answers as a list, in the order of the queries.",
+    solution='''
+def count_below(marks, queries):
+    out = []
+    for q in queries:
+        lo, hi = 0, len(marks)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if marks[mid] < q:
+                lo = mid + 1
+            else:
+                hi = mid
+        out.append(lo)
+    return out
+''',
+    explanation="For each query, binary-search the first position whose mark is ≥ q (a 'lower bound'); "
+                "everything before it is below q. With hi = len(marks) and lo < hi, the loop always ends "
+                "with lo == hi. O(q log n). (bisect.bisect_left does the same.)",
+    examples=[[[1, 3, 3, 8], [3, 0, 9]], [[], [5]]], edge=[[[2], [2]], [[4, 4, 4], [4, 5, 3]]],
+    rand=lambda r: [sorted(ints(r, r.randint(0, 10), 0, 12)), ints(r, r.randint(1, 5), -1, 13)],
+    large=lambda r: [sorted(ints(r, 200_000, 0, 10 ** 6)), ints(r, 100_000, 0, 10 ** 6)],
+    speed_hint="the marks are sorted: halve the range instead of counting along it.",
+    hint="lo, hi = 0, len(marks). If marks[mid] < q the answer is right of mid: lo = mid + 1; else hi = mid.",
+    distractor="            if marks[mid] <= q:", difficulty=2)
+
+problem(
+    id="min_capacity", concept="alg.search_answer", title="The Smallest Camel", func="min_capacity",
+    params=["loads", "days"],
+    prompt="The loads must travel in this order. Each day one camel carries a run of consecutive loads whose "
+           "total is at most its capacity. What's the SMALLEST capacity that gets every load there within "
+           "the given number of days? (1 ≤ days ≤ len(loads); every load is positive.)",
+    solution='''
+def min_capacity(loads, days):
+    def days_needed(cap):
+        used, carried = 1, 0
+        for w in loads:
+            if carried + w > cap:
+                used += 1
+                carried = 0
+            carried += w
+        return used
+
+    lo, hi = max(loads), sum(loads)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if days_needed(mid) <= days:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+''',
+    explanation="Binary search on the ANSWER: the capacity lies between the heaviest load and the total, and "
+                "'can it be done in time?' is false then true as capacity grows. Each check is a greedy O(n) "
+                "pass, so it's O(n log(sum)).",
+    examples=[[[3, 2, 2, 4, 1, 4], 3], [[5, 5, 5], 1]], edge=[[[7], 1], [[1, 9], 2], [[2, 2, 2, 2], 4]],
+    rand=lambda r: (lambda a: [a, r.randint(1, len(a))])(ints(r, r.randint(1, 10), 1, 9)),
+    large=lambda r: [ints(r, 100_000, 1, 10_000), 50],
+    speed_hint="don't try every capacity from max(loads) up; binary-search it between max(loads) and sum(loads).",
+    hint="lo = max(loads), hi = sum(loads). If mid is enough (days_needed(mid) <= days), hi = mid; else lo = mid + 1.",
+    distractor="        if days_needed(mid) < days:", difficulty=3)
+
+problem(
+    id="widest_spacing", concept="alg.search_answer", title="The Watchfires", func="widest_spacing",
+    params=["posts", "k"],
+    prompt="posts holds the positions of possible watchfire posts along the road (distinct, in any order). "
+           "Light exactly k of them so that the SMALLEST gap between two lit fires is as large as possible. "
+           "Return that smallest gap. (2 ≤ k ≤ len(posts).)",
+    solution='''
+def widest_spacing(posts, k):
+    posts = sorted(posts)
+
+    def fits(gap):
+        lit, last = 1, posts[0]
+        for p in posts[1:]:
+            if p - last >= gap:
+                lit += 1
+                last = p
+        return lit >= k
+
+    lo, hi = 0, posts[-1] - posts[0]
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if fits(mid):
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+''',
+    explanation="Binary search on the answer again, but searching for the LARGEST gap that still fits. "
+                "Sort, then greedily light every post at least `gap` past the last fire. Because it moves "
+                "lo = mid, mid rounds UP, or the loop could stick. O(n log n + n log(range)).",
+    examples=[[[1, 2, 8, 4, 9], 3], [[0, 10], 2]], edge=[[[5, 6, 7], 3], [[0, 3, 100], 2]],
+    rand=lambda r: (lambda a: [a, r.randint(2, len(a))])(r.sample(range(0, 40), r.randint(2, 9))),
+    large=lambda r: [r.sample(range(0, 10 ** 9), 100_000), 1000],
+    speed_hint="search the gap, not the posts: halve between 0 and the full width.",
+    hint="If fits(mid), the answer is mid or more: lo = mid. Round mid up: (lo + hi + 1) // 2.",
+    distractor="            if p - last > gap:", difficulty=3)
+
+
+def _inversions_case(r):
+    return [ints(r, r.randint(0, 10), 0, 9)]
+
+
+problem(
+    id="count_inversions", concept="alg.sorting", title="How Shuffled Is the Ledger?", func="count_inversions",
+    params=["nums"],
+    prompt="A ledger should be in order, but the Sundering shuffled it. Count the pairs (i, j) with i < j "
+           "but nums[i] > nums[j]. (Equal values don't count.)",
+    solution='''
+def count_inversions(nums):
+    def sort(a):
+        if len(a) <= 1:
+            return a, 0
+        mid = len(a) // 2
+        left, x = sort(a[:mid])
+        right, y = sort(a[mid:])
+        merged, count = [], x + y
+        i = j = 0
+        while i < len(left) and j < len(right):
+            if left[i] <= right[j]:
+                merged.append(left[i])
+                i += 1
+            else:
+                merged.append(right[j])
+                j += 1
+                count += len(left) - i
+        merged += left[i:] + right[j:]
+        return merged, count
+
+    return sort(nums)[1]
+''',
+    explanation="Merge sort, counting as it merges: when an item from the right half is taken before the "
+                "items still waiting in the left half, it forms a pair with every one of them "
+                "(len(left) - i). O(n log n), where checking every pair is O(n²).",
+    examples=[[[3, 1, 2]], [[1, 2, 3]]], edge=[[[]], [[5, 5]], [[4, 3, 2, 1]]],
+    rand=_inversions_case,
+    large=lambda r: [ints(r, 100_000, 0, 10 ** 6)],
+    speed_hint="checking every pair is O(n²); count while you merge-sort.",
+    hint="When right[j] is taken first, it's smaller than all len(left) - i items left in the left half.",
+    distractor="                count += len(right) - j", difficulty=3)
+
+problem(
+    id="sort_by_rank", concept="alg.stability", title="The Order of March", func="sort_by_rank",
+    params=["caravans"],
+    prompt="caravans is a list of [name, rank] pairs, in the order they reached the gate. Return them sorted "
+           "by rank, HIGHEST first. Caravans with the same rank keep the order they arrived in.",
+    solution='''
+def sort_by_rank(caravans):
+    return sorted(caravans, key=lambda c: -c[1])
+''',
+    explanation="Python's sort is STABLE: items with equal keys keep their original order. So one sort on "
+                "-rank does it. (reverse=True on rank is also stable in Python: it keeps ties in order "
+                "too.) O(n log n).",
+    examples=[[[["Asha", 2], ["Bel", 5], ["Cyr", 2]]], [[["Dov", 1]]]], edge=[[[]], [[["a", 3], ["b", 3]]]],
+    rand=lambda r: [[[r.choice("ABCDEFGH") + str(i), r.randint(0, 3)] for i in range(r.randint(0, 8))]],
+    large=lambda r: [[[f"c{i}", r.randint(0, 50)] for i in range(200_000)]],
+    speed_hint="one sorted() call is O(n log n); a hand-written selection sort is O(n²).",
+    hint="sorted(caravans, key=lambda c: -c[1])", difficulty=1)
+
+problem(
+    id="smallest_gap", concept="alg.sort_first", title="The Oracle's Closest Call", func="smallest_gap",
+    params=["times"],
+    prompt="times holds the minute each caravan reached the Oracle's gate (at least two of them, in no "
+           "particular order). What's the smallest gap, in minutes, between any two arrivals? (Two "
+           "caravans arriving in the same minute have a gap of 0.)",
+    solution='''
+def smallest_gap(times):
+    times = sorted(times)
+    best = times[1] - times[0]
+    for i in range(2, len(times)):
+        best = min(best, times[i] - times[i - 1])
+    return best
+''',
+    explanation="Sort first: the closest pair is always next to each other in sorted order, so only n - 1 "
+                "neighbours need checking instead of n² pairs. O(n log n).",
+    examples=[[[50, 12, 31, 40]], [[9, 9, 2]]], edge=[[[0, 1439]], [[5, 3]]],
+    rand=lambda r: [ints(r, r.randint(2, 10), 0, 60)],
+    large=lambda r: [r.sample(range(0, 10 ** 9), 150_000)],
+    speed_hint="sort first; then the closest pair are neighbours.",
+    hint="After sorting, compare each time with the one just before it.",
+    distractor="        best = min(best, times[i] - times[0])", difficulty=2)
+
+problem(
+    id="fewest_rafts", concept="alg.sort_first", title="Across the Salt Lake", func="fewest_rafts",
+    params=["weights", "limit"],
+    prompt="Each raft carries at most TWO travellers whose weights add up to at most limit. No traveller "
+           "weighs more than limit. What's the fewest rafts that gets everyone across?",
+    solution='''
+def fewest_rafts(weights, limit):
+    w = sorted(weights)
+    lo, hi = 0, len(w) - 1
+    rafts = 0
+    while lo <= hi:
+        if w[lo] + w[hi] <= limit:
+            lo += 1
+        hi -= 1
+        rafts += 1
+    return rafts
+''',
+    explanation="Sort, then pair the heaviest traveller left with the lightest if they fit together; "
+                "otherwise the heaviest goes alone (nobody lighter-than-lightest exists to pair with). Sort "
+                "first, then opposite-end pointers: O(n log n).",
+    examples=[[[3, 5, 3, 4], 5], [[1, 2], 3]], edge=[[[], 4], [[4], 4], [[2, 2, 2], 4]],
+    rand=lambda r: (lambda lim: [ints(r, r.randint(0, 10), 1, lim), lim])(r.randint(2, 10)),
+    large=lambda r: [ints(r, 200_000, 1, 1000), 1000],
+    speed_hint="sort once, then walk inwards from both ends.",
+    hint="If the lightest and heaviest fit, both go (lo += 1). The heaviest always goes (hi -= 1).",
+    distractor="    while lo < hi:", difficulty=3)
+
+problem(
+    id="merge_bookings", concept="alg.intervals", title="The Chronicler's Calendar", func="merge_bookings",
+    params=["bookings"],
+    prompt="bookings is a list of [start, end] times (start ≤ end), in no order. Merge every pair that "
+           "overlaps or touches ([1, 3] and [3, 5] become [1, 5]). Return the merged bookings sorted by start.",
+    solution='''
+def merge_bookings(bookings):
+    out = []
+    for s, e in sorted(bookings):
+        if out and s <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], e)
+        else:
+            out.append([s, e])
+    return out
+''',
+    explanation="Sort by start, then sweep: each booking either overlaps the last merged one (stretch its end, "
+                "using max in case it lies wholly inside) or starts a new one. O(n log n).",
+    examples=[[[[1, 3], [8, 9], [2, 5]]], [[[1, 3], [3, 4]]]], edge=[[[]], [[[4, 6]]], [[[1, 10], [2, 3]]]],
+    rand=lambda r: [[sorted([r.randint(0, 20), r.randint(0, 20)]) for _ in range(r.randint(0, 8))]],
+    large=lambda r: [[(lambda s: [s, s + r.randint(0, 30)])(r.randint(0, 10 ** 7)) for _ in range(150_000)]],
+    speed_hint="sort by start once, then a single sweep.",
+    hint="Sort. If s <= the last merged end, extend it with max(); else start a new one.",
+    distractor="            out[-1][1] = e", difficulty=2)
+
+problem(
+    id="rooms_needed", concept="alg.intervals", title="Rooms at the Caravanserai", func="rooms_needed",
+    params=["stays"],
+    prompt="stays is a list of [arrive, leave] times. A guest leaving at time t frees the room for a guest "
+           "arriving at t. What's the fewest rooms that fits everyone?",
+    solution='''
+def rooms_needed(stays):
+    starts = sorted(s for s, e in stays)
+    ends = sorted(e for s, e in stays)
+    rooms = best = 0
+    j = 0
+    for s in starts:
+        while j < len(ends) and ends[j] <= s:
+            rooms -= 1
+            j += 1
+        rooms += 1
+        best = max(best, rooms)
+    return best
+''',
+    explanation="Sort the arrivals and the departures separately, then sweep through time: every departure at "
+                "or before an arrival frees a room first. The most rooms in use at once is the answer. "
+                "O(n log n).",
+    examples=[[[[0, 30], [5, 10], [15, 20]]], [[[1, 4], [4, 6]]]], edge=[[[]], [[[2, 3]]], [[[1, 5], [1, 5]]]],
+    rand=lambda r: [[(lambda s: [s, s + r.randint(1, 8)])(r.randint(0, 20)) for _ in range(r.randint(0, 8))]],
+    large=lambda r: [[(lambda s: [s, s + r.randint(1, 5000)])(r.randint(0, 10 ** 6)) for _ in range(150_000)]],
+    speed_hint="sort arrivals and departures, then sweep once; don't compare every pair of stays.",
+    hint="Before counting an arrival, free every room whose guest leaves at or before it.",
+    distractor="        while j < len(ends) and ends[j] < s:", difficulty=3)

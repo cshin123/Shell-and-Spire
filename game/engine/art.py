@@ -221,7 +221,7 @@ def _gloss_floor(s, r):
 SPIRE_THEMES = ("spire", "spire_hall", "archive", "mirror")
 
 
-DESERT_THEMES = ("desert", "bazaar", "colonnade")
+DESERT_THEMES = ("desert", "bazaar", "colonnade", "caravan", "hourglass")
 ROOT_THEMES = ("channels", "barrows", "scriptorium", "keep")
 
 
@@ -506,6 +506,57 @@ def _column(s, r):
     s.fill((150, 126, 86), (0, LO - 2, LO, 2))
 
 
+def _crates(s, r):
+    """The Caravan Road's walls: crates and bales stacked on top of each other, the top one lashed."""
+    s.fill((120, 82, 50))
+    for y0, h in ((0, 7), (7, 9)):
+        x = -r.randrange(0, 6)
+        while x < LO:
+            w = r.randint(6, 9)
+            col = r.choice([(176, 120, 70), (160, 108, 62), (190, 150, 96), (150, 70, 56)])
+            s.fill(col, (x, y0, w - 1, h - 1))
+            s.fill(tuple(max(0, v - 40) for v in col), (x, y0 + h - 2, w - 1, 1))
+            if col != (150, 70, 56):  # planks on a crate; bales of red cloth stay plain
+                s.fill(tuple(max(0, v - 30) for v in col), (x + w // 2 - 1, y0, 1, h - 1))
+            x += w
+    s.fill((80, 54, 32), (0, LO - 2, LO, 2))
+    if r.random() < 0.4:  # a rope across the top crate
+        pygame.draw.line(s, (220, 200, 150), (0, 2), (LO, 4))
+
+
+def _road(s, r):
+    """Packed sand with two wagon ruts running along it."""
+    s.fill((214, 180, 120))
+    for y in (4, 11):
+        s.fill((190, 154, 98), (0, y, LO, 2))
+        s.fill((232, 204, 150), (0, y - 1, LO, 1))
+    for _ in range(4):
+        _px(s, r.randrange(LO), r.randrange(LO), (180, 146, 92))
+    if r.random() < 0.15:  # a hoof-print
+        s.fill((176, 140, 88), (r.randrange(2, 12), r.randrange(6, 10), 2, 1))
+
+
+def _hourglass_wall(s, r):
+    """Buried sandstone with an hourglass carved in, half full of real sand."""
+    _sandstone(s, r)
+    if r.random() < 0.45:
+        pygame.draw.polygon(s, (120, 80, 46), [(4, 2), (12, 2), (8, 7), (12, 12), (4, 12), (8, 7)], 1)
+        pygame.draw.polygon(s, (240, 214, 140), [(6, 10), (10, 10), (8, 8)])
+        s.fill((240, 214, 140), (8, 7, 1, 2))
+
+
+def _hourglass_floor(s, r):
+    """Dark flagstones with streams of sand crossing them."""
+    s.fill((96, 76, 62))
+    for y in range(0, LO, 8):
+        s.fill((74, 58, 46), (0, y, LO, 1))
+        s.fill((74, 58, 46), (0 if (y // 8) % 2 else 8, y, 1, 8))
+    if r.random() < 0.5:
+        x = r.randrange(2, 12)
+        for i in range(LO):
+            _px(s, x + (i // 5) % 2, i, (232, 204, 140))
+
+
 def _desert_tile(ch: str, theme: str, variant: int, frame: int, r) -> pygame.Surface | None:
     """Tiles of the Cipher Wastes, or None to use the ordinary tile."""
     s = pygame.Surface((LO, LO), pygame.SRCALPHA)
@@ -538,6 +589,10 @@ def _desert_tile(ch: str, theme: str, variant: int, frame: int, r) -> pygame.Sur
     elif ch == "#":
         if theme == "colonnade":
             _column(s, r)
+        elif theme == "caravan":
+            _crates(s, r)
+        elif theme == "hourglass":
+            _hourglass_wall(s, r)
         else:
             _sandstone(s, r, glyphs=theme == "bazaar")
     elif ch == "C":
@@ -552,6 +607,10 @@ def _desert_tile(ch: str, theme: str, variant: int, frame: int, r) -> pygame.Sur
                 s.fill((206, 188, 144), (0 if (y // 8) % 2 else 8, y, 1, 8))
         elif theme == "bazaar":
             _mosaic(s, r)
+        elif theme == "caravan":
+            _road(s, r)
+        elif theme == "hourglass":
+            _hourglass_floor(s, r)
         else:
             _sand(s, r)
         if ch in "<>":
@@ -839,6 +898,29 @@ def _obj_raw(kind: str, state: str, frame: int) -> pygame.Surface:
         pygame.draw.line(s, (120, 70, 36), (8, 9), (23, 13))
         if state != "lit":
             pygame.draw.circle(s, (240, 60, 40), (28, 6), 3)
+    elif kind == "wagons":  # a wagon-train jammed nose to tail, hitches tangled
+        for i, x in enumerate((0, 11, 22)):
+            pygame.draw.rect(s, (150, 100, 56), (x, 10 + (i % 2) * 2, 10, 12))
+            pygame.draw.rect(s, (236, 224, 196), (x + 1, 5 + (i % 2) * 2, 8, 7), border_radius=3)
+            for wx in (x + 2, x + 8):
+                pygame.draw.circle(s, (70, 50, 30), (wx, 25), 3)
+        pygame.draw.line(s, (220, 200, 150), (9, 15), (12, 19))   # hitches, crossed the wrong way
+        pygame.draw.line(s, (220, 200, 150), (20, 19), (23, 15))
+        pygame.draw.line(s, (220, 200, 150), (30, 14), (4, 8))
+        if state != "lit":
+            pygame.draw.circle(s, (240, 60, 40), (28, 4), 3)
+    elif kind == "hourglass":  # a giant hourglass, its sand stopped half-way
+        pygame.draw.rect(s, (120, 84, 50), (4, 1, 24, 4))
+        pygame.draw.rect(s, (120, 84, 50), (4, 27, 24, 4))
+        for x in (5, 26):
+            s.fill((150, 110, 66), (x, 5, 2, 22))
+        pygame.draw.polygon(s, (190, 220, 236), [(8, 5), (24, 5), (17, 16), (24, 27), (8, 27), (15, 16)])
+        pygame.draw.polygon(s, (230, 196, 110), [(11, 9), (21, 9), (16, 15)])
+        pygame.draw.polygon(s, (230, 196, 110), [(10, 26), (22, 26), (16, 21)])
+        if state == "lit":
+            s.fill((230, 196, 110), (16, 15, 1, 6))
+        else:
+            pygame.draw.circle(s, (240, 60, 40), (28, 8), 3)
     elif kind == "hull":  # a hull stuck half-way down the slipway, propped on blocks
         s.fill((100, 76, 50), (0, 26, 32, 6))
         pygame.draw.polygon(s, (130, 86, 50), [(2, 12), (30, 8), (27, 22), (6, 25)])
@@ -1350,6 +1432,60 @@ def _enemy_raw(shape: str, color, size: int, frame: int) -> pygame.Surface:
         pygame.draw.line(s, (250, 200, 60), P(64, 30), P(86, 12), R(3))
         pygame.draw.circle(s, (250, 200, 60), P(88, 10), R(4))
         pygame.draw.line(s, light, P(36, 26), P(36, 50), R(2))
+    elif shape == "stacker":  # a crate-golem: a tower of crates, only the top one has an eye
+        for i in range(4):
+            w = 40 - i * 4
+            x, y = 48 - w // 2 + (bob if i == 3 else 0), 76 - i * 16
+            pygame.draw.rect(s, dark, (*P(x - 2, y - 2), R(w + 4), R(16)))
+            pygame.draw.rect(s, c if i % 2 == 0 else light, (*P(x, y), R(w), R(12)))
+            pygame.draw.line(s, dark, P(x + w // 2, y), P(x + w // 2, y + 12), R(2))
+        pygame.draw.circle(s, (250, 230, 120), P(48, 34), R(4))
+        pygame.draw.circle(s, (40, 20, 10), P(49, 34), R(2))
+        for side in (-1, 1):
+            pygame.draw.line(s, dark, P(48 + side * 20, 62), P(48 + side * 34, 50 - bob), R(4))
+    elif shape == "camel":  # a queue-camel: humped, haughty, with a numbered ticket in its mouth
+        pygame.draw.ellipse(s, dark, (*P(16, 42), R(60), R(30)))
+        pygame.draw.ellipse(s, c, (*P(18, 44), R(56), R(26)))
+        for hx in (32, 52):
+            pygame.draw.ellipse(s, c, (*P(hx - 10, 30), R(20), R(22)))
+        pygame.draw.ellipse(s, light, (*P(26, 34), R(10), R(8)))
+        for lx in (24, 34, 58, 66):
+            pygame.draw.line(s, dark, P(lx, 68), P(lx, 90), R(4))
+        pygame.draw.line(s, c, P(72, 52), P(80, 24), R(8))
+        pygame.draw.ellipse(s, c, (*P(74, 16), R(18), R(12)))
+        pygame.draw.circle(s, (20, 14, 10), P(84, 20), R(2))
+        pygame.draw.rect(s, (240, 236, 220), (*P(90, 22), R(8), R(6)))
+        pygame.draw.line(s, (180, 60, 50), P(91, 25), P(96, 25), R(1))
+    elif shape == "hourglass":  # a sand-sentinel: an hourglass with arms, halving its own sand
+        pygame.draw.rect(s, dark, (*P(24, 10), R(48), R(8)))
+        pygame.draw.rect(s, dark, (*P(24, 82), R(48), R(8)))
+        for x in (26, 66):
+            pygame.draw.rect(s, (130, 90, 52), (*P(x, 18), R(4), R(64)))
+        pygame.draw.polygon(s, (180, 214, 232), [P(32, 18), P(64, 18), P(51, 50), P(64, 82), P(32, 82), P(45, 50)])
+        top = 12 - (frame % 2) * 2
+        pygame.draw.polygon(s, c, [P(38, 34 - top), P(58, 34 - top), P(48, 48)])
+        pygame.draw.polygon(s, c, [P(36, 80), P(60, 80), P(48, 66 - top)])
+        pygame.draw.line(s, c, P(48, 48), P(48, 78), R(1))
+        for side in (-1, 1):
+            pygame.draw.line(s, dark, P(48 + side * 22, 50), P(48 + side * 40, 38 + bob), R(4))
+        pygame.draw.circle(s, (90, 210, 230), P(48, 14), R(3))
+    elif shape == "oracle":  # the Oracle's Ledger: a vast open book with an eye in its spine and pages in a storm
+        for i in range(6):  # loose pages, whirling
+            a = i * math.pi / 3 + frame * 0.5
+            x, y = 48 + 40 * math.cos(a), 46 + 26 * math.sin(a)
+            pygame.draw.rect(s, (240, 232, 206), (*P(int(x) - 4, int(y) - 3), R(9), R(7)))
+            pygame.draw.line(s, (150, 120, 90), P(int(x) - 2, int(y)), P(int(x) + 3, int(y)))
+        pygame.draw.polygon(s, dark, [P(10, 34), P(48, 26), P(86, 34), P(86, 76), P(48, 70), P(10, 76)])
+        pygame.draw.polygon(s, (244, 236, 210), [P(14, 36), P(46, 30), P(46, 68), P(14, 72)])
+        pygame.draw.polygon(s, (232, 222, 192), [P(50, 30), P(82, 36), P(82, 72), P(50, 68)])
+        for k in range(5):  # columns of arrivals, out of order
+            y = 38 + k * 6
+            pygame.draw.line(s, (120, 100, 70), P(18, y + 1), P(18 + 6 + (k * 7) % 20, y), R(1))
+            pygame.draw.line(s, (120, 100, 70), P(54, y), P(54 + 6 + (k * 11) % 20, y + 1), R(1))
+        pygame.draw.rect(s, c, (*P(44, 26), R(8), R(46)))
+        pygame.draw.ellipse(s, (250, 246, 230), (*P(41, 40), R(14), R(10)))
+        pygame.draw.circle(s, (200, 60, 40) if frame % 2 else (240, 120, 40), P(48, 45), R(3))
+        pygame.draw.circle(s, (20, 10, 10), P(48, 45), R(1))
     elif shape == "fleet":  # the Burning Fleet: three hulls lashed together, sails alight
         for i, (x, y, w) in enumerate([(6, 58, 40), (50, 60, 40), (24, 48, 48)]):
             pygame.draw.polygon(s, dark, [P(x, y), P(x + w, y), P(x + w - 6, y + 16), P(x + 6, y + 16)])

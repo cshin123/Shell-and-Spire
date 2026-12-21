@@ -119,3 +119,47 @@ def test_editor_keeps_python_indentation():
     assert ed.value.endswith("    return ")
     assert key(pygame.K_RETURN, pygame.KMOD_CTRL) == "run"
     assert key(pygame.K_F5) == "run"
+
+
+# ---------------------------------------------------------------- Tiers 4-5: chains of Node
+def test_linked_problems_hand_the_player_real_nodes():
+    # the player's code gets Node objects and must give one back; the judge compares the values
+    ok = ("def reverse_chain(head):\n    vals = []\n    while head:\n        vals.append(head.val)\n"
+          "        head = head.next\n    out = None\n    for v in vals:\n        out = Node(v, out)\n    return out\n")
+    assert coderun.run("reverse_chain", ok).passed
+    v = coderun.run("reverse_chain", "def reverse_chain(head):\n    return head\n")
+    assert not v.passed and "wrong answer" in v.summary
+    assert any("[1, 2, 3, 4]" in d for d in v.details), v.details   # chains are shown as lists
+    v = coderun.run("drop_value", "def drop_value(head, v):\n    return [1, 2]\n")
+    assert not v.passed and "expected a Node" in " ".join(v.details)
+
+
+def test_deep_recursion_on_a_long_chain_is_reported():
+    rec = ("def reverse_chain(head):\n    if head is None or head.next is None:\n        return head\n"
+           "    new = reverse_chain(head.next)\n    head.next.next = head\n    head.next = None\n    return new\n")
+    v = coderun.run("reverse_chain", rec)
+    assert not v.passed and "large test" in v.summary and "RecursionError" in " ".join(v.details)
+
+
+def test_a_chain_that_loops_back_is_a_wrong_answer_not_a_hang():
+    looped = "def reverse_chain(head):\n    if head:\n        head.next = head\n    return head\n"
+    v = coderun.run("reverse_chain", looped)
+    assert not v.passed and "wrong answer" in v.summary
+
+
+def test_binary_search_on_the_answer_beats_trying_every_capacity():
+    linear = ("def min_capacity(loads, days):\n    cap = max(loads)\n    while True:\n"
+              "        used, carried = 1, 0\n        for w in loads:\n            if carried + w > cap:\n"
+              "                used += 1\n                carried = 0\n            carried += w\n"
+              "        if used <= days:\n            return cap\n        cap += 1\n")
+    v = coderun.run("min_capacity", linear)
+    assert not v.passed and "Too slow" in v.summary, v.summary
+
+
+@pytest.mark.parametrize("text,answers,ok", [("O(q log n)", ["q log n"], True), ("qlogn", ["q log n"], True),
+                                             ("O(n + k)", ["n + k"], True), ("n+k", ["n + k"], True),
+                                             ("O(n log n)", ["q log n"], False)])
+def test_two_variable_complexity_answers(text, answers, ok):
+    ch = challenge_from_raw({"id": "t", "concept": "alg.big_o", "type": "complexity", "prompt": "p",
+                             "explanation": "e", "answers": answers})
+    assert judge.check_complexity(ch, text)[0] is ok

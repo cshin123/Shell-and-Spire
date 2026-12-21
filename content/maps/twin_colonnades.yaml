@@ -8,7 +8,7 @@ music: dungeon
 respawn_map: duneward
 layout: |
   ########################
-  #..........#...........#
+  #..........#..........>#
   #.#.#.#.#..#..#.#.#.#..#
   #..........#...........#
   #......................#
@@ -88,3 +88,11 @@ objects:
     qty: 2
 warps:
   - {x: 11, y: 13, to: sunken_bazaar, tx: 16, ty: 6, facing: down}
+  - x: 22
+    y: 1
+    to: caravan_road
+    tx: 12
+    ty: 12
+    facing: up
+    requires_flag: boss_mirage_engine_defeated
+    blocked_lines: ["A stair of real stone leads down behind the Engine, but its wheels still turn across the top step.", "Not while the Mirage Engine still runs."]

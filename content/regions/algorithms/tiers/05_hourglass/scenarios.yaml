@@ -1,0 +1,129 @@
+# ----- Obstacle: the Stopped Hourglass (Sefa) -----
+- id: scn.hourglass_door
+  concept: alg.binary_search
+  type: fix
+  difficulty: 2
+  prompt: "The great hourglass opens the door at the first grain-mark at or above the sacred level. first_at_least([3, 7], 7) should be 1, but the procedure says 0 and the sand stops. Which line is wrong?"
+  code: |
+    def first_at_least(marks, x):
+        lo, hi = 0, len(marks)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if marks[mid] < x:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        return lo
+  bug_line: 8
+  fixes:
+    - "hi = mid"
+    - "hi = mid + 1"
+    - "lo = mid"
+    - "hi = lo"
+  answer: "hi = mid"
+  wrong_explanations:
+    "hi = mid + 1": "That can make hi bigger than it was: the range never shrinks, and the loop spins."
+    "lo = mid": "marks[mid] >= x tells you about the RIGHT end of the range, not the left."
+  explanation: "marks[mid] >= x means mid itself could be the first mark at or above x, so it must stay in [lo, hi): hi = mid. hi = mid - 1 throws the answer away."
+
+# ----- Quest: Sandwarden Nasrin's calendar -----
+- id: scn.quest_nasrin
+  concept: alg.intervals
+  type: code
+  problem: merge_bookings
+  label: "Write the code: the Chronicler's Calendar"
+
+# ----- Capstone 1: The Oracle's Ledger (choose, cost, trace, write, then tighten) -----
+- id: scn.ledger_1
+  concept: alg.sort_first
+  type: mc
+  label: Name the pattern
+  difficulty: 2
+  prompt: "PHASE 1, CHOOSE. The Oracle's Ledger: \"150,000 caravans reached my gate today, their minutes written in no order. What is the smallest gap between any two arrivals?\" Which approach?"
+  options:
+    - "Sort the minutes, then check each neighbouring pair"
+    - "Check every pair of arrivals"
+    - "Binary-search the answer between 0 and 1,439"
+    - "A stack of arrivals waiting for a closer one"
+  answer: 0
+  wrong_explanations:
+    "Check every pair of arrivals": "About 1.1 × 10¹⁰ pairs. The Ledger would close before you finished."
+    "Binary-search the answer between 0 and 1,439": "Possible, but each check still needs the times in order, so you'd sort anyway, and the search adds nothing."
+    "A stack of arrivals waiting for a closer one": "A monotonic stack finds the next BIGGER item along a sequence; the arrivals here have no meaningful order."
+  explanation: "Would this be easy if it were sorted? Yes: the closest two arrivals are then neighbours. Sort first."
+
+- id: scn.ledger_2
+  concept: alg.sorting
+  type: complexity
+  difficulty: 2
+  prompt: "PHASE 2, COST. \"And what does your procedure cost me?\" Sorting, then one pass over the neighbours: what's the total time complexity?"
+  answers: ["n log n", "nlogn"]
+  wrong_explanations:
+    "n": "The pass is O(n), but the sort in front of it is O(n log n), and the bigger term wins."
+    "n^2": "That's checking every pair. Sorting avoids it."
+  explanation: "O(n log n) for the sort plus O(n) for the pass: O(n log n)."
+
+- id: scn.ledger_3
+  concept: alg.sort_first
+  type: trace
+  difficulty: 2
+  prompt: "PHASE 3, TRACE. \"Show me on a page of my Ledger.\" times = [600, 45, 1310, 590, 70, 1302]. After sorting, what is the smallest gap between neighbours?"
+  answers: ["8"]
+  explanation: "Sorted: 45, 70, 590, 600, 1302, 1310. The gaps are 25, 520, 10, 702, 8. The smallest is 8 (1302 → 1310)."
+
+- id: scn.ledger_4
+  concept: alg.sort_first
+  type: code
+  problem: smallest_gap
+  label: "Write the code: the Oracle's Closest Call"
+
+- id: scn.ledger_5
+  concept: alg.stability
+  type: mc
+  difficulty: 3
+  prompt: "PHASE 5, TIGHTEN. The Ledger's pages multiply: \"Five MILLION arrivals now, and O(n log n) is too slow for me. But know this: every arrival is a minute of one day, 0 to 1,439.\" What gets it to O(n)?"
+  options:
+    - "Mark each minute in a list of 1,440 slots, then scan the slots in order; with more than 1,440 arrivals, two must share a minute, so the gap is 0"
+    - "Sort with quicksort instead of merge sort"
+    - "Binary-search each arrival in the others"
+    - "Sort only the first 1,440 arrivals"
+  answer: 0
+  wrong_explanations:
+    "Sort with quicksort instead of merge sort": "Any comparison sort is still O(n log n), and quicksort's worst case is worse."
+    "Binary-search each arrival in the others": "Binary search needs sorted data, and n searches of log n is O(n log n) again."
+    "Sort only the first 1,440 arrivals": "The closest pair could be anywhere among the five million."
+  explanation: "Small whole-number keys beat n log n: count them, as counting sort does. O(n + 1,440) = O(n). And by the pigeonhole principle, 1,441 arrivals can't all have different minutes."
+
+- id: scn.ledger_6
+  concept: alg.stability
+  type: fix
+  difficulty: 3
+  prompt: "PHASE 6, THE LAST PAGE. \"Then write it.\" Your O(n) procedure works, until a caravan arrives at minute 1,439: smallest_gap_minutes([0, 1439]) raises IndexError. Which line is wrong?"
+  code: |
+    def smallest_gap_minutes(times):
+        if len(times) > 1440:
+            return 0
+        seen = [False] * 1439
+        for t in times:
+            if seen[t]:
+                return 0
+            seen[t] = True
+        best, last = 1440, -1
+        for m in range(1440):
+            if seen[m]:
+                if last != -1:
+                    best = min(best, m - last)
+                last = m
+        return best
+  bug_line: 4
+  fixes:
+    - "seen = [False] * 1440"
+    - "seen = [False] * 1441"
+    - "seen = [True] * 1440"
+    - "seen = [False] * len(times)"
+  answer: "seen = [False] * 1440"
+  wrong_explanations:
+    "seen = [False] * 1441": "It wouldn't crash, but there's no minute 1,440: the slots are 0 to 1,439, exactly 1,440 of them."
+    "seen = [False] * len(times)": "The slots are indexed by MINUTE, not by arrival. With two arrivals, minute 1,439 still doesn't fit."
+    "seen = [True] * 1440": "Then every arrival looks like a repeat, and the answer is always 0."
+  explanation: "Minutes 0 to 1,439 need 1,440 slots: seen[1439] must exist. The rest is right: a repeated minute means a gap of 0, and the scan compares each marked minute with the last one, in O(n + 1,440)."

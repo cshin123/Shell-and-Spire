@@ -671,6 +671,7 @@ def play_wastes(d: Driver):
     assert seen == {f"scn.mirage_{i}" for i in range(1, 7)}, d.answered[start:]
     assert st.has("boss_mirage_engine_defeated") and st.has("chapter_wastes1_complete")
     d.shot("after_engine")
+    play_wastes2(d)
     play_rootlands2(d)
     play_rootlands3(d)
     play_forge(d)
@@ -878,6 +879,15 @@ def _chapter(d: Driver, entry: tuple, stops: list[dict], boss: dict):
     assert seen_ == {f"{boss['prefix']}_{i}" for i in range(1, boss["phases"] + 1)}, d.answered[start:]
     assert st.has(f"boss_{boss['id']}_defeated") and st.has(boss["flag"])
     d.shot("after_" + boss["id"])
+
+
+def play_wastes2(d: Driver):
+    """Algorithms Tiers 4-5: the Caravan Road, the Hourglass Ruins (the Oracle's Ledger)."""
+    _chapter(d, ("twin_colonnades", 22, 1, "right"),
+             [{"map": "caravan_road", "prefixes": ("alg.stack", "alg.monotonic_stack", "alg.deque", "alg.linked_")},
+              {"map": "hourglass_ruins", "prefixes": ("alg.binary_search", "alg.search_answer", "alg.sorting",
+                                                      "alg.stability", "alg.sort_first", "alg.intervals")}],
+             {"id": "oracle_ledger", "prefix": "scn.ledger", "phases": 6, "flag": "chapter_wastes2_complete"})
 
 
 def play_rootlands3(d: Driver):

@@ -1,0 +1,35 @@
+- id: crate_stacker
+  name: Crate Stacker
+  concepts: [alg.stack, alg.monotonic_stack]
+  hp: 38
+  atk: 11
+  xp: 19
+  gold: 17
+  color: [190, 130, 70]
+  shape: stacker
+  riddle_chance: 0.4
+  flavor: It only ever lifts the top crate. It has never once seen the bottom one.
+
+- id: queue_camel
+  name: Queue Camel
+  concepts: [alg.deque, alg.stack]
+  hp: 40
+  atk: 11
+  xp: 19
+  gold: 17
+  color: [214, 176, 120]
+  shape: camel
+  riddle_chance: 0.35
+  flavor: First in line, first to spit. It has been waiting a very long time.
+
+- id: chain_wraith
+  name: Chain Wraith
+  concepts: [alg.linked_lists, alg.linked_reverse, alg.fast_slow]
+  hp: 36
+  atk: 12
+  xp: 20
+  gold: 18
+  color: [120, 140, 170]
+  shape: serpent
+  riddle_chance: 0.4
+  flavor: Each link knows only the next. Drop one and the rest is lost in the sand.

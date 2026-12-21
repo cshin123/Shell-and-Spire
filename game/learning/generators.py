@@ -646,6 +646,7 @@ def all_generators() -> list[tuple[str, str, Gen]]:
 # Systems design generators live in their own module but register here.
 from . import generators_sd  # noqa: E402,F401
 from . import generators_alg  # noqa: E402,F401
+from . import generators_alg2  # noqa: E402,F401
 from . import generators_linux2  # noqa: E402,F401
 from . import generators_ops  # noqa: E402,F401
 from . import generators_ops2  # noqa: E402,F401

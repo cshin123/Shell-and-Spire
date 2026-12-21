@@ -1,0 +1,180 @@
+- id: alg.binary_search
+  name: Binary Search
+  summary: "Halve a sorted range each step: O(log n). The hard part is the off-by-one rules."
+  lesson: |
+    In a SORTED list, look at the middle and throw away the half
+    that can't hold the answer. A million items take about 20 steps.
+
+    FIND x (closed range, lo <= hi):
+
+      lo, hi = 0, len(a) - 1
+      while lo <= hi:            # [lo, hi] still has items
+          mid = (lo + hi) // 2
+          if a[mid] == x: return mid
+          if a[mid] < x: lo = mid + 1
+          else:          hi = mid - 1
+      return -1
+
+    LOWER BOUND: the first index with a[i] >= x (half-open, lo < hi):
+
+      lo, hi = 0, len(a)         # the answer may be len(a)
+      while lo < hi:
+          mid = (lo + hi) // 2
+          if a[mid] < x: lo = mid + 1
+          else:          hi = mid     # mid might BE the answer
+      return lo                  # lo == hi
+
+    The rules that stop off-by-ones and endless loops:
+      * pick ONE style and keep its invariant
+      * lo = mid + 1 or hi = mid - 1 discards mid; hi = mid keeps it
+      * if you ever write lo = mid, round mid UP: (lo + hi + 1) // 2
+
+    Python's bisect.bisect_left(a, x) is the lower bound.
+
+- id: alg.search_answer
+  name: Binary Search on the Answer
+  summary: "When 'can it be done with X?' flips from no to yes as X grows, binary-search X itself."
+  lesson: |
+    Some questions ask for the SMALLEST (or largest) value that works:
+    the smallest camel, the slowest pace, the widest spacing.
+
+    If you can CHECK one value quickly, and the checks look like
+
+      X:      1   2   3   4   5   6   7
+      works?  no  no  no  yes yes yes yes      (monotonic)
+
+    then binary-search the first "yes":
+
+      lo, hi = smallest possible, largest possible
+      while lo < hi:
+          mid = (lo + hi) // 2
+          if works(mid): hi = mid        # mid might be the answer
+          else:          lo = mid + 1
+      return lo
+
+    The check is usually GREEDY, O(n): "fill each day until the next
+    load won't fit, and count the days".
+
+    Total: O(n log R), where R is the size of the range. Trying every
+    value from the bottom would be O(n · R).
+
+    Choose the range with care: the smallest capacity can't be below
+    the heaviest load; the total of all loads always works.
+
+    For the LARGEST value that works (the widest spacing), flip it:
+    if works(mid): lo = mid, so mid must round up.
+
+- id: alg.sorting
+  name: Merge Sort and Quicksort
+  summary: "Divide and conquer: O(n log n), and what each sort costs in its worst case."
+  lesson: |
+    MERGE SORT: split in half, sort each half, MERGE them.
+
+      merge two sorted lists: compare the fronts, take the smaller,
+      repeat; then add whatever is left of the other list.
+
+      log n levels of splitting × O(n) merging per level = O(n log n)
+      ALWAYS. It needs O(n) extra memory, and it's stable.
+
+    QUICKSORT: pick a pivot, put smaller items left and larger right
+    (partition), then sort each side. O(n log n) on average and in
+    place, but O(n²) if the pivots are always the smallest or largest
+    (random pivots make that very unlikely).
+
+    Simple O(n²) sorts: insertion sort (fast on nearly sorted input),
+    selection sort, bubble sort. Python's sorted() is Timsort, a
+    merge/insertion hybrid: O(n log n), stable.
+
+    Merging is a pattern of its own: counting INVERSIONS (pairs out of
+    order) happens during the merge. When an item from the right half
+    is taken first, it's smaller than every item still waiting in the
+    left half.
+
+    No comparison sort can beat O(n log n) in general.
+
+- id: alg.stability
+  name: Stable Sorts and Counting Sort
+  summary: "A stable sort keeps equal items in their old order; counting sort beats n log n for small whole numbers."
+  lesson: |
+    A sort is STABLE if items with EQUAL keys stay in their original
+    order.
+
+      by rank:  [("Asha",2), ("Bel",5), ("Cyr",2)]
+      stable →  [("Bel",5), ("Asha",2), ("Cyr",2)]   Asha still before Cyr
+
+    Python's sorted() and list.sort() are stable, so you can sort by
+    several keys:
+      sorted(people, key=lambda p: (p.city, p.name))     one sort, or
+      sort by name, THEN stable-sort by city              two sorts
+
+    Descending without breaking ties: key=lambda c: -c[1], or
+    reverse=True (Python keeps ties in order either way).
+
+    Stable: merge, insertion, Timsort, counting sort.
+    Not stable: the usual quicksort, heapsort, selection sort.
+
+    COUNTING SORT: when every value is a whole number from 0 to k,
+
+      counts = [0] * (k + 1)
+      for v in a: counts[v] += 1
+      out = []
+      for v in range(k + 1): out += [v] * counts[v]
+
+    That's O(n + k), with no comparisons at all. It's a win when k is
+    small: ages, grades, minutes in a day.
+
+- id: alg.sort_first
+  name: "Sort First, Then..."
+  summary: "Sorting (O(n log n)) often turns an O(n²) search into a single pass."
+  lesson: |
+    Many problems get easy once the data is in order.
+
+      CLOSEST PAIR of numbers: after sorting, the closest two are
+        NEIGHBOURS. Check n - 1 gaps instead of n² pairs.
+      DUPLICATES: after sorting, equal items sit together.
+      PAIRING (two to a raft): sort, then pair from both ends with
+        two pointers (Tier 3).
+      ANAGRAM GROUPS: sort each word's letters to make a key.
+      KTH SMALLEST: sort and index (or use a heap, Tier 7).
+
+    The cost is O(n log n) for the sort plus the pass after it.
+
+    When NOT to sort:
+      * when position matters ("consecutive days", "subarray"):
+        sorting destroys it
+      * when a hash set already does it in O(n) ("is there a
+        duplicate?")
+
+    The interview question to ask yourself: "Would this be easy if
+    the input were sorted?" If yes, and the order doesn't matter,
+    sort first.
+
+- id: alg.intervals
+  name: Intervals
+  summary: "Sort intervals by start, then sweep: merge overlaps, insert, count what overlaps at once."
+  lesson: |
+    An interval is [start, end]. Two intervals overlap when
+      a.start <= b.end  and  b.start <= a.end
+    (with < instead, touching intervals don't count: decide which
+    the question means).
+
+    MERGE OVERLAPS: sort by start, then sweep:
+
+      out = []
+      for s, e in sorted(intervals):
+          if out and s <= out[-1][1]:            # overlaps the last
+              out[-1][1] = max(out[-1][1], e)    # max: it may sit inside
+          else:
+              out.append([s, e])
+
+    CAN ONE PERSON ATTEND ALL? Sort by start; any start before the
+      previous end means no.
+
+    HOW MANY ROOMS AT ONCE? Sort the starts and the ends separately,
+      then sweep through time: each start takes a room, each end at
+      or before it frees one first. The peak is the answer.
+
+    INSERT one new interval into a sorted, merged list: copy the ones
+      that end before it, merge the ones that overlap, copy the rest.
+
+    All are O(n log n), for the sort.

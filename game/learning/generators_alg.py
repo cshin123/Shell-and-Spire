@@ -592,7 +592,10 @@ def dedupe_code(r):
 # ======================================================================== fix the line
 MUTATIONS = [(r"\+ 1\b", ""), (r"- 1\b", ""), (r"<=", "<"), (r"(?<![<>=!])<(?!=)", "<="), (r">=", ">"),
              (r"(?<![<>=!-])>(?!=)", ">="), (r"\bmax\b", "min"), (r"\+=", "-="), (r"\blo\b", "hi"),
-             (r"\[k - 1\]", "[k]"), (r"!=", "=="), (r" - ", " + "), (r"\bhi\b", "lo")]
+             (r"\[k - 1\]", "[k]"), (r"!=", "=="), (r" - ", " + "), (r"\bhi\b", "lo"),
+             # for stacks, chains and searches (Tiers 4-5)
+             (r"(?<![<>=!])<(?!=)", ">"), (r"<=", ">="), (r">=", "<="), (r"\.pop\(\)", "[-1]"),
+             (r"\bprev\.next = ", "prev = "), (r"\.next\b", ""), (r"\bnxt\b", "head")]
 _FIX_CACHE: dict[str, list[dict]] = {}
 
 
@@ -638,7 +641,7 @@ def _all_fails(p, src: str, cases, limit: int = 8) -> list:
 def _fails(p, src: str, cases) -> tuple[list, object, object] | None:
     """The first test the code gets wrong, as (args, expected, got), or None if it passes them all."""
     import copy
-    ns: dict = {}
+    ns: dict = p.namespace()
     try:
         exec(compile(src, "<variant>", "exec"), ns)
     except SyntaxError:
@@ -647,7 +650,7 @@ def _fails(p, src: str, cases) -> tuple[list, object, object] | None:
         want = p.expected(c)
         a = copy.deepcopy(c)
         try:
-            got = p.view(_guarded(ns[p.func], a), a)
+            got = p.view(_guarded(lambda *xs: p.invoke(ns[p.func], xs), a), a)
         except _TooLong:
             return None  # an endless loop: not a puzzle anyone should get
         except Exception as e:

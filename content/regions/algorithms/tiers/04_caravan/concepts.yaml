@@ -1,0 +1,152 @@
+- id: alg.stack
+  name: Stacks
+  summary: "Last in, first out: the thing you put down most recently is the first you pick up."
+  lesson: |
+    A stack only touches its TOP. In Python, a list is a stack:
+
+      stack = []
+      stack.append(x)     # push   O(1)
+      top = stack.pop()   # pop    O(1)
+      stack[-1]           # peek   O(1)
+      if not stack: ...   # empty?
+
+    Use one when the most RECENT unfinished thing is the one you
+    must deal with next:
+
+      BRACKETS   push each opener; a closer must match the top.
+                 '([)]' fails: ')' arrives while '[' is on top.
+      POSTFIX    '3 4 + 2 *': push numbers; an operator pops two
+                 and pushes the result.
+      UNDO       push each action; undo pops the latest.
+      DFS        a stack of places still to explore (Tier 6).
+
+    Order matters when you pop two: the FIRST pop is the one pushed
+    LAST. For 'a b -', pop b first, then a, and compute a - b.
+
+    Don't use list.pop(0) or insert(0, x) as a stack: they shift
+    every item, so each is O(n).
+
+- id: alg.monotonic_stack
+  name: Monotonic Stacks
+  summary: "A stack kept in sorted order answers 'the next bigger (or smaller) item' for everyone in O(n)."
+  lesson: |
+    "For each item, find the next one that's taller."
+    Scanning ahead from every item is O(n²). Instead, keep a stack
+    of items that are still WAITING for their answer:
+
+      out = [0] * len(h)
+      waiting = []                       # indexes
+      for i, x in enumerate(h):
+          while waiting and h[waiting[-1]] < x:
+              j = waiting.pop()
+              out[j] = i - j             # x is j's answer
+          waiting.append(i)
+
+    The heights on the stack never increase from bottom to top
+    (that's the "monotonic" part): a taller x settles every shorter
+    item on top of it, all at once.
+
+    Every index is pushed once and popped at most once, so the
+    while loop runs at most n times in TOTAL: O(n).
+
+    Variations: next SMALLER (flip the comparison), PREVIOUS greater
+    (look at the stack's top before you push), and "<" vs "<=" when
+    equal items shouldn't count as an answer.
+
+- id: alg.deque
+  name: Queues and Deques
+  summary: "First in, first out; a deque adds and removes at both ends in O(1)."
+  lesson: |
+    A QUEUE serves in arrival order: first in, first out.
+    collections.deque is the right tool in Python:
+
+      from collections import deque
+      q = deque()
+      q.append(x)       # join the back    O(1)
+      q.popleft()       # leave the front  O(1)
+      q.appendleft(x)   # a DEQUE can do both ends
+      q.pop()
+
+    list.pop(0) is O(n): every other item moves up one place.
+
+    Queues drive breadth-first search (Tier 8): visit things in the
+    order you discovered them.
+
+    SLIDING WINDOW MAXIMUM uses a MONOTONIC DEQUE of indexes, with
+    the highest value at the front:
+
+      for i, v in enumerate(a):
+          while dq and a[dq[-1]] <= v:   # they can never be the
+              dq.pop()                   # max again: v outlives them
+          dq.append(i)
+          if dq[0] <= i - k:             # the front slid out
+              dq.popleft()
+          if i >= k - 1:
+              out.append(a[dq[0]])
+
+    Each index enters and leaves once: O(n), not O(n·k).
+
+- id: alg.linked_lists
+  name: Linked Lists and Dummy Heads
+  summary: "A chain of nodes, each pointing to the next; a dummy head removes the special case for the first node."
+  lesson: |
+    A linked list is a chain of nodes:
+
+      class Node:
+          def __init__(self, val, next=None):
+              self.val = val
+              self.next = next      # None after the last node
+
+      walk:   cur = head
+              while cur is not None:
+                  ...cur.val...
+                  cur = cur.next
+
+    Costs: reach the i-th node O(i); insert or remove AFTER a node
+    you already hold O(1). (A Python list is the other way round.)
+
+    To REMOVE a node you must change the node BEFORE it, so look
+    one ahead:   prev.next = prev.next.next
+
+    The head has no node before it. A DUMMY HEAD fixes that:
+
+      dummy = Node(0, head)
+      prev = dummy
+      ...remove or keep, using prev.next...
+      return dummy.next             # the real head, maybe changed
+
+    MERGING two sorted chains: a dummy head plus a tail pointer;
+    hook on the smaller front node each step, and when one chain
+    runs out, attach the rest of the other in one go.
+
+    Avoid recursion for long chains: Python stops at about 1,000
+    calls deep.
+
+- id: alg.linked_reverse
+  name: Reversing a Linked List
+  summary: "Turn every .next around with three pointers: prev, cur and the saved next."
+  lesson: |
+    The classic pointer exercise:
+
+      prev = None
+      cur = head
+      while cur is not None:
+          nxt = cur.next      # 1. save the rest of the chain
+          cur.next = prev     # 2. turn this link around
+          prev = cur          # 3. step forward...
+          cur = nxt           #    ...on both pointers
+      return prev             # the old tail is the new head
+
+    Draw it. Before step 2, nxt is the ONLY way to reach the rest
+    of the chain: overwrite cur.next first and it's gone.
+
+      None ← 1 ← 2    3 → 4 → None
+             prev   cur  nxt
+
+    O(n) time, O(1) extra space: every node is turned once.
+
+    The same three pointers reverse PART of a list (between two
+    positions) or every group of k nodes; only where you start and
+    stop changes. The fast/slow pointers of Tier 3 find the middle,
+    so "reverse the second half" checks a palindrome chain in O(1)
+    space.

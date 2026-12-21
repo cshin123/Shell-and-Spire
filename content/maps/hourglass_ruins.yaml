@@ -1,0 +1,92 @@
+# The Hourglass Ruins (Algorithms, Tier 5: binary search and sorting): a sunken hall of giant
+# hourglasses, half buried, where the Oracle keeps its Ledger of every arrival.
+id: hourglass_ruins
+name: The Hourglass Ruins
+label: "a buried hall of giant hourglasses"
+theme: hourglass
+region: alg
+music: dungeon
+respawn_map: duneward
+layout: |
+  ########################
+  #....#......#..........#
+  #.##.#.####.#.##....##.#
+  #.##...####.#.##....##.#
+  #.##.#......#..........#
+  #....#.####............#
+  #.##.#.####.#.##....##.#
+  #...........#.##....##.#
+  #####.##################
+  #......................#
+  #.####.####..####.####.#
+  #......................#
+  #.####.####..####.####.#
+  #...........<..........#
+  ########################
+start: {x: 12, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [sand_sentinel, merge_golem, tally_moth, crate_stacker]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [alg.binary_search, alg.search_answer, alg.sorting, alg.stability, alg.sort_first, alg.intervals,
+             alg.stack, alg.deque]
+npcs:
+  - id: nasrin
+    name: Sandwarden Nasrin
+    x: 1
+    y: 11
+    color: [190, 140, 110]
+    robe: [70, 110, 140]
+    action: quest
+    quest: nasrin_calendar
+objects:
+  - type: obstacle
+    id: hourglass_door
+    x: 5
+    y: 8
+    name: The Stopped Hourglass
+    art: hourglass
+    companion: sefa
+    requires: [alg.binary_search]
+    challenge: scn.hourglass_door
+    lines: ["A hourglass taller than a house stands in the doorway. Its sand has stopped, half-way, and the door behind it won't open until it runs.",
+            "Sefa: \"It's searching for its own mark: halve the glass, look, halve again. One line throws the answer away. So it never finds it.\""]
+    cleared_lines: ["The sand runs again, halving and halving, and settles on one grain. The hourglass turns aside.",
+                    "Sefa: \"If mid might be the answer, keep it. hi = mid. Not mid minus one.\""]
+  - type: gate
+    id: oracle_gate
+    x: 12
+    y: 5
+    name: The Oracle's Gate
+    tiers: [alg.t4, alg.t5]
+    threshold: 0.8
+    lines: ["Eleven hourglasses are set into the gate, each for an art of the road and the ruins.", "One turns over for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The hourglasses turn as one. Beyond the gate, something vast and papery turns a page."]
+  - type: boss
+    id: oracle_ledger
+    x: 17
+    y: 3
+    enemy: oracle_ledger
+    taunt: "The Oracle's Ledger: \"Another reader come to sort my pages. Choose. Count the cost. Prove it. Write it. And then... I will change the question.\""
+  - type: savepoint
+    x: 9
+    y: 11
+  - type: sign
+    x: 13
+    y: 13
+    lines: ["\"Would it be easy if it were sorted?\"", "(scratched into the base of an hourglass)"]
+  - type: chest
+    id: hr_chest_a
+    x: 1
+    y: 1
+    item: tonic
+    qty: 3
+  - type: chest
+    id: hr_chest_b
+    x: 22
+    y: 7
+    item: lens
+    qty: 2
+warps:
+  - {x: 12, y: 13, to: caravan_road, tx: 14, ty: 1, facing: left}

@@ -1,0 +1,87 @@
+# The Caravan Road (Algorithms, Tier 4: stacks, queues and linked lists): a sunken road walled with
+# stacked crates, where the old couriers' wagon-trains still wait, nose to tail.
+id: caravan_road
+name: The Caravan Road
+label: "a sunken road of stacked crates and waiting wagons"
+theme: caravan
+region: alg
+music: dungeon
+respawn_map: duneward
+layout: |
+  ########################
+  #....#......#..>.......#
+  #.##.#.####.#.###.###..#
+  #.##...####.#.........##
+  #.##.#......#.###.###..#
+  #....#.####............#
+  #.##.#.####.#.###.###..#
+  #...........#..........#
+  #####.##################
+  #......................#
+  #.####.####..####.####.#
+  #......................#
+  #.####.####..####.####.#
+  #...........<..........#
+  ########################
+start: {x: 12, y: 12, facing: up}
+encounters:
+  rate: 0.09
+  enemies: [crate_stacker, queue_camel, chain_wraith, twin_serpent]
+  group: [1, 2]
+  area: [1, 1, 22, 13]
+  concepts: [alg.stack, alg.monotonic_stack, alg.deque, alg.linked_lists, alg.linked_reverse,
+             alg.fast_slow, alg.fixed_window]
+npcs:
+  - id: teodor
+    name: Lookout Teodor
+    x: 22
+    y: 11
+    color: [200, 150, 110]
+    robe: [150, 90, 60]
+    action: quest
+    quest: teodor_dunes
+objects:
+  - type: obstacle
+    id: caravan_tangle
+    x: 5
+    y: 8
+    name: Tangled Wagon-Train
+    art: wagons
+    companion: sefa
+    requires: [alg.linked_reverse, alg.linked_lists]
+    challenge: scn.caravan_tangle
+    lines: ["A wagon-train fills the only way north, nose to tail. Each wagon is hitched to the next and to nothing else.",
+            "Sefa: \"The road ahead is blocked, so they're trying to back out, last wagon first. Their turning procedure has a bad line. Every wagon ends up hitched to the one in front.\""]
+    cleared_lines: ["The hitches turn around one by one, and the train backs out of the pass.",
+                    "Sefa: \"Save the next wagon, turn the hitch, then step forward. In that order. Always.\""]
+  - type: gate
+    id: wagon_gate
+    x: 12
+    y: 5
+    name: The Wagon Gate
+    tiers: [alg.t4]
+    threshold: 0.8
+    lines: ["Five courier-bells hang over the gate, one for each art of the road: stacks, queues and chains.", "A bell rings for each concept you know well (Familiar or better)."]
+    cleared_lines: ["The bells ring in order, first in, first out, and the gate swings wide. Beyond it, a stair climbs to the Hourglass Ruins."]
+  - type: savepoint
+    x: 9
+    y: 11
+  - type: sign
+    x: 13
+    y: 13
+    lines: ["\"Last loaded, first unloaded.\"", "(chalked on the side of a crate)"]
+  - type: chest
+    id: cr_chest_a
+    x: 1
+    y: 1
+    item: tonic
+    qty: 3
+  - type: chest
+    id: cr_chest_b
+    x: 22
+    y: 1
+    item: scroll
+    qty: 2
+warps:
+  - {x: 12, y: 13, to: twin_colonnades, tx: 21, ty: 1, facing: left}
+  - {x: 15, y: 1, to: hourglass_ruins, tx: 12, ty: 12, facing: up}

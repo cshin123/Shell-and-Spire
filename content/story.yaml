@@ -33,6 +33,13 @@ ending_wastes1:
   - "Thessaly (from the waystone): \"The Caravan Road lies beyond, where the stacks and queues of the old couriers still run. The Wastes are waking, initiate.\""
   - "~ The Cipher Wastes: the first seal is broken ~"
   - "(Keep playing: the Bounty Board brings concepts back as they fall due. Fight the Engine again any time to practise the whole interview loop.)"
+ending_wastes2:
+  - "The Ledger's pages settle, one on top of another, until it lies closed on the sand. On its cover, for the first time in a thousand years, the arrivals are in order."
+  - "Sefa: \"Sort first. Then, when it told you the minutes, you didn't sort at all. You counted. It never expected anyone to listen to the constraint.\""
+  - "\"Every caravan on the road, every booking, every grain in the hourglass. Halve it, merge it, count it. The Cipherwrights would have liked you.\""
+  - "Thessaly (from the waystone): \"Beyond the Hourglass the Wastes turn to stone: the Petrified Grove, where the old procedures grew like trees. That road is still closed, initiate. For now.\""
+  - "~ The Cipher Wastes: the second seal is broken ~"
+  - "(Keep playing: the Bounty Board brings concepts back as they fall due. Fight the Ledger again any time: choose, cost, trace, write, and tighten.)"
 ending_barrows:
   - "The last grey head sinks into the earth, and the Hydra's heart, alone at last, stops forking."
   - "Maren: \"It never waited for its children. That's all it was. A parent that never called wait.\""

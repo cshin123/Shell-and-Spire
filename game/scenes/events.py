@@ -225,8 +225,8 @@ REGION_GUIDE = {
     "alg": {
         "companion": "sefa", "find": "In Duneward there's a scholar who reads the old engines' procedures aloud. "
                                      "Sefa. You'll need her to get past the glyphs on the Bazaar stair.",
-        "done": "The Mirage Engine is still, and the first seal of the Wastes is broken. The Caravan Road lies "
-                "beyond. Keep your knowledge fresh: return when the Board calls.",
+        "done": "The Oracle's Ledger lies closed and in order, and the second seal of the Wastes is broken. The "
+                "Petrified Grove is still sealed. Keep your knowledge fresh: return when the Board calls.",
         "stages": [
             {"tiers": ["alg.t1", "alg.t2"], "flag": "cleared_bazaar_gate", "gate": "the Bazaar Gate",
              "ready": "You read the runes and the Bazaar well enough now. Its gate will open, and beyond it, the "
@@ -236,6 +236,14 @@ REGION_GUIDE = {
              "ready": "You're ready for the Engine Gate. The Mirage Engine waits beyond it: clarify, examples, brute "
                       "force, optimise, code, complexity. The whole interview. Rest first.",
              "deeper": "The Twin Colonnades, below the Bazaar, hold the rest."},
+            {"tiers": ["alg.t4"], "flag": "cleared_wagon_gate", "gate": "the Wagon Gate",
+             "ready": "You know stacks, queues and chains well enough for the Wagon Gate. Beyond it, a stair climbs "
+                      "to the Hourglass Ruins.",
+             "deeper": "The Caravan Road, down the stair behind the Mirage Engine, holds them."},
+            {"tiers": ["alg.t4", "alg.t5"], "flag": "boss_oracle_ledger_defeated", "gate": "the Oracle's Gate",
+             "ready": "You're ready for the Oracle's Gate. The Ledger waits beyond it: choose, cost, trace, write, "
+                      "and then it changes the question. Listen to what it tells you. Rest first.",
+             "deeper": "The Hourglass Ruins, above the Caravan Road, hold the rest."},
         ]},
     "ops": {
         "companion": "bryn", "find": "Bryn Ashlock, the Forgewright, works the forge in Port Tallow. Nothing on "

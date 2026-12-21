@@ -37,10 +37,10 @@ Four regions, each with its own towns, dungeons, companion, gates and bosses. Yo
 |---|---|---|---|---|
 | **The Rootlands** (Rootholm, the Hollow Directory and on down to the Kernel's Heart) | Linux: navigation, permissions, text and pipes, processes, scripting, services, networking, storage, internals | Maren, Warden of Roots | 9 | The Gatekeeper, The Hydra of Forks, The Unwaking Daemon, The Oom Reaper |
 | **The Spire of Architects** (Spire Lowtown up to the Bulwark) | Systems design: foundations, scaling, data, caching, messaging, consensus, reliability | Ilias, Exiled Architect | 7 | The Thronging Tide, The Abridger (URL-shortener capstone), The Cascade |
-| **The Cipher Wastes** (Duneward, the Sunken Bazaar, the Twin Colonnades) | Algorithms: reading code and its cost, arrays, strings and hashing, two pointers and sliding windows | Sefa, the Cipher-Reader | 3 | The Mirage Engine |
+| **The Cipher Wastes** (Duneward, the Sunken Bazaar, the Twin Colonnades, the Caravan Road, the Hourglass Ruins) | Algorithms: reading code and its cost, arrays, strings and hashing, two pointers and sliding windows, stacks, queues and linked lists, binary search and sorting | Sefa, the Cipher-Reader | 5 of 9 | The Mirage Engine, The Oracle's Ledger |
 | **The Forge Isles** (Port Tallow out to the Bastion Reef) | DevOps: git, builds, containers, CI, delivery, infrastructure as code, orchestration, observability, security and cost | Bryn Ashlock, the Forgewright | 9 | The Broken Conveyor, The Burning Fleet |
 
-In all: 32 maps, 184 concepts with lessons, about 700 hand-written challenges plus generators that make fresh ones, 101 scenario challenges, and 10 multi-phase bosses.
+In all: 34 maps, 195 concepts with lessons, about 750 hand-written challenges plus generators that make fresh ones, 111 scenario challenges, and 11 multi-phase bosses.
 
 ## How it plays
 
@@ -49,7 +49,7 @@ In all: 32 maps, 184 concepts with lessons, about 700 hand-written challenges pl
   - A bash-like shell with pipes, redirection, scripts, text tools and a small awk, plus simulated processes, systemd and journald, packages, cron, networking (`ip`, `ss`, `curl`, `ssh`, `dig`, `ufw`), storage (`mount`, `fstab`, links, inodes), and `/proc`, `strace` and `lsof`
   - A systems-design board with a traffic simulation (load balancers, caches, replicas, shards, hot keys, queues)
   - git, Docker, CI pipeline, `kubectl` and Terraform simulators, and config checkers for Dockerfiles, workflows, Kubernetes manifests, Terraform and IAM policies
-  - Python code runs against hidden tests in the Cipher Wastes. Bash scripts run in the simulated shell.
+  - Python code runs against hidden tests in the Cipher Wastes. Linked-list problems hand your code real `Node` chains. Bash scripts run in the simulated shell.
 - **Battles:** turn-based (Attack / Skill / Item / Run) with a party of up to five. A wrong answer costs HP, then you get an explanation and a retry. Each companion's skill draws challenges from their subject, and each one clears field obstacles in their region.
 - **Spaced repetition** per concept. Enemies favor concepts that are due, and the Bounty Board turns due reviews into hunts.
 - **Gates** open once you know enough of a tier (80% Familiar). Bosses are multi-phase incidents and interviews, and you play every phase.

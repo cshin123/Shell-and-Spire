@@ -588,7 +588,7 @@ class BattleScene(Modal):
                         pygame.draw.circle(bg, (250, 210, 120), (tx, 8), 3)
                 floor_a, floor_b, line = ((150, 110, 72), (96, 66, 44), (80, 56, 36)) if archive else \
                     ((70, 66, 120), (40, 36, 80), (90, 90, 150))
-            elif self.theme in ("desert", "bazaar", "colonnade"):
+            elif self.theme in ("desert", "bazaar", "colonnade", "caravan", "hourglass"):
                 if self.theme == "desert":  # dunes under a white-hot sky
                     for y in range(horizon):
                         t = y / horizon
@@ -613,6 +613,37 @@ class BattleScene(Modal):
                     for gx in range(6, w, 22):
                         bg.fill((90, 200, 220), (gx, horizon - 6, 3, 2))
                     floor_a, floor_b, line = (196, 150, 98), (140, 100, 64), (70, 140, 150)
+                elif self.theme == "caravan":  # a sunken road between walls of crates, a wagon-train waiting
+                    for y in range(horizon):
+                        t = y / horizon
+                        bg.fill((int(244 - 30 * t), int(206 - 30 * t), int(150 - 30 * t)), (0, y, w, 1))
+                    for x in range(0, w, 22):
+                        for k, hh in enumerate((18, 14, 12)):
+                            if (x // 22 + k) % 4 == 3:
+                                continue
+                            yy = horizon - 18 - 14 * k
+                            col = ((176, 120, 70), (150, 70, 56), (190, 150, 96))[(x // 22 + k) % 3]
+                            bg.fill(col, (x + 1, yy, 20, hh))
+                            bg.fill((110, 74, 44), (x + 10, yy, 2, hh))
+                    for wx in (60, 120, 180):  # wagons, nose to tail
+                        bg.fill((236, 224, 196), (wx, horizon - 30, 46, 16))
+                        bg.fill((140, 96, 56), (wx, horizon - 14, 46, 6))
+                        for cx in (wx + 8, wx + 38):
+                            pygame.draw.circle(bg, (70, 50, 30), (cx, horizon - 6), 5)
+                    floor_a, floor_b, line = (214, 180, 120), (176, 140, 88), (190, 154, 98)
+                elif self.theme == "hourglass":  # a buried hall: great hourglasses, sand pouring from cracks above
+                    bg.fill((96, 70, 48), (0, 0, w, horizon))
+                    for gx in range(20, w, 70):
+                        bg.fill((70, 50, 32), (gx - 18, 4, 36, 4))
+                        bg.fill((70, 50, 32), (gx - 18, horizon - 8, 36, 4))
+                        pygame.draw.polygon(bg, (150, 176, 190), [(gx - 14, 8), (gx + 14, 8), (gx + 2, horizon // 2),
+                                                                   (gx + 14, horizon - 8), (gx - 14, horizon - 8),
+                                                                   (gx - 2, horizon // 2)])
+                        pygame.draw.polygon(bg, (230, 196, 110), [(gx - 14, horizon - 8), (gx + 14, horizon - 8), (gx, horizon - 22)])
+                        bg.fill((230, 196, 110), (gx, horizon // 2, 1, horizon // 2 - 20))
+                    for sx in (54, 128, 196, 262):
+                        bg.fill((220, 190, 120), (sx, 0, 2, horizon))
+                    floor_a, floor_b, line = (150, 118, 84), (110, 84, 58), (122, 94, 64)
                 else:  # the Twin Colonnades: two rows of pale columns into the distance
                     for y in range(horizon):
                         t = y / horizon

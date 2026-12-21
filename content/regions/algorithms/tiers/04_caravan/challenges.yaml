@@ -1,0 +1,304 @@
+# Algorithms, Tier 4: Stacks, Queues & Linked Lists.
+
+# ---------- alg.stack ----------
+- id: alg.stack.001
+  concept: alg.stack
+  type: mc
+  label: Name the pattern
+  difficulty: 1
+  prompt: "Each crate's seal is a string of brackets like '{[()]}'. Is every opener closed in the right order? n ≤ 200,000. What fits?"
+  options:
+    - "A stack of openers waiting to be closed"
+    - "Count the openers and closers of each kind and compare"
+    - "Two pointers from opposite ends"
+    - "Sort the brackets first"
+  answer: 0
+  wrong_explanations:
+    "Count the openers and closers of each kind and compare": "'([)]' has one of each and is still broken. Counts can't see the ORDER."
+    "Two pointers from opposite ends": "'()()' is sound but its ends aren't a pair ( and ) facing each other in the middle."
+  explanation: "The most recent unclosed opener is the one the next closer must match: last in, first out. That's a stack."
+
+- id: alg.stack.002
+  concept: alg.stack
+  type: code
+  problem: balanced_seals
+
+- id: alg.stack.003
+  concept: alg.stack
+  type: trace
+  difficulty: 2
+  prompt: "Evaluate the courier's postfix sum ['5', '1', '2', '+', '4', '*', '+', '3', '-']. What's the value?"
+  answers: ["14"]
+  explanation: "Push 5, 1, 2. '+' → 1+2 = 3. Push 4. '*' → 3·4 = 12. '+' → 5+12 = 17. Push 3. '-' → 17-3 = 14."
+
+- id: alg.stack.004
+  concept: alg.stack
+  type: mc
+  difficulty: 1
+  prompt: "Why is stack.append(x) / stack.pop() a good stack in Python, but stack.insert(0, x) / stack.pop(0) a bad one?"
+  options:
+    - "The end of a list is O(1) to change; the front shifts every item, O(n)"
+    - "pop(0) removes the wrong item"
+    - "insert can't add to the front"
+    - "There's no difference"
+  answer: 0
+  explanation: "A list keeps its items side by side. Changing the end touches one slot; changing the front moves all n."
+
+- id: alg.stack.005
+  concept: alg.stack
+  type: parsons
+  problem: rune_eval
+
+# ---------- alg.monotonic_stack ----------
+- id: alg.monotonic_stack.001
+  concept: alg.monotonic_stack
+  type: mc
+  label: Name the pattern
+  difficulty: 2
+  prompt: "For each day's temperature, how many days until a warmer one? n ≤ 300,000. What fits?"
+  options:
+    - "A stack of days still waiting for a warmer day"
+    - "For each day, scan forward until a warmer one"
+    - "Sort the temperatures"
+    - "A fixed-size sliding window"
+  answer: 0
+  wrong_explanations:
+    "For each day, scan forward until a warmer one": "On a long cooling spell that's O(n²): far too slow at 300,000."
+    "Sort the temperatures": "Sorting throws away which day came after which, and that's the whole question."
+  explanation: "'The next bigger item' for everyone → a monotonic stack. Each day is pushed once and popped once: O(n)."
+
+- id: alg.monotonic_stack.002
+  concept: alg.monotonic_stack
+  type: code
+  problem: next_taller
+
+- id: alg.monotonic_stack.003
+  concept: alg.monotonic_stack
+  type: trace
+  difficulty: 2
+  prompt: "Run next_taller on heights = [2, 7, 3, 1, 5]. What list does it return? (comma-separated)"
+  code: |
+    def next_taller(heights):
+        out = [0] * len(heights)
+        waiting = []
+        for i, h in enumerate(heights):
+            while waiting and heights[waiting[-1]] < h:
+                j = waiting.pop()
+                out[j] = i - j
+            waiting.append(i)
+        return out
+  answers: ["1, 0, 2, 1, 0", "1,0,2,1,0", "[1, 0, 2, 1, 0]"]
+  explanation: "7 settles 2 (distance 1). 3 and 1 wait under 7. 5 settles 1 (distance 1) and 3 (distance 2). 7 and 5 never find a taller dune: 0."
+
+- id: alg.monotonic_stack.004
+  concept: alg.monotonic_stack
+  type: complexity
+  difficulty: 2
+  prompt: "next_taller has a while loop inside a for loop. What's its time complexity?"
+  code: |
+    for i, h in enumerate(heights):
+        while waiting and heights[waiting[-1]] < h:
+            j = waiting.pop()
+            out[j] = i - j
+        waiting.append(i)
+  answers: ["n"]
+  wrong_explanations:
+    "n^2": "Count the pops: each index is pushed once, so it can be popped at most once in the WHOLE run."
+  explanation: "n pushes and at most n pops in total: O(n). The inner loop is 'paid for' by the pushes, the same reasoning as the sliding window."
+
+- id: alg.monotonic_stack.005
+  concept: alg.monotonic_stack
+  type: fix
+  difficulty: 2
+  prompt: "This should give, for each dune, the distance to the next STRICTLY taller one. For [4, 4, 6] it returns [1, 1, 0], but the right answer is [2, 1, 0]. Which line is wrong?"
+  code: |
+    def next_taller(heights):
+        out = [0] * len(heights)
+        waiting = []
+        for i, h in enumerate(heights):
+            while waiting and heights[waiting[-1]] <= h:
+                j = waiting.pop()
+                out[j] = i - j
+            waiting.append(i)
+        return out
+  bug_line: 5
+  fixes:
+    - "while waiting and heights[waiting[-1]] < h:"
+    - "while waiting and heights[waiting[-1]] > h:"
+    - "while waiting and heights[waiting[0]] <= h:"
+    - "if waiting and heights[waiting[-1]] <= h:"
+  answer: "while waiting and heights[waiting[-1]] < h:"
+  wrong_explanations:
+    "if waiting and heights[waiting[-1]] <= h:": "An if settles only ONE waiting dune per step; a tall dune may settle many."
+  explanation: "With <=, the second 4 settles the first one, but it isn't taller. Strictly taller means <: equal dunes keep waiting."
+
+# ---------- alg.deque ----------
+- id: alg.deque.001
+  concept: alg.deque
+  type: mc
+  difficulty: 1
+  prompt: "Couriers queue at the post: the first to arrive is served first. Which Python structure serves them in O(1) per courier?"
+  options:
+    - "collections.deque, with append and popleft"
+    - "A list, with append and pop(0)"
+    - "A list, with append and pop()"
+    - "A set"
+  answer: 0
+  wrong_explanations:
+    "A list, with append and pop(0)": "Right order, but pop(0) shifts every other courier up a place: O(n) each."
+    "A list, with append and pop()": "That serves the LAST to arrive: a stack, not a queue."
+    "A set": "A set has no order at all."
+  explanation: "A deque is built for both ends: append at the back and popleft at the front are both O(1)."
+
+- id: alg.deque.002
+  concept: alg.deque
+  type: code
+  problem: window_max
+
+- id: alg.deque.003
+  concept: alg.deque
+  type: mc
+  label: Name the pattern
+  difficulty: 2
+  prompt: "The highest water level in every run of k days in a row. n = 200,000 and k = 50,000. What fits?"
+  options:
+    - "A monotonic deque of day indexes, highest at the front"
+    - "max() over each window"
+    - "A running sum that adds one day and removes another"
+    - "Sort each window"
+  answer: 0
+  wrong_explanations:
+    "max() over each window": "That's O(n·k): ten billion steps here."
+    "A running sum that adds one day and removes another": "That works for SUMS. When the maximum leaves the window, a running value can't tell you the next-highest."
+  explanation: "Keep only days that could still become the maximum. Each day enters and leaves the deque once: O(n)."
+
+- id: alg.deque.004
+  concept: alg.deque
+  type: trace
+  difficulty: 2
+  prompt: "In window_max with levels = [1, 3, 2, 5, 4] and k = 3, which day INDEXES are in the deque, front to back, right after day 2 (level 2) is added? (comma-separated)"
+  code: |
+    for i, v in enumerate(levels):
+        while dq and levels[dq[-1]] <= v:
+            dq.pop()
+        dq.append(i)
+        if dq[0] <= i - k:
+            dq.popleft()
+        if i >= k - 1:
+            out.append(levels[dq[0]])
+  answers: ["1, 2", "1,2", "[1, 2]"]
+  explanation: "Day 0 (1) goes in. Day 1 (3) pops it and goes in. Day 2 (2) is lower than 3, so it joins behind: [1, 2]. The front (3) is this window's maximum."
+
+# ---------- alg.linked_lists ----------
+- id: alg.linked_lists.001
+  concept: alg.linked_lists
+  type: mc
+  difficulty: 1
+  prompt: "You hold a node in the middle of a long chain. What does it cost to insert a new node right after it, and to reach the 1,000th node from the head?"
+  options:
+    - "Insert O(1); reach the 1,000th node O(n)"
+    - "Insert O(n); reach the 1,000th node O(1)"
+    - "Both O(1)"
+    - "Both O(log n)"
+  answer: 0
+  wrong_explanations:
+    "Insert O(n); reach the 1,000th node O(1)": "That's a Python list: the other way round."
+  explanation: "Inserting after a node you hold is two pointer changes. But there's no index: to reach node 1,000 you walk 1,000 links."
+
+- id: alg.linked_lists.002
+  concept: alg.linked_lists
+  type: code
+  problem: drop_value
+
+- id: alg.linked_lists.003
+  concept: alg.linked_lists
+  type: code
+  problem: merge_chains
+
+- id: alg.linked_lists.004
+  concept: alg.linked_lists
+  type: mc
+  difficulty: 2
+  prompt: "Why start drop_value with dummy = Node(0, head)?"
+  options:
+    - "So the head can be removed the same way as any other node"
+    - "So the chain is never empty, which avoids a crash at the end"
+    - "To make the function faster"
+    - "Python needs a node before every chain"
+  answer: 0
+  wrong_explanations:
+    "So the chain is never empty, which avoids a crash at the end": "Close, but the real point is the start: removing a node means changing the node BEFORE it, and the head has none."
+  explanation: "Removal is prev.next = prev.next.next. The dummy gives the head a 'prev', so there's no special case. Return dummy.next: the head may have changed."
+
+- id: alg.linked_lists.005
+  concept: alg.linked_lists
+  type: trace
+  difficulty: 2
+  prompt: "The chain is 4 → 1 → 4 → 4 → 2. This runs with v = 4. How many times does prev move forward (prev = prev.next)?"
+  code: |
+    dummy = Node(0, head)
+    prev = dummy
+    while prev.next is not None:
+        if prev.next.val == v:
+            prev.next = prev.next.next
+        else:
+            prev = prev.next
+  answers: ["2"]
+  explanation: "Remove the first 4. Keep 1: prev moves (1). Remove 4, remove 4. Keep 2: prev moves (2). The chain is 1 → 2."
+
+# ---------- alg.linked_reverse ----------
+- id: alg.linked_reverse.001
+  concept: alg.linked_reverse
+  type: code
+  problem: reverse_chain
+
+- id: alg.linked_reverse.002
+  concept: alg.linked_reverse
+  type: order
+  difficulty: 2
+  prompt: "Put the four lines inside the reversal loop in the right order."
+  items:
+    - "nxt = cur.next"
+    - "cur.next = prev"
+    - "prev = cur"
+    - "cur = nxt"
+  explanation: "Save the rest first (nxt), THEN turn the link, then step both pointers. Turn the link first and the rest of the chain is lost."
+
+- id: alg.linked_reverse.003
+  concept: alg.linked_reverse
+  type: mc
+  difficulty: 2
+  prompt: "A recursive reverse is three lines long. Why does the game's large test (a chain of 200,000) reject it?"
+  options:
+    - "Python stops recursion at about 1,000 calls deep: RecursionError"
+    - "Recursion is O(n²)"
+    - "Recursion can't change .next"
+    - "It returns the wrong head"
+  answer: 0
+  explanation: "Each node is a nested call, so the stack is n calls deep. The loop version uses O(1) extra space and has no depth limit."
+
+- id: alg.linked_reverse.004
+  concept: alg.linked_reverse
+  type: fix
+  difficulty: 2
+  prompt: "For the chain 1 → 2 → 3 this returns just 1, not 3 → 2 → 1. Which line is wrong?"
+  code: |
+    def reverse_chain(head):
+        prev = None
+        cur = head
+        while cur is not None:
+            nxt = cur.next
+            cur.next = prev
+            prev = cur
+            cur = cur.next
+        return prev
+  bug_line: 8
+  fixes:
+    - "cur = nxt"
+    - "cur = prev"
+    - "cur = cur.next.next"
+    - "cur = head.next"
+  answer: "cur = nxt"
+  wrong_explanations:
+    "cur = prev": "prev IS cur by now, so the loop would never move on."
+  explanation: "By line 8, cur.next has already been turned around to point at prev (None at first), so cur.next leads backwards and the loop stops. The rest of the chain was saved in nxt: step to it."

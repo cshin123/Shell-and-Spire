@@ -1,0 +1,34 @@
+# ----- Obstacle: the Tangled Wagon-Train of the Caravan Road (Sefa) -----
+- id: scn.caravan_tangle
+  concept: alg.linked_reverse
+  type: fix
+  difficulty: 2
+  prompt: "The wagon-train must back out of the blocked pass, last wagon first. This should reverse the chain, but for 1 → 2 → 3 → 4 it returns None: no wagons at all. Which line is wrong?"
+  code: |
+    def reverse_chain(head):
+        prev = None
+        cur = head
+        while cur is not None:
+            nxt = cur.next
+            cur.next = prev
+            prev = nxt
+            cur = nxt
+        return prev
+  bug_line: 7
+  fixes:
+    - "prev = cur"
+    - "prev = cur.next"
+    - "prev = head"
+    - "prev = None"
+  answer: "prev = cur"
+  wrong_explanations:
+    "prev = cur.next": "cur.next is now the OLD prev: that steps prev backwards."
+    "prev = head": "That links every wagon to the first one, and the chain folds in on itself."
+  explanation: "After turning cur's link around, cur is the front of the reversed part, so prev must become cur. With prev = nxt, prev runs AHEAD of cur: each wagon gets hitched to itself, and when the road runs out prev is None."
+
+# ----- Quest: Lookout Teodor's dunes -----
+- id: scn.quest_teodor
+  concept: alg.monotonic_stack
+  type: code
+  problem: next_taller
+  label: "Write the code: The Lookout's Dunes"

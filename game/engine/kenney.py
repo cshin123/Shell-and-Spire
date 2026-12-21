@@ -31,7 +31,7 @@ DUNGEON_THEMES = ("cave", "keep", "barrows", "towers", "strata", "kernel")
 FLOOR_TINT = {"keep": (150, 160, 190), "barrows": (135, 100, 78), "towers": (140, 176, 196),
               "strata": (176, 128, 96), "kernel": (190, 110, 120)}
 WALL_TINT = {"towers": (170, 196, 220), "strata": (190, 140, 110), "kernel": (200, 120, 140)}
-NO_OUTDOOR = ("desert", "bazaar", "colonnade")  # the Wastes keep their sand and palms
+NO_OUTDOOR = ("desert", "bazaar", "colonnade", "caravan", "hourglass")  # the Wastes keep their sand and palms
 NO_STREETS = ("spire", "spire_hall", "archive", "mirror", "guild", "council", "bulwark")  # the Spire keeps its cobbles and townhouses
 
 _sheets: dict[str, pygame.Surface | None] = {}
